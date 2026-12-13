@@ -67,8 +67,6 @@ describe('SetupWizard', () => {
         lmsHost: '192.168.1.100',
         lmsPort: 9000,
         playerId: 'aa:bb:cc:dd:ee:ff',
-        hasLastFmKey: false,
-        hasLastFmSharedSecret: false,
         hasFanartKey: false,
         hasDiscogsToken: false,
         hasListenBrainzToken: false,
@@ -281,13 +279,17 @@ describe('SetupWizard', () => {
     await flushPromises()
     await context.wrapper.find('[data-testid="player-item"]').trigger('click')
     await context.wrapper.find('[data-testid="proceed-to-keys-button"]').trigger('click')
-    await context.wrapper.find('[data-testid="lastfm-key-input"]').setValue('my-lastfm-key')
+    await context.wrapper.find('[data-testid="fanart-key-input"]').setValue('my-fanart-key')
     await context.wrapper.find('[data-testid="save-button"]').trigger('click')
     await flushPromises()
 
-    expect(updateConfig).toHaveBeenCalledWith(
-      expect.objectContaining({ lastFmApiKey: 'my-lastfm-key' }),
-    )
+    const payload = vi.mocked(updateConfig).mock.calls[0]?.[0]
+    expect(payload).toEqual({
+      lmsHost: '192.168.1.100',
+      lmsPort: 9000,
+      playerId: makePlayer().id,
+      fanartApiKey: 'my-fanart-key',
+    })
     expect(context.wrapper.find('[data-testid="step-done"]').exists()).toBe(true)
   })
 
@@ -369,30 +371,28 @@ describe('SetupWizard — API key step in both languages', () => {
   const keyFieldTexts = (
     wrapper: VueWrapper,
   ): {
-    readonly lastFmLabel: string
-    readonly lastFmPlaceholder: string | undefined
     readonly fanartLabel: string
     readonly fanartPlaceholder: string | undefined
   } => ({
-    lastFmLabel: wrapper.find('label[for="setup-lastfm-key"]').text(),
-    lastFmPlaceholder: wrapper.find('[data-testid="lastfm-key-input"]').attributes('placeholder'),
     fanartLabel: wrapper.find('label[for="setup-fanart-key"]').text(),
     fanartPlaceholder: wrapper.find('[data-testid="fanart-key-input"]').attributes('placeholder'),
   })
 
-  it('labels both key fields in English', async () => {
+  it('offers no other key field than fanart.tv', async () => {
+    const wrapper = await mountKeysStep('en')
+
+    expect(wrapper.find('[data-testid="step-keys"]').findAll('input').length).toBe(1)
+  })
+
+  it('labels the key field in English', async () => {
     expect(keyFieldTexts(await mountKeysStep('en'))).toEqual({
-      lastFmLabel: 'Last.fm API key',
-      lastFmPlaceholder: 'Optional — enables artist enrichment',
       fanartLabel: 'Fanart.tv API key',
       fanartPlaceholder: 'Optional — enables artist hero images',
     })
   })
 
-  it('labels both key fields in German while keeping the service names', async () => {
+  it('labels the key field in German while keeping the service name', async () => {
     expect(keyFieldTexts(await mountKeysStep('de'))).toEqual({
-      lastFmLabel: 'Last.fm-API-Schlüssel',
-      lastFmPlaceholder: 'Optional — aktiviert Künstlerinfos',
       fanartLabel: 'Fanart.tv-API-Schlüssel',
       fanartPlaceholder: 'Optional — aktiviert Künstlerbilder',
     })

@@ -1,9 +1,5 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { createLogger } from "./infrastructure/logger.js";
-import {
-  createLastFmClient,
-  createCircuitBreakerLastFmClient,
-} from "./adapters/lastfm-client/index.js";
 import { createSearchRoute } from "./features/search/index.js";
 import { createHealthRoute } from "./features/health/index.js";
 import { createPlaybackRoute } from "./features/playback/index.js";
@@ -35,21 +31,15 @@ import { createDiscogsClient } from "./adapters/discogs-client/index.js";
 import { createSetupRoute } from "./features/setup/index.js";
 import { createConfigRoute } from "./features/config/index.js";
 import { listenBrainzCredentials } from "./features/config/core/service.js";
-import { createLastFmAuthRoute } from "./features/lastfm-auth/index.js";
-import { createLastFmLoveRoute } from "./features/lastfm-love/index.js";
+import { createLoveRoute } from "./features/love/index.js";
 import { createLmsWakeRoute } from "./features/lms-wake/index.js";
 import { createSleepTimerRoute } from "./features/sleep-timer/index.js";
 import { createPlaylistsRoute } from "./features/playlists/index.js";
 import {
   createPlaylistImportRoute,
-  createLastFmPlaylistRoute,
+  createDiscoveryPlaylistRoute,
 } from "./features/playlist-import/index.js";
 import { createScrobbler } from "./features/scrobbling/index.js";
-import {
-  createUsersRoute,
-  getActiveListenerId,
-  registerActiveListenerClaim,
-} from "./features/users/index.js";
 import { loadConfig } from "./infrastructure/config/index.js";
 import type { AppConfig } from "./infrastructure/config/index.js";
 import { getLmsRegistry } from "./infrastructure/lms-registry.js";
@@ -161,31 +151,10 @@ const createLmsConfigProxy = (): LmsConfig => {
 
 const DISCOVERY_TIMEOUT_MS = 5000;
 
-const createLastFmConfig = (
-  appConfig: AppConfig,
-): {
-  readonly apiKey: string;
-  readonly timeout: number;
-  readonly baseUrl: string;
-  readonly language: AppConfig["language"];
-} => ({
-  apiKey: appConfig.lastFmApiKey,
-  timeout: 5000,
-  baseUrl: "https://ws.audioscrobbler.com/2.0/",
-  language: appConfig.language,
-});
-
 const warnForMissingOptionalApiKeys = (
   logger: ReturnType<typeof createLogger>,
   appConfig: AppConfig,
 ): void => {
-  if (!appConfig.lastFmApiKey) {
-    logger.warn(
-      "LASTFM_API_KEY is not set — last.fm features will fail with ApiError on all calls",
-      { event: "config.lastfm_api_key_missing" },
-    );
-  }
-
   if (!appConfig.fanartApiKey) {
     logger.warn(
       "FANART_API_KEY is not set — artist hero images will be unavailable",
@@ -247,10 +216,8 @@ const fallbackConfigFromEnv = (): AppConfig => ({
   lmsHost: process.env["LMS_HOST"] || "localhost",
   lmsPort: Number(process.env["LMS_PORT"]) || 9000,
   playerId: process.env["LMS_PLAYER_ID"] || "00:00:00:00:00:00",
-  lastFmApiKey: process.env["LASTFM_API_KEY"] ?? "",
   fanartApiKey: process.env["FANART_API_KEY"] ?? "",
   language: "en",
-  users: [],
   personalRadioEnabled: false,
   scrobblingEnabled: false,
   personalRadioDiscovery: 50,
@@ -278,19 +245,6 @@ export const createServer = async (): Promise<FastifyInstance> => {
     : fallbackConfigFromEnv();
 
   const io = setupWebSocket(server);
-  const circuitBreakerLastFmClient = createCircuitBreakerLastFmClient(
-    createLastFmClient(createLastFmConfig(appConfig)),
-    {
-      failureThreshold: 5,
-      resetTimeoutMs: 60_000,
-    },
-    (message) => {
-      logger.warn(
-        `last.fm read calls now require Pro (error 33: ${message}) — similar, top, tag, user and artist/album info lookups use ListenBrainz/Deezer/MusicBrainz/Wikipedia instead`,
-        { event: "lastfm.pro_required" },
-      );
-    },
-  );
   const discoveryClient = createDiscoveryClient({
     deezer: createDeezerClient({ timeout: DISCOVERY_TIMEOUT_MS }),
     musicBrainz: createMusicBrainzClient({ timeout: DISCOVERY_TIMEOUT_MS }),
@@ -310,7 +264,6 @@ export const createServer = async (): Promise<FastifyInstance> => {
       });
     },
   });
-  const lastFmClient = { ...circuitBreakerLastFmClient, ...discoveryClient };
   const fanartClient = createFanartClient(appConfig.fanartApiKey);
   const discogsClient = createDiscogsClient(appConfig.discogsToken);
   warnForMissingOptionalApiKeys(logger, appConfig);
@@ -327,13 +280,13 @@ export const createServer = async (): Promise<FastifyInstance> => {
 
   const radioEngine = createRadioEngine(
     lmsProxy,
-    lastFmClient,
+    discoveryClient,
     io,
     appConfig.playerId || "00:00:00:00:00:00",
     logger,
   );
 
-  const scrobbler = createScrobbler(lastFmClient, getActiveListenerId);
+  const scrobbler = createScrobbler(discoveryClient);
 
   const registry = getLmsRegistry();
   registry.init(
@@ -351,12 +304,12 @@ export const createServer = async (): Promise<FastifyInstance> => {
     server,
   );
 
-  createHealthRoute(server, lmsProxy, lastFmClient);
+  createHealthRoute(server, lmsProxy);
   createSearchRoute(server, lmsProxy, discogsClient);
-  createMetadataRoute(server, lmsProxy, lmsConfigProxy, lastFmClient);
+  createMetadataRoute(server, lmsProxy, lmsConfigProxy, discoveryClient);
   createEnrichmentRoute(
     server,
-    lastFmClient,
+    discoveryClient,
     fanartClient,
     languageConfigProxy,
   );
@@ -365,11 +318,11 @@ export const createServer = async (): Promise<FastifyInstance> => {
   createTidalAlbumsRoute(server, lmsProxy, lmsConfigProxy);
   createTidalArtistsRoute(server, lmsProxy, lmsConfigProxy);
   createTidalPlaylistsRoute(server, lmsProxy, lmsConfigProxy);
-  createArtistRadioRoute(server, lmsProxy, lastFmClient);
-  createGenreRadioRoute(server, lmsProxy, lastFmClient);
-  createPersonalRadioRoute(server, lmsProxy, lastFmClient);
-  createLovedRadioRoute(server, lmsProxy, lastFmClient);
-  createTagSearchRoute(server, lastFmClient);
+  createArtistRadioRoute(server, lmsProxy, discoveryClient);
+  createGenreRadioRoute(server, lmsProxy, discoveryClient);
+  createPersonalRadioRoute(server, lmsProxy, discoveryClient);
+  createLovedRadioRoute(server, lmsProxy, discoveryClient);
+  createTagSearchRoute(server, discoveryClient);
   createAlbumTagsRoute(server, lmsProxy, discogsClient, lmsConfigProxy);
   createPlaybackRoute(server, lmsProxy, lmsConfigProxy, io, appConfig.playerId);
   createQueueRoute(server, lmsProxy, io, appConfig.playerId, {
@@ -385,11 +338,7 @@ export const createServer = async (): Promise<FastifyInstance> => {
     registry.reload(newConfig);
   });
 
-  createLastFmAuthRoute(server, (newConfig: AppConfig) => {
-    registry.reload(newConfig);
-  });
-
-  createLastFmLoveRoute(server, lastFmClient);
+  createLoveRoute(server, discoveryClient);
 
   createLmsWakeRoute(server);
 
@@ -397,10 +346,7 @@ export const createServer = async (): Promise<FastifyInstance> => {
 
   createPlaylistsRoute(server, lmsProxy);
   createPlaylistImportRoute(server, lmsProxy);
-  createLastFmPlaylistRoute(server, lmsProxy, lastFmClient);
-
-  createUsersRoute(server);
-  registerActiveListenerClaim(server);
+  createDiscoveryPlaylistRoute(server, lmsProxy, discoveryClient);
 
   void server.addHook("onClose", async () => {
     registry.stopAll();

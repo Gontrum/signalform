@@ -97,7 +97,7 @@ test("rule 7 accepts a one-word term that reads the same in both languages", () 
 
 test("rule 7 accepts a label built from proper nouns and acronyms", () => {
   const identical = [
-    ["settings.lastFm", "Last.fm"],
+    ["settings.listeningSection", "ListenBrainz"],
     ["source.tidal", "Tidal"],
     ["settings.hostLabel", "LMS Host"],
     ["settings.playerIdLabel", "Player ID"],

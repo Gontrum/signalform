@@ -8,7 +8,7 @@ import type {
   LmsConfig,
   SearchResult,
 } from "../../../adapters/lms-client/index.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import { createLmsClient } from "../../../adapters/lms-client/index.js";
 import type { AlbumTrackRaw } from "../../../adapters/lms-client/index.js";
 
@@ -49,12 +49,12 @@ type MockLmsClient = LmsClient & {
   readonly getArtistName: ReturnType<typeof vi.fn<LmsClient["getArtistName"]>>;
 };
 
-type MockLastFmClient = LastFmClient & {
+type MockDiscoveryClient = DiscoveryClient & {
   readonly getArtistTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getArtistTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getArtistTopTracks"]>
   >;
   readonly getArtistTopAlbums: ReturnType<
-    typeof vi.fn<LastFmClient["getArtistTopAlbums"]>
+    typeof vi.fn<DiscoveryClient["getArtistTopAlbums"]>
   >;
 };
 
@@ -95,32 +95,28 @@ const createMockLmsClient = (): MockLmsClient => ({
     .mockResolvedValue(ok(null)),
 });
 
-const createMockLastFmClient = (): MockLastFmClient => ({
-  getSimilarTracks: vi.fn<LastFmClient["getSimilarTracks"]>(),
-  getSimilarArtists: vi.fn<LastFmClient["getSimilarArtists"]>(),
-  getArtistInfo: vi.fn<LastFmClient["getArtistInfo"]>(),
-  getAlbumInfo: vi.fn<LastFmClient["getAlbumInfo"]>(),
+const createMockDiscoveryClient = (): MockDiscoveryClient => ({
+  getSimilarTracks: vi.fn<DiscoveryClient["getSimilarTracks"]>(),
+  getSimilarArtists: vi.fn<DiscoveryClient["getSimilarArtists"]>(),
+  getArtistInfo: vi.fn<DiscoveryClient["getArtistInfo"]>(),
+  getAlbumInfo: vi.fn<DiscoveryClient["getAlbumInfo"]>(),
   getArtistTopTracks: vi
-    .fn<LastFmClient["getArtistTopTracks"]>()
+    .fn<DiscoveryClient["getArtistTopTracks"]>()
     .mockResolvedValue(ok([])),
   getArtistTopAlbums: vi
-    .fn<LastFmClient["getArtistTopAlbums"]>()
+    .fn<DiscoveryClient["getArtistTopAlbums"]>()
     .mockResolvedValue(ok([])),
-  getTagTopTracks: vi.fn<LastFmClient["getTagTopTracks"]>(),
-  searchTags: vi.fn<LastFmClient["searchTags"]>(),
-  getUserTopArtists: vi.fn<LastFmClient["getUserTopArtists"]>(),
-  getUserTopTracks: vi.fn<LastFmClient["getUserTopTracks"]>(),
-  getUserLovedTracks: vi.fn<LastFmClient["getUserLovedTracks"]>(),
-  getUserRecentTracks: vi.fn<LastFmClient["getUserRecentTracks"]>(),
-  getUserNeighbours: vi.fn<LastFmClient["getUserNeighbours"]>(),
-  getRecommendedTracks: vi.fn<LastFmClient["getRecommendedTracks"]>(),
-  nowPlaying: vi.fn<LastFmClient["nowPlaying"]>(),
-  scrobble: vi.fn<LastFmClient["scrobble"]>(),
+  getTagTopTracks: vi.fn<DiscoveryClient["getTagTopTracks"]>(),
+  searchTags: vi.fn<DiscoveryClient["searchTags"]>(),
+  getUserTopArtists: vi.fn<DiscoveryClient["getUserTopArtists"]>(),
+  getUserTopTracks: vi.fn<DiscoveryClient["getUserTopTracks"]>(),
+  getUserLovedTracks: vi.fn<DiscoveryClient["getUserLovedTracks"]>(),
+  getUserRecentTracks: vi.fn<DiscoveryClient["getUserRecentTracks"]>(),
+  getRecommendedTracks: vi.fn<DiscoveryClient["getRecommendedTracks"]>(),
+  nowPlaying: vi.fn<DiscoveryClient["nowPlaying"]>(),
+  scrobble: vi.fn<DiscoveryClient["scrobble"]>(),
   love: vi.fn(),
   unlove: vi.fn(),
-  getCircuitState: vi
-    .fn<LastFmClient["getCircuitState"]>()
-    .mockReturnValue("CLOSED"),
 });
 
 const parseJson = (body: string): unknown => JSON.parse(body);
@@ -252,7 +248,7 @@ describe("GET /api/album/:albumId", () => {
       server,
       mockLmsClient,
       defaultConfig,
-      createMockLastFmClient(),
+      createMockDiscoveryClient(),
     );
     await server.ready();
   });
@@ -426,7 +422,7 @@ describe("GET /api/artist/by-name", () => {
       server,
       mockLmsClient,
       defaultConfig,
-      createMockLastFmClient(),
+      createMockDiscoveryClient(),
     );
     await server.ready();
   });
@@ -979,14 +975,19 @@ describe("GET /api/artist/by-name", () => {
 describe("GET /api/artist popularity endpoints", () => {
   let server: FastifyInstance;
   let mockLmsClient: MockLmsClient;
-  let mockLastFmClient: MockLastFmClient;
+  let mockDiscoveryClient: MockDiscoveryClient;
 
   beforeEach(async () => {
     clearAlbumCache();
     mockLmsClient = createMockLmsClient();
-    mockLastFmClient = createMockLastFmClient();
+    mockDiscoveryClient = createMockDiscoveryClient();
     server = Fastify({ logger: false });
-    createMetadataRoute(server, mockLmsClient, defaultConfig, mockLastFmClient);
+    createMetadataRoute(
+      server,
+      mockLmsClient,
+      defaultConfig,
+      mockDiscoveryClient,
+    );
     await server.ready();
   });
 
@@ -994,15 +995,15 @@ describe("GET /api/artist popularity endpoints", () => {
     void server.close();
   });
 
-  it("returns playable top tracks ranked by last.fm", async () => {
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+  it("returns playable top tracks ranked by discovery", async () => {
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([
         {
           name: "Creep",
           artist: "Radiohead",
           playcount: 1000,
           listeners: 500,
-          url: "https://www.last.fm/music/Radiohead/_/Creep",
+          url: "https://example.com/music/Radiohead/_/Creep",
         },
       ]),
     );
@@ -1044,14 +1045,14 @@ describe("GET /api/artist popularity endpoints", () => {
     expect(mockLmsClient.search).toHaveBeenCalledWith("Radiohead");
   });
 
-  it("returns top album popularity from last.fm", async () => {
-    mockLastFmClient.getArtistTopAlbums.mockResolvedValue(
+  it("returns top album popularity from discovery", async () => {
+    mockDiscoveryClient.getArtistTopAlbums.mockResolvedValue(
       ok([
         {
           name: "OK Computer",
           artist: "Radiohead",
           playcount: 2000,
-          url: "https://www.last.fm/music/Radiohead/OK+Computer",
+          url: "https://example.com/music/Radiohead/OK+Computer",
         },
       ]),
     );
@@ -1070,7 +1071,7 @@ describe("GET /api/artist popularity endpoints", () => {
     const first = albums[0];
     expect(isRecord(first) ? first["title"] : undefined).toBe("OK Computer");
     expect(isRecord(first) ? first["playcount"] : undefined).toBe(2000);
-    expect(mockLastFmClient.getArtistTopAlbums).toHaveBeenCalledWith(
+    expect(mockDiscoveryClient.getArtistTopAlbums).toHaveBeenCalledWith(
       "Radiohead",
       5,
     );
@@ -1080,14 +1081,19 @@ describe("GET /api/artist popularity endpoints", () => {
 describe("GET /api/artist/top-tracks — Tidal fallback regression", () => {
   let server: FastifyInstance;
   let mockLmsClient: MockLmsClient;
-  let mockLastFmClient: MockLastFmClient;
+  let mockDiscoveryClient: MockDiscoveryClient;
 
   beforeEach(async () => {
     clearAlbumCache();
     mockLmsClient = createMockLmsClient();
-    mockLastFmClient = createMockLastFmClient();
+    mockDiscoveryClient = createMockDiscoveryClient();
     server = Fastify({ logger: false });
-    createMetadataRoute(server, mockLmsClient, defaultConfig, mockLastFmClient);
+    createMetadataRoute(
+      server,
+      mockLmsClient,
+      defaultConfig,
+      mockDiscoveryClient,
+    );
     await server.ready();
   });
 
@@ -1096,19 +1102,19 @@ describe("GET /api/artist/top-tracks — Tidal fallback regression", () => {
   });
 
   it("returns a Tidal track when nothing is available locally", async () => {
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([
         {
           name: "Like a Prayer",
           artist: "Madonna",
           playcount: 1000000,
           listeners: 500000,
-          url: "https://last.fm/music/Madonna/_/Like+a+Prayer",
+          url: "https://example.com/music/Madonna/_/Like+a+Prayer",
           mbid: undefined,
         },
       ]),
     );
-    mockLastFmClient.getArtistTopAlbums.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getArtistTopAlbums.mockResolvedValue(ok([]));
     mockLmsClient.search.mockResolvedValue(
       ok({
         tracks: [
@@ -1148,19 +1154,19 @@ describe("GET /api/artist/top-tracks — Tidal fallback regression", () => {
   });
 
   it("returns no tracks when the track is not available locally or on Tidal", async () => {
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([
         {
           name: "Like a Prayer",
           artist: "Madonna",
           playcount: 1000000,
           listeners: 500000,
-          url: "https://last.fm/music/Madonna/_/Like+a+Prayer",
+          url: "https://example.com/music/Madonna/_/Like+a+Prayer",
           mbid: undefined,
         },
       ]),
     );
-    mockLastFmClient.getArtistTopAlbums.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getArtistTopAlbums.mockResolvedValue(ok([]));
     mockLmsClient.search.mockResolvedValue(
       ok({ tracks: [], tidalAvailable: true }),
     );

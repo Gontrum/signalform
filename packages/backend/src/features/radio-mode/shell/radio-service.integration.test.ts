@@ -14,7 +14,7 @@ import {
   type SearchResult,
   type SearchResponse,
 } from "../../../adapters/lms-client/index.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type { TypedSocketIOServer } from "../../../infrastructure/websocket/index.js";
 import type {
   ClientToServerEvents,
@@ -51,7 +51,7 @@ const makeSimilarTrack = (
   mbid: "",
   match,
   duration: 240,
-  url: `https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
+  url: `https://example.com/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
 });
 
 const makeLmsSearchResult = (
@@ -91,19 +91,18 @@ const TEST_LMS_CONFIG = {
   retryBaseDelayMs: 0,
 } as const;
 
-type MockLastFmClient = LastFmClient & {
+type MockDiscoveryClient = DiscoveryClient & {
   readonly getSimilarTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getSimilarTracks"]>
+    typeof vi.fn<DiscoveryClient["getSimilarTracks"]>
   >;
   readonly getSimilarArtists: ReturnType<
-    typeof vi.fn<LastFmClient["getSimilarArtists"]>
+    typeof vi.fn<DiscoveryClient["getSimilarArtists"]>
   >;
   readonly getArtistInfo: ReturnType<
-    typeof vi.fn<LastFmClient["getArtistInfo"]>
+    typeof vi.fn<DiscoveryClient["getArtistInfo"]>
   >;
-  readonly getAlbumInfo: ReturnType<typeof vi.fn<LastFmClient["getAlbumInfo"]>>;
-  readonly getCircuitState: ReturnType<
-    typeof vi.fn<LastFmClient["getCircuitState"]>
+  readonly getAlbumInfo: ReturnType<
+    typeof vi.fn<DiscoveryClient["getAlbumInfo"]>
   >;
 };
 
@@ -128,7 +127,7 @@ type MockIo = {
 type TestFixtures = {
   readonly mockEmit: MockIo["emit"];
   readonly mockIo: MockIo;
-  readonly mockLastFmClient: MockLastFmClient;
+  readonly mockDiscoveryClient: MockDiscoveryClient;
   readonly mockLmsClient: MockLmsClient;
 };
 
@@ -144,28 +143,24 @@ const isQueueUpdatedCall = (
   return call[0] === "player.queue.updated";
 };
 
-const createMockLastFmClient = (): MockLastFmClient => ({
-  getSimilarTracks: vi.fn<LastFmClient["getSimilarTracks"]>(),
-  getSimilarArtists: vi.fn<LastFmClient["getSimilarArtists"]>(),
-  getArtistInfo: vi.fn<LastFmClient["getArtistInfo"]>(),
-  getAlbumInfo: vi.fn<LastFmClient["getAlbumInfo"]>(),
-  getArtistTopTracks: vi.fn<LastFmClient["getArtistTopTracks"]>(),
-  getArtistTopAlbums: vi.fn<LastFmClient["getArtistTopAlbums"]>(),
-  getTagTopTracks: vi.fn<LastFmClient["getTagTopTracks"]>(),
-  searchTags: vi.fn<LastFmClient["searchTags"]>(),
-  getUserTopArtists: vi.fn<LastFmClient["getUserTopArtists"]>(),
-  getUserTopTracks: vi.fn<LastFmClient["getUserTopTracks"]>(),
-  getUserLovedTracks: vi.fn<LastFmClient["getUserLovedTracks"]>(),
-  getUserRecentTracks: vi.fn<LastFmClient["getUserRecentTracks"]>(),
-  getUserNeighbours: vi.fn<LastFmClient["getUserNeighbours"]>(),
-  getRecommendedTracks: vi.fn<LastFmClient["getRecommendedTracks"]>(),
-  nowPlaying: vi.fn<LastFmClient["nowPlaying"]>(),
-  scrobble: vi.fn<LastFmClient["scrobble"]>(),
+const createMockDiscoveryClient = (): MockDiscoveryClient => ({
+  getSimilarTracks: vi.fn<DiscoveryClient["getSimilarTracks"]>(),
+  getSimilarArtists: vi.fn<DiscoveryClient["getSimilarArtists"]>(),
+  getArtistInfo: vi.fn<DiscoveryClient["getArtistInfo"]>(),
+  getAlbumInfo: vi.fn<DiscoveryClient["getAlbumInfo"]>(),
+  getArtistTopTracks: vi.fn<DiscoveryClient["getArtistTopTracks"]>(),
+  getArtistTopAlbums: vi.fn<DiscoveryClient["getArtistTopAlbums"]>(),
+  getTagTopTracks: vi.fn<DiscoveryClient["getTagTopTracks"]>(),
+  searchTags: vi.fn<DiscoveryClient["searchTags"]>(),
+  getUserTopArtists: vi.fn<DiscoveryClient["getUserTopArtists"]>(),
+  getUserTopTracks: vi.fn<DiscoveryClient["getUserTopTracks"]>(),
+  getUserLovedTracks: vi.fn<DiscoveryClient["getUserLovedTracks"]>(),
+  getUserRecentTracks: vi.fn<DiscoveryClient["getUserRecentTracks"]>(),
+  getRecommendedTracks: vi.fn<DiscoveryClient["getRecommendedTracks"]>(),
+  nowPlaying: vi.fn<DiscoveryClient["nowPlaying"]>(),
+  scrobble: vi.fn<DiscoveryClient["scrobble"]>(),
   love: vi.fn(),
   unlove: vi.fn(),
-  getCircuitState: vi
-    .fn<LastFmClient["getCircuitState"]>()
-    .mockReturnValue("CLOSED"),
 });
 
 const createMockLmsClient = (): MockLmsClient => ({
@@ -213,12 +208,13 @@ const createMockIo = (): MockIo => {
   };
 };
 
-const resetMockLastFmClient = (mockLastFmClient: MockLastFmClient): void => {
-  mockLastFmClient.getSimilarTracks.mockReset();
-  mockLastFmClient.getSimilarArtists.mockReset();
-  mockLastFmClient.getArtistInfo.mockReset();
-  mockLastFmClient.getAlbumInfo.mockReset();
-  mockLastFmClient.getCircuitState.mockReset().mockReturnValue("CLOSED");
+const resetMockDiscoveryClient = (
+  mockDiscoveryClient: MockDiscoveryClient,
+): void => {
+  mockDiscoveryClient.getSimilarTracks.mockReset();
+  mockDiscoveryClient.getSimilarArtists.mockReset();
+  mockDiscoveryClient.getArtistInfo.mockReset();
+  mockDiscoveryClient.getAlbumInfo.mockReset();
 };
 
 const resetMockLmsClient = (mockLmsClient: MockLmsClient): void => {
@@ -257,7 +253,7 @@ const createFixtures = (): TestFixtures => {
   return {
     mockEmit: mockIo.emit,
     mockIo,
-    mockLastFmClient: createMockLastFmClient(),
+    mockDiscoveryClient: createMockDiscoveryClient(),
     mockLmsClient: createMockLmsClient(),
   };
 };
@@ -267,14 +263,14 @@ const fixtures = createFixtures();
 beforeEach(() => {
   vi.clearAllMocks();
   resetMockIo(fixtures.mockIo);
-  resetMockLastFmClient(fixtures.mockLastFmClient);
+  resetMockDiscoveryClient(fixtures.mockDiscoveryClient);
   resetMockLmsClient(fixtures.mockLmsClient);
   resetRadioRuntimeState();
 });
 
 describe("handleQueueEnd calls getSimilarTracks(seedArtist, seedTitle, 50)", () => {
   test("calls getSimilarTracks with exact arguments", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
     });
@@ -289,7 +285,7 @@ describe("handleQueueEnd calls getSimilarTracks(seedArtist, seedTitle, 50)", () 
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -297,8 +293,10 @@ describe("handleQueueEnd calls getSimilarTracks(seedArtist, seedTitle, 50)", () 
 
     await engine.handleQueueEnd("Miles Davis", "Kind of Blue");
 
-    expect(fixtures.mockLastFmClient.getSimilarTracks).toHaveBeenCalledOnce();
-    expect(fixtures.mockLastFmClient.getSimilarTracks).toHaveBeenCalledWith(
+    expect(
+      fixtures.mockDiscoveryClient.getSimilarTracks,
+    ).toHaveBeenCalledOnce();
+    expect(fixtures.mockDiscoveryClient.getSimilarTracks).toHaveBeenCalledWith(
       "Miles Davis",
       "Kind of Blue",
       50,
@@ -306,16 +304,16 @@ describe("handleQueueEnd calls getSimilarTracks(seedArtist, seedTitle, 50)", () 
   });
 });
 
-describe("last.fm failure → logs warning, no crash, no queue modification", () => {
+describe("discovery failure → logs warning, no crash, no queue modification", () => {
   test("network error: logs warn and returns early", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: false,
       error: { type: "NetworkError", message: "Connection refused" },
     });
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -331,14 +329,14 @@ describe("last.fm failure → logs warning, no crash, no queue modification", ()
   });
 
   test("timeout error: logs warn and returns early", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: false,
       error: { type: "TimeoutError", message: "Request timed out" },
     });
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -355,7 +353,7 @@ describe("last.fm failure → logs warning, no crash, no queue modification", ()
 
 describe("no candidates found in LMS → logs warning, no event emitted", () => {
   test("all LMS searches return empty → no radio.started event", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Artist", "Track")],
     });
@@ -366,7 +364,7 @@ describe("no candidates found in LMS → logs warning, no event emitted", () => 
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -382,7 +380,7 @@ describe("no candidates found in LMS → logs warning, no event emitted", () => 
   });
 
   test("falls back to alternate query shapes before giving up", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("The Hives", "Walk Idiot Walk")],
     });
@@ -403,7 +401,7 @@ describe("no candidates found in LMS → logs warning, no event emitted", () => 
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -429,7 +427,7 @@ describe("no candidates found in LMS → logs warning, no event emitted", () => 
 
 describe("tracks added → player.radio.started emitted with correct payload", () => {
   test("emits player.radio.started with playerId, seedTrack, tracksAdded, timestamp", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
     });
@@ -448,7 +446,7 @@ describe("tracks added → player.radio.started emitted with correct payload", (
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-42",
       mockLogger,
@@ -473,7 +471,7 @@ describe("tracks added → player.radio.started emitted with correct payload", (
 
 describe("tracks added → player.queue.updated emitted", () => {
   test("emits player.queue.updated after adding tracks", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
     });
@@ -506,7 +504,7 @@ describe("tracks added → player.queue.updated emitted", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -527,7 +525,7 @@ describe("tracks added → player.queue.updated emitted", () => {
 
 describe("best-quality track selected (lossless preferred over MP3)", () => {
   test("selects FLAC over MP3 when both are returned by LMS search", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Kind Artist", "Cool Track")],
     });
@@ -556,7 +554,7 @@ describe("best-quality track selected (lossless preferred over MP3)", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -577,7 +575,7 @@ describe("best-quality track selected (lossless preferred over MP3)", () => {
     // Note: The quality scoring formula is (bitDepth ?? 1) × sampleRate × losslessFactor + formatBonus.
     // Bitrate is intentionally excluded (design decision in source-hierarchy service).
     // For lossy tracks, sampleRate and format determine the score.
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Kind Artist", "Cool Track")],
     });
@@ -625,7 +623,7 @@ describe("best-quality track selected (lossless preferred over MP3)", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -649,7 +647,7 @@ describe("handleQueueEnd completes within 2000ms", () => {
     // Up to 5 tracks must be added within 2 seconds.
     // With instant mocks this validates no algorithmic bottleneck (O(n) sequential reduce).
     // Real network-bound timing must be verified via integration tests against live LMS.
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: Array.from({ length: 50 }, (_, i) =>
         makeSimilarTrack(`Artist ${i}`, `Track ${i}`, 0.9 - i * 0.01),
@@ -677,7 +675,7 @@ describe("handleQueueEnd completes within 2000ms", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -694,7 +692,7 @@ describe("handleQueueEnd completes within 2000ms", () => {
 
 describe("artistMatches edge cases (via handleQueueEnd)", () => {
   test("Unicode diacritics: 'Björk' candidate matches 'bjork' LMS result (NFD normalization)", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Björk", "Human Behaviour")],
     });
@@ -709,7 +707,7 @@ describe("artistMatches edge cases (via handleQueueEnd)", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -722,7 +720,7 @@ describe("artistMatches edge cases (via handleQueueEnd)", () => {
   });
 
   test("feat. suffix: 'Olivia Rodrigo' candidate matches 'Olivia Rodrigo feat. Rosalía' LMS result", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Olivia Rodrigo", "Good 4 U")],
     });
@@ -739,7 +737,7 @@ describe("artistMatches edge cases (via handleQueueEnd)", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -756,13 +754,13 @@ describe("Unexpected JS exception in handleQueueEnd does not propagate", () => {
   test("getSimilarTracks throws (not Result error) → logs error, resolves cleanly", async () => {
     // Validates top-level try/catch: handleQueueEnd is called with void() from status-poller.
     // An unhandled rejection would be fatal in Node.js 15+.
-    fixtures.mockLastFmClient.getSimilarTracks.mockRejectedValue(
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockRejectedValue(
       new Error("Network socket destroyed unexpectedly"),
     );
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -787,7 +785,7 @@ describe("Unexpected JS exception in handleQueueEnd does not propagate", () => {
 
 describe("queue-end stop advances into first radio track", () => {
   test("nextTrack() called when getStatus() returns stop after queue-end radio adds tracks", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
     });
@@ -817,7 +815,7 @@ describe("queue-end stop advances into first radio track", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -830,7 +828,7 @@ describe("queue-end stop advances into first radio track", () => {
   });
 
   test("getStatus() failure — warn logged, nextTrack() not called", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
     });
@@ -850,7 +848,7 @@ describe("queue-end stop advances into first radio track", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -867,7 +865,7 @@ describe("queue-end stop advances into first radio track", () => {
   });
 
   test("nextTrack() NOT called when getStatus() returns play", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
     });
@@ -884,7 +882,7 @@ describe("queue-end stop advances into first radio track", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -900,7 +898,7 @@ describe("queue-end stop advances into first radio track", () => {
 describe("duplicate artist prevention — same artist skipped within one batch", () => {
   test("second candidate from same artist skips LMS search entirely", async () => {
     // Three candidates all from same artist → only first should reach lmsClient.search
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [
         makeSimilarTrack("Herbie Hancock", "Watermelon Man", 0.9),
@@ -920,7 +918,7 @@ describe("duplicate artist prevention — same artist skipped within one batch",
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -945,7 +943,7 @@ describe("duplicate artist prevention — same artist skipped within one batch",
   });
 
   test("duplicate check is case-insensitive", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [
         makeSimilarTrack("Herbie Hancock", "Watermelon Man", 0.9),
@@ -964,7 +962,7 @@ describe("duplicate artist prevention — same artist skipped within one batch",
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -980,7 +978,7 @@ describe("duplicate artist prevention — same artist skipped within one batch",
 describe("diversity filter prevents same artist from appearing twice", () => {
   test("across two handleQueueEnd calls, same artist not added twice", async () => {
     // First call: add "Artist A"
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Artist A", "Track A")],
     });
@@ -999,7 +997,7 @@ describe("diversity filter prevents same artist from appearing twice", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1016,7 +1014,7 @@ describe("diversity filter prevents same artist from appearing twice", () => {
     fixtures.mockIo.to.mockReset().mockReturnValue({
       emit: fixtures.mockEmit,
     });
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Artist A", "Another Track")], // same artist
     });
@@ -1042,7 +1040,7 @@ describe("diversity filter prevents same artist from appearing twice", () => {
 
 describe("selectBestSource() score formula — 24/96 FLAC wins over 16/44.1 FLAC even with lower bitrate", () => {
   test("FLAC 24/96 selected over FLAC 16/44.1 when 16/44.1 has higher bitrate", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Artist", "Track")],
     });
@@ -1094,7 +1092,7 @@ describe("selectBestSource() score formula — 24/96 FLAC wins over 16/44.1 FLAC
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1115,7 +1113,7 @@ describe("selectBestSource() score formula — 24/96 FLAC wins over 16/44.1 FLAC
 
 describe("tie-breaking — local source wins over Qobuz when quality score is equal", () => {
   test("local URL selected over Qobuz URL for identical FLAC quality", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Artist", "Track")],
     });
@@ -1161,7 +1159,7 @@ describe("tie-breaking — local source wins over Qobuz when quality score is eq
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1182,7 +1180,7 @@ describe("tie-breaking — local source wins over Qobuz when quality score is eq
 
 describe("player.queue.updated emitted with radioBoundaryIndex: 0 after radio adds tracks to empty queue", () => {
   test("radioBoundaryIndex: 0 present in player.queue.updated payload", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
     });
@@ -1215,7 +1213,7 @@ describe("player.queue.updated emitted with radioBoundaryIndex: 0 after radio ad
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1237,7 +1235,7 @@ describe("radioBoundaryIndex equals pre-radio queue length when queue had prior 
     // Reproduces the real bug: LMS keeps played tracks in queue after mode→stop.
     // Pre-radio queue has 2 tracks (e.g. "1000 Liter" + "Alte Lieder" already played).
     // Radio adds 1 track → boundary must be at index 2, not 0.
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
     });
@@ -1333,7 +1331,7 @@ describe("radioBoundaryIndex equals pre-radio queue length when queue had prior 
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1352,7 +1350,7 @@ describe("radioBoundaryIndex equals pre-radio queue length when queue had prior 
 
 describe("fallback — addToQueue called even when all search results have no audioQuality", () => {
   test("track added via fallback when audioQuality is undefined on all results", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Artist", "Track")],
     });
@@ -1377,7 +1375,7 @@ describe("fallback — addToQueue called even when all search results have no au
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1394,14 +1392,14 @@ describe("fallback — addToQueue called even when all search results have no au
 
 describe("CircuitOpenError from getSimilarTracks → player.radio.unavailable emitted", () => {
   test("emits player.radio.unavailable when getSimilarTracks returns CircuitOpenError", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: false,
       error: { type: "CircuitOpenError", message: "Circuit breaker is open" },
     });
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-42",
       mockLogger,
@@ -1424,14 +1422,14 @@ describe("CircuitOpenError from getSimilarTracks → player.radio.unavailable em
   });
 
   test("non-CB error (NetworkError) does NOT emit player.radio.unavailable", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: false,
       error: { type: "NetworkError", message: "Connection refused" },
     });
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1441,7 +1439,7 @@ describe("CircuitOpenError from getSimilarTracks → player.radio.unavailable em
 
     // warn logged (existing behavior), but NOT player.radio.unavailable
     expect(mockLogger.warn).toHaveBeenCalledWith(
-      "Radio: last.fm fetch failed — radio aborted",
+      "Radio: discovery fetch failed — radio aborted",
       expect.anything(),
     );
     expect(fixtures.mockEmit).not.toHaveBeenCalledWith(
@@ -1452,8 +1450,8 @@ describe("CircuitOpenError from getSimilarTracks → player.radio.unavailable em
 });
 
 describe("intra-batch artist dedup — only 1 track per artist in a single radio batch", () => {
-  test("when last.fm returns 3 candidates from same artist, only 1 is added to queue", async () => {
-    // last.fm gives 3 candidates all by "Adele" + 1 by "Elton John"
+  test("when discovery returns 3 candidates from same artist, only 1 is added to queue", async () => {
+    // discovery gives 3 candidates all by "Adele" + 1 by "Elton John"
     const candidates = [
       makeSimilarTrack("Adele", "Hello"),
       makeSimilarTrack("Adele", "Rolling in the Deep"),
@@ -1461,7 +1459,7 @@ describe("intra-batch artist dedup — only 1 track per artist in a single radio
       makeSimilarTrack("Elton John", "Rocket Man"),
     ];
 
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: candidates,
     });
@@ -1482,7 +1480,7 @@ describe("intra-batch artist dedup — only 1 track per artist in a single radio
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "seed-artist",
       mockLogger,
@@ -1502,7 +1500,7 @@ describe("intra-batch artist dedup — only 1 track per artist in a single radio
   });
 
   test("collaboration variant 'Adele feat. James Brown' treated as same artist as 'Adele'", async () => {
-    // last.fm can return both "Adele" and "Adele feat. James Brown" as separate candidates.
+    // discovery can return both "Adele" and "Adele feat. James Brown" as separate candidates.
     // artistMatches() must prevent both from landing in the same batch.
     const candidates = [
       makeSimilarTrack("Adele", "Hello"),
@@ -1510,7 +1508,7 @@ describe("intra-batch artist dedup — only 1 track per artist in a single radio
       makeSimilarTrack("Elton John", "Rocket Man"),
     ];
 
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: candidates,
     });
@@ -1540,7 +1538,7 @@ describe("intra-batch artist dedup — only 1 track per artist in a single radio
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "seed-artist",
       mockLogger,
@@ -1553,7 +1551,7 @@ describe("intra-batch artist dedup — only 1 track per artist in a single radio
   });
 });
 
-// C.1: URL-dedup — different last.fm candidates that resolve to the same LMS file
+// C.1: URL-dedup — different discovery candidates that resolve to the same LMS file
 describe("intra-batch URL deduplication — same file URL not added twice", () => {
   test("when two candidates resolve to the same LMS URL, only the first is added", async () => {
     const sharedUrl = "file:///music/Radiohead/Creep.flac";
@@ -1561,7 +1559,7 @@ describe("intra-batch URL deduplication — same file URL not added twice", () =
     // Two candidates from different artists — each would pass artist-dedup independently.
     // But both happen to resolve to the exact same file on disk (e.g. a compilation track
     // that appears under two different artist tags in LMS).
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [
         makeSimilarTrack("Radiohead", "Creep"),
@@ -1603,7 +1601,7 @@ describe("intra-batch URL deduplication — same file URL not added twice", () =
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1627,7 +1625,7 @@ describe("recent queue repeat protection", () => {
   test("skips a candidate when the same URL is already in the queue even if queue metadata is incomplete", async () => {
     const duplicateUrl = "tidal://58990486.flc";
 
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [
         makeSimilarTrack("Radiohead", "Creep"),
@@ -1688,7 +1686,7 @@ describe("recent queue repeat protection", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1714,7 +1712,7 @@ describe("recent queue repeat protection", () => {
   });
 
   test("skips a candidate when the same artist and title already appear in the recent queue tail", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [
         makeSimilarTrack("Stacey Q", "Two of Hearts"),
@@ -1768,7 +1766,7 @@ describe("recent queue repeat protection", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1791,7 +1789,7 @@ describe("recent queue repeat protection", () => {
   });
 
   test("skips a candidate when the same artist and title already exist earlier in the queue", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [
         makeSimilarTrack("Stacey Q", "Two of Hearts"),
@@ -1855,7 +1853,7 @@ describe("recent queue repeat protection", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1883,14 +1881,14 @@ describe("concurrency guard: second handleQueueEnd call dropped while first is i
     // isProcessing=true is set synchronously before the first await in handleQueueEnd.
     // JS await always suspends (even for already-resolved promises), so calling
     // handleQueueEnd twice in sequence guarantees the second sees isProcessing=true.
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: false,
       error: { type: "NetworkError", message: "aborted for test" },
     });
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -1904,7 +1902,9 @@ describe("concurrency guard: second handleQueueEnd call dropped while first is i
     await Promise.all([first, second]);
 
     // getSimilarTracks called only once — second call was dropped before reaching it
-    expect(fixtures.mockLastFmClient.getSimilarTracks).toHaveBeenCalledOnce();
+    expect(
+      fixtures.mockDiscoveryClient.getSimilarTracks,
+    ).toHaveBeenCalledOnce();
     expect(mockLogger.info).toHaveBeenCalledWith(
       "Radio: replenish skipped — radio operation already in progress",
       expect.objectContaining({
@@ -1917,7 +1917,7 @@ describe("concurrency guard: second handleQueueEnd call dropped while first is i
 
 describe("queue-remove replenish flow", () => {
   test("handleQueueEnd skips stale replenish when the queue is refilled before radio adds tracks", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("The Police", "Message in a Bottle")],
     });
@@ -1980,7 +1980,7 @@ describe("queue-remove replenish flow", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2006,7 +2006,7 @@ describe("queue-remove replenish flow", () => {
   });
 
   test("handleQueueEnd marks only the explicitly added radio track when manual tracks appear before the post-refresh", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("The Police", "Message in a Bottle")],
     });
@@ -2119,7 +2119,7 @@ describe("queue-remove replenish flow", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2141,7 +2141,7 @@ describe("queue-remove replenish flow", () => {
   });
 
   test("replenishAfterRemoval adds one replacement track, emits queue update, and skips radio.started", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [
         makeSimilarTrack("Herbie Hancock", "Watermelon Man"),
@@ -2221,7 +2221,7 @@ describe("queue-remove replenish flow", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2251,7 +2251,7 @@ describe("queue-remove replenish flow", () => {
   });
 
   test("replenishAfterRemoval succeeds and emits queue.updated with correct radioBoundaryIndex", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Fresh Artist", "Fresh Track")],
     });
@@ -2304,7 +2304,7 @@ describe("queue-remove replenish flow", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2340,7 +2340,7 @@ describe("queue-remove replenish flow", () => {
   });
 
   test("replenishAfterRemoval keeps the surviving duplicate user track unmarked when a matching radio track remains", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Madonna", "Vogue")],
     });
@@ -2416,7 +2416,7 @@ describe("queue-remove replenish flow", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2459,7 +2459,7 @@ describe("queue-remove replenish flow", () => {
   });
 
   test("replenishAfterRemoval returns failed when post-add queue refresh returns NetworkError", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Fresh Artist", "Fresh Track")],
     });
@@ -2480,7 +2480,7 @@ describe("queue-remove replenish flow", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2512,13 +2512,13 @@ describe("queue-remove replenish flow", () => {
 describe("busy state cleared after failure", () => {
   test("isProcessing is cleared even when getSimilarTracks rejects with an exception", async () => {
     // Simulate an unexpected error (not a Result err, but a thrown exception)
-    fixtures.mockLastFmClient.getSimilarTracks.mockRejectedValue(
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockRejectedValue(
       new Error("Unexpected network timeout"),
     );
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2536,7 +2536,7 @@ describe("busy state cleared after failure", () => {
 
     // Second call: should NOT be blocked by isProcessing=true.
     // If isProcessing was stuck, getSimilarTracks would NOT be called again.
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Cantaloupe Island")],
     });
@@ -2552,14 +2552,16 @@ describe("busy state cleared after failure", () => {
     await engine.handleQueueEnd("Miles Davis", "So What");
 
     // getSimilarTracks called twice proves isProcessing was cleared after the first failure
-    expect(fixtures.mockLastFmClient.getSimilarTracks).toHaveBeenCalledTimes(2);
+    expect(fixtures.mockDiscoveryClient.getSimilarTracks).toHaveBeenCalledTimes(
+      2,
+    );
   });
 });
 
 describe("replenishAfterRemoval vs handleQueueEnd concurrency", () => {
   test("handleQueueEnd is dropped when replenishAfterRemoval is in progress", async () => {
     // replenishAfterRemoval uses the same isProcessing guard
-    fixtures.mockLastFmClient.getSimilarTracks.mockImplementation(
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockImplementation(
       () =>
         new Promise((resolve) => {
           setTimeout(
@@ -2583,7 +2585,7 @@ describe("replenishAfterRemoval vs handleQueueEnd concurrency", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2611,7 +2613,9 @@ describe("replenishAfterRemoval vs handleQueueEnd concurrency", () => {
     );
 
     // getSimilarTracks called only once (by replenishAfterRemoval, not by handleQueueEnd)
-    expect(fixtures.mockLastFmClient.getSimilarTracks).toHaveBeenCalledOnce();
+    expect(
+      fixtures.mockDiscoveryClient.getSimilarTracks,
+    ).toHaveBeenCalledOnce();
   });
 });
 
@@ -2639,7 +2643,7 @@ describe("radio mode lifecycle", () => {
   test("handleQueueEnd skips replenishment while radio mode is disabled", async () => {
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2648,7 +2652,9 @@ describe("radio mode lifecycle", () => {
 
     await engine.handleQueueEnd("Miles Davis", "So What");
 
-    expect(fixtures.mockLastFmClient.getSimilarTracks).not.toHaveBeenCalled();
+    expect(
+      fixtures.mockDiscoveryClient.getSimilarTracks,
+    ).not.toHaveBeenCalled();
     expect(mockLogger.info).toHaveBeenCalledWith(
       "Radio: queue-end trigger ignored because radio mode is disabled",
       expect.objectContaining({
@@ -2659,10 +2665,12 @@ describe("radio mode lifecycle", () => {
 
   test("setModeEnabled(false) cancels an in-flight replenish before it can add tracks", async () => {
     let resolveSimilarTracks:
-      | ((value: Awaited<ReturnType<LastFmClient["getSimilarTracks"]>>) => void)
+      | ((
+          value: Awaited<ReturnType<DiscoveryClient["getSimilarTracks"]>>,
+        ) => void)
       | undefined;
 
-    fixtures.mockLastFmClient.getSimilarTracks.mockImplementation(
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockImplementation(
       () =>
         new Promise((resolve) => {
           resolveSimilarTracks = resolve;
@@ -2685,7 +2693,7 @@ describe("radio mode lifecycle", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2774,7 +2782,7 @@ describe("radio mode lifecycle", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2890,7 +2898,7 @@ describe("radio mode lifecycle", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -2941,7 +2949,9 @@ describe("radio mode lifecycle", () => {
 
     await engine.handleQueueEnd("Miles Davis", "So What");
 
-    expect(fixtures.mockLastFmClient.getSimilarTracks).not.toHaveBeenCalled();
+    expect(
+      fixtures.mockDiscoveryClient.getSimilarTracks,
+    ).not.toHaveBeenCalled();
 
     resolveRemoval?.();
     await disablePromise;
@@ -2984,7 +2994,7 @@ describe("radio mode lifecycle", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -3046,7 +3056,7 @@ describe("radio mode lifecycle", () => {
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -3067,25 +3077,25 @@ describe("radio mode lifecycle", () => {
 describe("artist.getSimilar fallback when track.getSimilar returns no results", () => {
   test("adds a track via artist.getSimilar when track.getSimilar returns empty array", async () => {
     // track.getSimilar returns nothing (new release / insufficient scrobble data)
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [],
     });
     // artist.getSimilar returns similar artists
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue({
       ok: true,
       value: [
         {
           name: "The Stooges",
           mbid: undefined,
           match: 0.85,
-          url: "https://www.last.fm/music/The+Stooges",
+          url: "https://example.com/music/The+Stooges",
         },
         {
           name: "Lou Reed",
           mbid: undefined,
           match: 0.8,
-          url: "https://www.last.fm/music/Lou+Reed",
+          url: "https://example.com/music/Lou+Reed",
         },
       ],
     });
@@ -3135,7 +3145,7 @@ describe("artist.getSimilar fallback when track.getSimilar returns no results", 
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,
@@ -3143,7 +3153,7 @@ describe("artist.getSimilar fallback when track.getSimilar returns no results", 
 
     await engine.handleQueueEnd("Iggy Pop", "The Regency");
 
-    expect(fixtures.mockLastFmClient.getSimilarArtists).toHaveBeenCalledWith(
+    expect(fixtures.mockDiscoveryClient.getSimilarArtists).toHaveBeenCalledWith(
       "Iggy Pop",
       50,
     );
@@ -3153,11 +3163,11 @@ describe("artist.getSimilar fallback when track.getSimilar returns no results", 
   });
 
   test("falls through to no-candidates when artist.getSimilar also returns empty", async () => {
-    fixtures.mockLastFmClient.getSimilarTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [],
     });
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue({
       ok: true,
       value: [],
     });
@@ -3165,7 +3175,7 @@ describe("artist.getSimilar fallback when track.getSimilar returns no results", 
 
     const engine = createRadioEngine(
       fixtures.mockLmsClient,
-      fixtures.mockLastFmClient,
+      fixtures.mockDiscoveryClient,
       fixtures.mockIo.io,
       "player-1",
       mockLogger,

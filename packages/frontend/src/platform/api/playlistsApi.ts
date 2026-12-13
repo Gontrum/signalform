@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { getApiUrl } from '@/utils/runtimeUrls'
-import { withUserHeader } from '@/platform/api/userHeader'
 
 export type SavedPlaylist = {
   readonly id: string
@@ -89,28 +88,22 @@ const PlaylistTracksResponseSchema = z.object({
 })
 
 export const savePlaylist = async (name: string): Promise<PlaylistWriteResult> => {
-  const response = await fetch(
-    getApiUrl('/api/playlists'),
-    withUserHeader({
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ name }),
-      signal: AbortSignal.timeout(15000),
-    }),
-  )
+  const response = await fetch(getApiUrl('/api/playlists'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+    signal: AbortSignal.timeout(15000),
+  })
   return await toWriteResult(response)
 }
 
 export const listPlaylists = async (): Promise<readonly SavedPlaylist[]> => {
-  const response = await fetch(
-    getApiUrl('/api/playlists'),
-    withUserHeader({
-      method: 'GET',
-      signal: AbortSignal.timeout(15000),
-    }),
-  )
+  const response = await fetch(getApiUrl('/api/playlists'), {
+    method: 'GET',
+    signal: AbortSignal.timeout(15000),
+  })
   if (!response.ok) {
     return []
   }
@@ -120,28 +113,22 @@ export const listPlaylists = async (): Promise<readonly SavedPlaylist[]> => {
 }
 
 export const deletePlaylist = async (id: string): Promise<PlaylistWriteResult> => {
-  const response = await fetch(
-    getApiUrl(`/api/playlists/${encodeURIComponent(id)}`),
-    withUserHeader({
-      method: 'DELETE',
-      signal: AbortSignal.timeout(15000),
-    }),
-  )
+  const response = await fetch(getApiUrl(`/api/playlists/${encodeURIComponent(id)}`), {
+    method: 'DELETE',
+    signal: AbortSignal.timeout(15000),
+  })
   return await toWriteResult(response)
 }
 
 export const renamePlaylist = async (id: string, name: string): Promise<PlaylistWriteResult> => {
-  const response = await fetch(
-    getApiUrl(`/api/playlists/${encodeURIComponent(id)}`),
-    withUserHeader({
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ name }),
-      signal: AbortSignal.timeout(15000),
-    }),
-  )
+  const response = await fetch(getApiUrl(`/api/playlists/${encodeURIComponent(id)}`), {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+    signal: AbortSignal.timeout(15000),
+  })
   return await toWriteResult(response)
 }
 
@@ -159,10 +146,10 @@ export const getPlaylistTracks = async (
     getApiUrl(
       `/api/playlists/${encodeURIComponent(id)}/tracks?limit=${String(limit)}&offset=${String(offset)}`,
     ),
-    withUserHeader({
+    {
       method: 'GET',
       signal: AbortSignal.timeout(15000),
-    }),
+    },
   )
   if (!response.ok) {
     return undefined
@@ -182,25 +169,22 @@ export const removePlaylistTrack = async (
 ): Promise<PlaylistWriteResult> => {
   const response = await fetch(
     getApiUrl(`/api/playlists/${encodeURIComponent(id)}/tracks/${String(index)}`),
-    withUserHeader({
+    {
       method: 'DELETE',
       signal: AbortSignal.timeout(15000),
-    }),
+    },
   )
   return await toWriteResult(response)
 }
 
 export const loadPlaylist = async (id: string): Promise<boolean> => {
-  const response = await fetch(
-    getApiUrl('/api/playlists/load'),
-    withUserHeader({
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ id }),
-      signal: AbortSignal.timeout(15000),
-    }),
-  )
+  const response = await fetch(getApiUrl('/api/playlists/load'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ id }),
+    signal: AbortSignal.timeout(15000),
+  })
   return response.ok
 }

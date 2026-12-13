@@ -17,7 +17,6 @@ import {
   populatedAutocompleteResponse,
   emptyAutocompleteResponse,
   singleTrackQueueResponse,
-  twoUsersResponse,
 } from '../helpers/fixtures.ts'
 
 const playingStatusWithProgressResponse = {
@@ -394,86 +393,5 @@ test.describe('Landmarks — /now-playing has a <main> landmark', () => {
     const main = page.locator('main')
     await expect(main).toHaveCount(1)
     await expect(main).toBeVisible()
-  })
-})
-
-// Behavioral regression for UserSelectDialog's missing focus trap / initial
-// focus / accessible name. axe cannot detect any of this: it validates ARIA
-// attribute presence/validity, not that Tab is actually contained inside the
-// dialog or that focus lands somewhere sensible on open — so this is a
-// targeted, behavioral Playwright test rather than a rule addition to the
-// axe scan loop above. Needs the /api/users mock + two-user fixture added
-// alongside this fix (mockApi.ts, fixtures.ts) — no existing test exercised
-// this dialog before: the default mock setup leaves userStore.users empty
-// (unmocked GET /api/users falls through to the catch-all 200-empty-body,
-// which fails UsersResponseSchema parsing), so `needsSelection` was always
-// false and the dialog never rendered in any prior e2e run.
-test.describe('UserSelectDialog — focus trap, initial focus, accessible name', () => {
-  test('focuses the first option on open', async ({ page }) => {
-    await setupApiMocks(page, { users: twoUsersResponse })
-    await page.goto('/')
-    await page.waitForSelector('[data-testid="user-select-dialog"]')
-
-    const focusedTestId = await page.evaluate(() =>
-      document.activeElement?.getAttribute('data-testid'),
-    )
-    expect(focusedTestId).toBe('user-select-option')
-
-    const focusedText = await page.evaluate(() => document.activeElement?.textContent?.trim())
-    expect(focusedText).toBe('Ada')
-  })
-
-  test('traps Tab/Shift+Tab between the option buttons and never reaches background nav', async ({
-    page,
-  }) => {
-    await setupApiMocks(page, { users: twoUsersResponse })
-    await page.goto('/')
-    await page.waitForSelector('[data-testid="user-select-dialog"]')
-
-    // The desktop-viewport MainNavBar (visually hidden behind the overlay,
-    // but not `inert`/`display:none`) is what the report found the untrapped
-    // Tab order leaking into — these are exactly the testids from its
-    // recorded tabTrace.
-    const backgroundTestIds = [
-      'nav-search',
-      'nav-library',
-      'nav-queue',
-      'nav-settings',
-      'search-input',
-    ]
-
-    const activeTestId = (): Promise<string | null | undefined> =>
-      page.evaluate(() => document.activeElement?.getAttribute('data-testid'))
-
-    // Two options → a full forward cycle is 2 Tabs (option 0 -> option 1 ->
-    // wraps back to option 0). Run 4 full cycles (8 Tabs) so a wrap that
-    // only works once (but not on a second pass) would still be caught.
-    for (let i = 0; i < 8; i += 1) {
-      await page.keyboard.press('Tab')
-      const testId = await activeTestId()
-      expect(testId).toBe('user-select-option')
-      expect(backgroundTestIds).not.toContain(testId)
-    }
-
-    // Same for Shift+Tab in reverse.
-    for (let i = 0; i < 8; i += 1) {
-      await page.keyboard.press('Shift+Tab')
-      const testId = await activeTestId()
-      expect(testId).toBe('user-select-option')
-      expect(backgroundTestIds).not.toContain(testId)
-    }
-  })
-
-  test('has an accessible name matching the visible <h1>', async ({ page }) => {
-    await setupApiMocks(page, { users: twoUsersResponse })
-    await page.goto('/')
-    await page.waitForSelector('[data-testid="user-select-dialog"]')
-
-    // 'Who are you?' is the en-locale string for i18n key 'user.selectTitle',
-    // the dialog's visible <h1> — asserting the accessible name resolves to
-    // the same element as the data-testid confirms aria-labelledby is wired
-    // up correctly, not just present.
-    const dialog = page.getByRole('dialog', { name: 'Who are you?' })
-    await expect(dialog).toHaveAttribute('data-testid', 'user-select-dialog')
   })
 })

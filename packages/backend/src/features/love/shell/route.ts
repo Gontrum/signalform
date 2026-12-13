@@ -2,12 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Result } from "@signalform/shared";
 import { loadConfig } from "../../../infrastructure/config/index.js";
-import type {
-  AppConfig,
-  UserProfile,
-} from "../../../infrastructure/config/index.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
-import { resolveRequestUser } from "../../users/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import { listenBrainzCredentials } from "../../config/core/service.js";
 
 const LoveBodySchema = z.object({
@@ -15,28 +10,14 @@ const LoveBodySchema = z.object({
   track: z.string().min(1),
 });
 
-const resolveHeaderUser = (
-  config: AppConfig,
-  request: FastifyRequest,
-): UserProfile | undefined => {
-  const headerValue = request.headers["x-signalform-user"];
-  return resolveRequestUser(
-    config.users,
-    typeof headerValue === "string" ? headerValue : undefined,
-  );
-};
-
 type LoveRequestContext = {
   readonly artist: string;
   readonly track: string;
-  readonly sessionKey: string;
-  readonly sharedSecret: string;
 };
 
 /**
- * Validates the request body, resolves the requesting user and checks the
- * ListenBrainz token. Sends the appropriate error response itself and returns
- * `undefined` when any step fails — shared by the love/unlove routes below.
+ * Sends the error response itself and returns `undefined` when validation,
+ * config loading or the ListenBrainz token check fails.
  */
 const resolveLoveRequestContext = (
   request: FastifyRequest<{ readonly Body: unknown }>,
@@ -54,31 +35,14 @@ const resolveLoveRequestContext = (
     return undefined;
   }
 
-  const config = configResult.value;
-  const user = resolveHeaderUser(config, request);
-  if (user === undefined) {
-    reply.code(400).send({ error: "No user resolvable for request" });
-    return undefined;
-  }
-  if (listenBrainzCredentials(config).token === undefined) {
+  if (listenBrainzCredentials(configResult.value).token === undefined) {
     reply.code(400).send({ error: "No ListenBrainz token configured" });
     return undefined;
   }
 
-  return {
-    artist: validation.data.artist,
-    track: validation.data.track,
-    sessionKey: user.lastFmSessionKey ?? "",
-    sharedSecret: config.lastFmSharedSecret ?? "",
-  };
+  return { artist: validation.data.artist, track: validation.data.track };
 };
 
-/**
- * Resolves the love/unlove request context, invokes `action` against it,
- * and maps a failed result to the given 502 message. Shared by the
- * POST (love) and DELETE (unlove) handlers below, which only differ in
- * which client method they call and the failure message.
- */
 const respondToLoveAction = async (
   request: FastifyRequest<{ readonly Body: unknown }>,
   reply: FastifyReply,
@@ -98,12 +62,12 @@ const respondToLoveAction = async (
   return reply.code(204).send();
 };
 
-export const createLastFmLoveRoute = (
+export const createLoveRoute = (
   server: FastifyInstance,
-  lastFmClient: LastFmClient,
+  discoveryClient: DiscoveryClient,
 ): void => {
   server.post<{ readonly Body: unknown }>(
-    "/api/lastfm/love",
+    "/api/love",
     async (
       request: FastifyRequest<{ readonly Body: unknown }>,
       reply: FastifyReply,
@@ -111,13 +75,13 @@ export const createLastFmLoveRoute = (
       respondToLoveAction(
         request,
         reply,
-        (context) => lastFmClient.love(context),
-        "Failed to love track on Last.fm",
+        (context) => discoveryClient.love(context),
+        "Failed to love track on ListenBrainz",
       ),
   );
 
   server.delete<{ readonly Body: unknown }>(
-    "/api/lastfm/love",
+    "/api/love",
     async (
       request: FastifyRequest<{ readonly Body: unknown }>,
       reply: FastifyReply,
@@ -125,8 +89,8 @@ export const createLastFmLoveRoute = (
       respondToLoveAction(
         request,
         reply,
-        (context) => lastFmClient.unlove(context),
-        "Failed to unlove track on Last.fm",
+        (context) => discoveryClient.unlove(context),
+        "Failed to unlove track on ListenBrainz",
       ),
   );
 };

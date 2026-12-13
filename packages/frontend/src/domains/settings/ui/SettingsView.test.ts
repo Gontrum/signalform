@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { ref } from 'vue'
 import { mount, VueWrapper, flushPromises } from '@vue/test-utils'
 import SettingsView from '@/domains/settings/ui/SettingsView.vue'
 import { useI18nStore } from '@/app/i18nStore'
@@ -30,8 +30,6 @@ vi.mock('@/platform/api/configApi', async () => {
         lmsHost: '192.168.1.100',
         lmsPort: 9000,
         playerId: 'aa:bb:cc:dd:ee:ff',
-        hasLastFmKey: false,
-        hasLastFmSharedSecret: false,
         hasFanartKey: false,
         hasDiscogsToken: false,
         hasListenBrainzToken: false,
@@ -47,8 +45,6 @@ vi.mock('@/platform/api/configApi', async () => {
         lmsHost: '192.168.1.100',
         lmsPort: 9000,
         playerId: 'aa:bb:cc:dd:ee:ff',
-        hasLastFmKey: false,
-        hasLastFmSharedSecret: false,
         hasFanartKey: false,
         hasDiscogsToken: false,
         hasListenBrainzToken: false,
@@ -67,30 +63,6 @@ vi.mock('@/platform/api/setupApi', async () => {
   return {
     discoverServers: vi.fn().mockResolvedValue(ok([])),
     getPlayers: vi.fn().mockResolvedValue(ok([])),
-  }
-})
-
-vi.mock('@/platform/api/lastFmAuthApi', () => ({
-  requestLastFmAuth: vi.fn().mockResolvedValue(null),
-  completeLastFmAuth: vi.fn().mockResolvedValue(null),
-  disconnectLastFm: vi.fn().mockResolvedValue(false),
-}))
-
-vi.mock('@/platform/api/usersApi', async () => {
-  const { ok } = await import('@signalform/shared')
-  return {
-    getUsers: vi.fn().mockResolvedValue(
-      ok({
-        users: [
-          { id: 'u1', name: 'Ada', lastFmUsername: 'ada_fm', hasLastFmSession: true },
-          { id: 'u2', name: 'Ben', hasLastFmSession: false },
-        ],
-        activeListenerId: 'u1',
-      }),
-    ),
-    createUser: vi.fn().mockResolvedValue(ok({ id: 'u3', name: 'Cleo' })),
-    renameUser: vi.fn().mockResolvedValue(ok(undefined)),
-    deleteUser: vi.fn().mockResolvedValue(ok(undefined)),
   }
 })
 
@@ -203,8 +175,6 @@ describe('SettingsView', () => {
         lmsPort: 9000,
         lmsMacAddress: '00:11:22:33:44:55',
         playerId: 'aa:bb:cc:dd:ee:ff',
-        hasLastFmKey: false,
-        hasLastFmSharedSecret: false,
         hasFanartKey: false,
         hasDiscogsToken: false,
         hasListenBrainzToken: false,
@@ -296,8 +266,6 @@ describe('SettingsView', () => {
         lmsHost: '192.168.1.100',
         lmsPort: 9000,
         playerId: 'aa:bb:cc:dd:ee:ff',
-        hasLastFmKey: false,
-        hasLastFmSharedSecret: false,
         hasFanartKey: false,
         hasDiscogsToken: false,
         hasListenBrainzToken: false,
@@ -451,424 +419,6 @@ describe('SettingsView', () => {
     expect(footer.text()).toContain('Signalform v')
   })
 
-  // API key configured indicators
-
-  it('shows the shared-secret configured badge and placeholder when a secret is stored', async () => {
-    const { getConfig } = await import('@/platform/api/configApi')
-    const { ok } = await import('@signalform/shared')
-    vi.mocked(getConfig).mockResolvedValueOnce(
-      ok({
-        lmsHost: '192.168.1.100',
-        lmsPort: 9000,
-        playerId: 'aa:bb:cc:dd:ee:ff',
-        hasLastFmKey: false,
-        hasLastFmSharedSecret: true,
-        hasFanartKey: false,
-        hasDiscogsToken: false,
-        hasListenBrainzToken: false,
-        isConfigured: true,
-        configuredAt: '2024-01-01T00:00:00Z',
-        language: 'en',
-        personalRadioEnabled: false,
-        scrobblingEnabled: false,
-        personalRadioDiscovery: 50,
-      }),
-    )
-
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    expect(wrapper.find('label[for="lastfm-secret"]').text()).toContain('✓ configured')
-    expect(wrapper.find('[data-testid="lastfm-secret-input"]').attributes('placeholder')).toBe(
-      'Enter new key to replace',
-    )
-    // hasLastFmKey stays false — the secret badge must not leak onto the key field
-    expect(wrapper.find('label[for="lastfm-key"]').text()).not.toContain('configured')
-  })
-
-  it('hides the shared-secret badge and shows the empty placeholder when no secret is stored', async () => {
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    expect(wrapper.find('label[for="lastfm-secret"]').text()).not.toContain('configured')
-    expect(wrapper.find('[data-testid="lastfm-secret-input"]').attributes('placeholder')).toBe(
-      'Optional — enables artist enrichment',
-    )
-  })
-
-  // Users section
-
-  it('always stacks user rows (name above buttons), regardless of viewport width', async () => {
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    const row = wrapper.findAll('[data-testid="user-row"]')[0]!
-    // Always column layout: this row renders inside AppLayout's 60%-of-viewport
-    // left column, not the full viewport, so a `md:flex-row` (which reacts to
-    // viewport width) would activate long before the column is actually wide
-    // enough for name + buttons to coexist without truncating the name. See
-    // the regression test below and the comment in SettingsView.vue.
-    expect(row.classes()).toContain('flex-col')
-    expect(row.classes()).not.toContain('md:flex-row')
-    expect(row.classes()).not.toContain('sm:flex-row')
-    // Action buttons live in a wrapping container so they never force overflow
-    const buttonGroup = row.find('div.flex-wrap')
-    expect(buttonGroup.exists()).toBe(true)
-    expect(buttonGroup.find('[data-testid="user-delete-button"]').exists()).toBe(true)
-  })
-
-  it('renders the users section with one row per user and Last.fm status', async () => {
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    expect(wrapper.find('[data-testid="users-section"]').exists()).toBe(true)
-    const rows = wrapper.findAll('[data-testid="user-row"]')
-    expect(rows).toHaveLength(2)
-    expect(rows[0]!.find('[data-testid="user-name"]').text()).toBe('Ada')
-    expect(rows[0]!.find('[data-testid="user-lastfm-status"]').text()).toContain('ada_fm')
-    expect(rows[0]!.find('[data-testid="lastfm-disconnect-button"]').exists()).toBe(true)
-    expect(rows[1]!.find('[data-testid="user-name"]').text()).toBe('Ben')
-    expect(rows[1]!.find('[data-testid="user-lastfm-status"]').text()).toContain(
-      'Not connected to Last.fm',
-    )
-    expect(rows[1]!.find('[data-testid="lastfm-connect-button"]').exists()).toBe(true)
-  })
-
-  it('adds a user and reloads the user list', async () => {
-    const { createUser, getUsers } = await import('@/platform/api/usersApi')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-    const loadsBeforeAdd = vi.mocked(getUsers).mock.calls.length
-
-    await wrapper.find('[data-testid="new-user-input"]').setValue('Cleo')
-    await wrapper.find('[data-testid="add-user-button"]').trigger('click')
-    await flushPromises()
-
-    expect(createUser).toHaveBeenCalledWith('Cleo')
-    expect(vi.mocked(getUsers).mock.calls.length).toBe(loadsBeforeAdd + 1)
-    expectInputValue(wrapper, '[data-testid="new-user-input"]', '')
-  })
-
-  it('does not call createUser for a blank name', async () => {
-    const { createUser } = await import('@/platform/api/usersApi')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    await wrapper.find('[data-testid="new-user-input"]').setValue('   ')
-    await wrapper.find('[data-testid="add-user-button"]').trigger('click')
-    await flushPromises()
-
-    expect(createUser).not.toHaveBeenCalled()
-  })
-
-  it('renames a user through the inline rename flow', async () => {
-    const { renameUser } = await import('@/platform/api/usersApi')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    await wrapper
-      .findAll('[data-testid="user-row"]')[1]!
-      .find('[data-testid="user-rename-button"]')
-      .trigger('click')
-    await wrapper.find('[data-testid="user-rename-input"]').setValue('Benjamin')
-    await wrapper.find('[data-testid="user-rename-save"]').trigger('click')
-    await flushPromises()
-
-    expect(renameUser).toHaveBeenCalledWith('u2', 'Benjamin')
-    expect(wrapper.find('[data-testid="user-rename-input"]').exists()).toBe(false)
-  })
-
-  it('deletes a user on the second click and reloads the user list', async () => {
-    const { deleteUser, getUsers } = await import('@/platform/api/usersApi')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-    const loadsBeforeDelete = vi.mocked(getUsers).mock.calls.length
-
-    const deleteButton = wrapper
-      .findAll('[data-testid="user-row"]')[1]!
-      .find('[data-testid="user-delete-button"]')
-    await deleteButton.trigger('click')
-    await nextTick()
-    expect(deleteUser).not.toHaveBeenCalled()
-
-    await deleteButton.trigger('click')
-    await flushPromises()
-
-    expect(deleteUser).toHaveBeenCalledWith('u2')
-    expect(vi.mocked(getUsers).mock.calls.length).toBe(loadsBeforeDelete + 1)
-  })
-
-  it('does not delete a user on a single click, and shows the confirm label', async () => {
-    vi.useFakeTimers()
-    const { deleteUser } = await import('@/platform/api/usersApi')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    const deleteButton = wrapper
-      .findAll('[data-testid="user-row"]')[1]!
-      .find('[data-testid="user-delete-button"]')
-    expect(deleteButton.text()).toBe('Delete')
-
-    await deleteButton.trigger('click')
-    await nextTick()
-
-    expect(deleteUser).not.toHaveBeenCalled()
-    expect(
-      wrapper
-        .findAll('[data-testid="user-row"]')[1]!
-        .find('[data-testid="user-delete-button"]')
-        .text(),
-    ).toBe('Delete?')
-
-    vi.useRealTimers()
-  })
-
-  it('reverts the delete confirm label after the 3-second window expires without a second click', async () => {
-    vi.useFakeTimers()
-    const { deleteUser } = await import('@/platform/api/usersApi')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    const deleteButton = wrapper
-      .findAll('[data-testid="user-row"]')[1]!
-      .find('[data-testid="user-delete-button"]')
-    await deleteButton.trigger('click')
-    await nextTick()
-
-    vi.advanceTimersByTime(3000)
-    await nextTick()
-
-    expect(deleteUser).not.toHaveBeenCalled()
-    expect(
-      wrapper
-        .findAll('[data-testid="user-row"]')[1]!
-        .find('[data-testid="user-delete-button"]')
-        .text(),
-    ).toBe('Delete')
-
-    vi.useRealTimers()
-  })
-
-  it('shows an error when a user action fails', async () => {
-    const { createUser } = await import('@/platform/api/usersApi')
-    const { err } = await import('@signalform/shared')
-    vi.mocked(createUser).mockResolvedValueOnce(
-      err({ type: 'SERVER_ERROR', status: 500, message: 'boom' }),
-    )
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    await wrapper.find('[data-testid="new-user-input"]').setValue('Cleo')
-    await wrapper.find('[data-testid="add-user-button"]').trigger('click')
-    await flushPromises()
-
-    expect(wrapper.find('[data-testid="user-action-error"]').exists()).toBe(true)
-  })
-
-  // "This is me" selection + scrobble target display
-
-  it('selects and persists the user when "This is me" is clicked', async () => {
-    const { useUserStore } = await import('@/domains/user/shell/useUserStore')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    await wrapper
-      .findAll('[data-testid="user-row"]')[1]!
-      .find('[data-testid="this-is-me-button"]')
-      .trigger('click')
-    await flushPromises()
-
-    const userStore = useUserStore()
-    expect(userStore.selectedUserId).toBe('u2')
-    const { SELECTED_USER_KEY } = await import('@/platform/api/userHeader')
-    expect(localStorage.getItem(SELECTED_USER_KEY)).toBe('u2')
-  })
-
-  it('shows the marker on the selected row and buttons on the others', async () => {
-    localStorage.setItem('selected-user-id', 'u1')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    const rows = wrapper.findAll('[data-testid="user-row"]')
-    expect(rows[0]!.find('[data-testid="this-is-me-marker"]').exists()).toBe(true)
-    expect(rows[0]!.find('[data-testid="this-is-me-button"]').exists()).toBe(false)
-    expect(rows[1]!.find('[data-testid="this-is-me-marker"]').exists()).toBe(false)
-    expect(rows[1]!.find('[data-testid="this-is-me-button"]').exists()).toBe(true)
-  })
-
-  it('shows the scrobble target line with the active listener name', async () => {
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    const target = wrapper.find('[data-testid="scrobble-target"]')
-    expect(target.exists()).toBe(true)
-    expect(target.text()).toContain('Ada')
-  })
-
-  it('falls back to the first user when no active listener is set', async () => {
-    const { getUsers } = await import('@/platform/api/usersApi')
-    const { ok } = await import('@signalform/shared')
-    vi.mocked(getUsers).mockResolvedValueOnce(
-      ok({
-        users: [
-          { id: 'u1', name: 'Ada', lastFmUsername: 'ada_fm', hasLastFmSession: true },
-          { id: 'u2', name: 'Ben', hasLastFmSession: false },
-        ],
-      }),
-    )
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    expect(wrapper.find('[data-testid="scrobble-target"]').text()).toContain('Ada')
-  })
-
-  it('hides the scrobble target line when only one user exists', async () => {
-    const { getUsers } = await import('@/platform/api/usersApi')
-    const { ok } = await import('@signalform/shared')
-    vi.mocked(getUsers).mockResolvedValueOnce(
-      ok({
-        users: [{ id: 'u1', name: 'Ada', lastFmUsername: 'ada_fm', hasLastFmSession: true }],
-        activeListenerId: 'u1',
-      }),
-    )
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    expect(wrapper.find('[data-testid="scrobble-target"]').exists()).toBe(false)
-  })
-
-  // Per-user Last.fm connect flow
-
-  it('connect button triggers auth flow for the target user and shows pending prompt', async () => {
-    const { requestLastFmAuth } = await import('@/platform/api/lastFmAuthApi')
-    vi.mocked(requestLastFmAuth).mockResolvedValueOnce({
-      token: 'tok123',
-      authUrl: 'https://www.last.fm/api/auth/?api_key=key&token=tok123',
-    })
-
-    // Mock window.open
-    const openMock = vi.fn()
-    vi.stubGlobal('open', openMock)
-
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    await wrapper.find('[data-testid="lastfm-connect-button"]').trigger('click')
-    await flushPromises()
-
-    expect(requestLastFmAuth).toHaveBeenCalledOnce()
-    expect(openMock).toHaveBeenCalledWith(
-      'https://www.last.fm/api/auth/?api_key=key&token=tok123',
-      '_blank',
-    )
-    expect(wrapper.find('[data-testid="lastfm-confirm-button"]').exists()).toBe(true)
-
-    vi.unstubAllGlobals()
-  })
-
-  it('confirm completes auth with the target userId and reloads users', async () => {
-    const { requestLastFmAuth, completeLastFmAuth } = await import('@/platform/api/lastFmAuthApi')
-    const { getUsers } = await import('@/platform/api/usersApi')
-    vi.mocked(requestLastFmAuth).mockResolvedValueOnce({
-      token: 'tok123',
-      authUrl: 'https://www.last.fm/api/auth/?api_key=key&token=tok123',
-    })
-    vi.mocked(completeLastFmAuth).mockResolvedValueOnce({ username: 'ben_fm' })
-
-    vi.stubGlobal('open', vi.fn())
-
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-    const loadsBeforeConfirm = vi.mocked(getUsers).mock.calls.length
-
-    // Only Ben (u2) has no session — his row shows the connect button
-    await wrapper.find('[data-testid="lastfm-connect-button"]').trigger('click')
-    await flushPromises()
-
-    await wrapper.find('[data-testid="lastfm-confirm-button"]').trigger('click')
-    await flushPromises()
-
-    expect(completeLastFmAuth).toHaveBeenCalledWith('tok123', 'u2')
-    expect(vi.mocked(getUsers).mock.calls.length).toBe(loadsBeforeConfirm + 1)
-    expect(wrapper.find('[data-testid="lastfm-pending-prompt"]').exists()).toBe(false)
-
-    vi.unstubAllGlobals()
-  })
-
-  it('disconnect calls disconnectLastFm with the userId on the second click and reloads users', async () => {
-    const { disconnectLastFm } = await import('@/platform/api/lastFmAuthApi')
-    const { getUsers } = await import('@/platform/api/usersApi')
-    vi.mocked(disconnectLastFm).mockResolvedValueOnce(true)
-
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-    const loadsBeforeDisconnect = vi.mocked(getUsers).mock.calls.length
-
-    // Only Ada (u1) has a session — her row shows the disconnect button
-    const disconnectButton = wrapper.find('[data-testid="lastfm-disconnect-button"]')
-    await disconnectButton.trigger('click')
-    await nextTick()
-    expect(disconnectLastFm).not.toHaveBeenCalled()
-
-    await disconnectButton.trigger('click')
-    await flushPromises()
-
-    expect(disconnectLastFm).toHaveBeenCalledWith('u1')
-    expect(vi.mocked(getUsers).mock.calls.length).toBe(loadsBeforeDisconnect + 1)
-  })
-
-  it('does not disconnect Last.fm on a single click, and shows the confirm label', async () => {
-    vi.useFakeTimers()
-    const { disconnectLastFm } = await import('@/platform/api/lastFmAuthApi')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    const disconnectButton = wrapper.find('[data-testid="lastfm-disconnect-button"]')
-    expect(disconnectButton.text()).toBe('Disconnect')
-
-    await disconnectButton.trigger('click')
-    await nextTick()
-
-    expect(disconnectLastFm).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-testid="lastfm-disconnect-button"]').text()).toBe('Disconnect?')
-
-    vi.useRealTimers()
-  })
-
-  it('reverts the disconnect confirm label after the 3-second window expires without a second click', async () => {
-    vi.useFakeTimers()
-    const { disconnectLastFm } = await import('@/platform/api/lastFmAuthApi')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    const disconnectButton = wrapper.find('[data-testid="lastfm-disconnect-button"]')
-    await disconnectButton.trigger('click')
-    await nextTick()
-
-    vi.advanceTimersByTime(3000)
-    await nextTick()
-
-    expect(disconnectLastFm).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-testid="lastfm-disconnect-button"]').text()).toBe('Disconnect')
-
-    vi.useRealTimers()
-  })
-
-  it('shows auth error when connect fails', async () => {
-    const { requestLastFmAuth } = await import('@/platform/api/lastFmAuthApi')
-    vi.mocked(requestLastFmAuth).mockResolvedValueOnce(null)
-
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    await wrapper.find('[data-testid="lastfm-connect-button"]').trigger('click')
-    await flushPromises()
-
-    expect(wrapper.find('[data-testid="lastfm-auth-error"]').exists()).toBe(true)
-  })
-
-  // Global toggles (Personal Radio, Scrobbling)
-
   it('Personal Radio toggle calls updateConfig with personalRadioEnabled', async () => {
     const { updateConfig } = await import('@/platform/api/configApi')
 
@@ -895,25 +445,6 @@ describe('SettingsView', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="discovery-slider-section"]').exists()).toBe(true)
-  })
-
-  it('scrobbling toggle is disabled when the selected user has no session', async () => {
-    localStorage.setItem('selected-user-id', 'u2')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    const scrobblingToggle = wrapper.find('[data-testid="scrobbling-toggle"]')
-    expect(scrobblingToggle.exists()).toBe(true)
-    expect(scrobblingToggle.attributes('disabled')).toBeDefined()
-  })
-
-  it('scrobbling toggle is enabled when the selected user has a session', async () => {
-    localStorage.setItem('selected-user-id', 'u1')
-    const router = await createRouter()
-    const wrapper = await mountView(router)
-
-    const scrobblingToggle = wrapper.find('[data-testid="scrobbling-toggle"]')
-    expect(scrobblingToggle.attributes('disabled')).toBeUndefined()
   })
 
   it('Personal Radio toggle has an accessible name matching its visible label', async () => {

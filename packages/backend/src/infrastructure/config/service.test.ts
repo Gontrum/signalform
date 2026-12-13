@@ -18,10 +18,8 @@ const makeTestConfig = (overrides: Partial<AppConfig> = {}): AppConfig => ({
   lmsHost: "192.168.1.100",
   lmsPort: 9000,
   playerId: "aa:bb:cc:dd:ee:ff",
-  lastFmApiKey: "test-lastfm-key",
   fanartApiKey: "test-fanart-key",
   language: "en",
-  users: [],
   personalRadioEnabled: false,
   scrobblingEnabled: false,
   personalRadioDiscovery: 50,
@@ -52,7 +50,6 @@ describe("ConfigService", () => {
     vi.stubEnv("LMS_HOST", "");
     vi.stubEnv("LMS_PORT", "");
     vi.stubEnv("LMS_PLAYER_ID", "");
-    vi.stubEnv("LASTFM_API_KEY", "");
     vi.stubEnv("FANART_API_KEY", "");
     vi.stubEnv("APP_LANGUAGE", "");
   });
@@ -124,7 +121,7 @@ describe("ConfigService", () => {
         }),
         "utf-8",
       );
-      vi.stubEnv("LASTFM_API_KEY", "env-lastfm-key");
+      vi.stubEnv("FANART_API_KEY", "env-fanart-key");
       vi.stubEnv("APP_LANGUAGE", "de");
 
       const result = loadConfig(testPaths.configPath);
@@ -134,7 +131,7 @@ describe("ConfigService", () => {
         return;
       }
       expect(result.value.lmsHost).toBe("192.168.1.100");
-      expect(result.value.lastFmApiKey).toBe("env-lastfm-key");
+      expect(result.value.fanartApiKey).toBe("env-fanart-key");
       expect(result.value.language).toBe("de");
     });
 
@@ -180,184 +177,6 @@ describe("ConfigService", () => {
         return;
       }
       expect(result.value.configuredAt).toBe("2026-01-01T00:00:00.000Z");
-    });
-
-    it("migrates legacy lastFmUsername and lastFmSessionKey to a single user", () => {
-      const testPaths = paths.current();
-      fs.writeFileSync(
-        testPaths.configPath,
-        JSON.stringify({
-          lmsHost: "192.168.1.100",
-          lmsPort: 9000,
-          playerId: "aa:bb:cc:dd:ee:ff",
-          lastFmUsername: "legacy-user",
-          lastFmSessionKey: "legacy-session-key",
-        }),
-        "utf-8",
-      );
-
-      const result = loadConfig(testPaths.configPath);
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) {
-        return;
-      }
-      expect(result.value.users).toEqual([
-        {
-          id: "u1",
-          name: "legacy-user",
-          lastFmUsername: "legacy-user",
-          lastFmSessionKey: "legacy-session-key",
-        },
-      ]);
-    });
-
-    it("falls back to 'User 1' when legacy config has only lastFmSessionKey", () => {
-      const testPaths = paths.current();
-      fs.writeFileSync(
-        testPaths.configPath,
-        JSON.stringify({
-          lmsHost: "192.168.1.100",
-          lmsPort: 9000,
-          playerId: "aa:bb:cc:dd:ee:ff",
-          lastFmSessionKey: "legacy-session-key",
-        }),
-        "utf-8",
-      );
-
-      const result = loadConfig(testPaths.configPath);
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) {
-        return;
-      }
-      expect(result.value.users).toEqual([
-        {
-          id: "u1",
-          name: "User 1",
-          lastFmUsername: undefined,
-          lastFmSessionKey: "legacy-session-key",
-        },
-      ]);
-    });
-
-    it("prefers the users array over legacy lastFm keys", () => {
-      const testPaths = paths.current();
-      fs.writeFileSync(
-        testPaths.configPath,
-        JSON.stringify({
-          ...makeTestConfig(),
-          users: [{ id: "u7", name: "Modern User" }],
-          lastFmUsername: "legacy-user",
-          lastFmSessionKey: "legacy-session-key",
-        }),
-        "utf-8",
-      );
-
-      const result = loadConfig(testPaths.configPath);
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) {
-        return;
-      }
-      expect(result.value.users).toEqual([
-        {
-          id: "u7",
-          name: "Modern User",
-          lastFmUsername: undefined,
-          lastFmSessionKey: undefined,
-        },
-      ]);
-    });
-
-    it("prefers an empty users array over legacy lastFm keys", () => {
-      const testPaths = paths.current();
-      fs.writeFileSync(
-        testPaths.configPath,
-        JSON.stringify({
-          ...makeTestConfig(),
-          users: [],
-          lastFmUsername: "legacy-user",
-          lastFmSessionKey: "legacy-session-key",
-        }),
-        "utf-8",
-      );
-
-      const result = loadConfig(testPaths.configPath);
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) {
-        return;
-      }
-      expect(result.value.users).toEqual([]);
-    });
-
-    it("skips malformed entries in the users array", () => {
-      const testPaths = paths.current();
-      fs.writeFileSync(
-        testPaths.configPath,
-        JSON.stringify({
-          ...makeTestConfig(),
-          users: [
-            { id: "u1", name: "Valid User" },
-            { id: "u2" },
-            { name: "No Id" },
-            { id: "", name: "Empty Id" },
-            { id: "u3", name: 42 },
-            "not an object",
-            null,
-          ],
-        }),
-        "utf-8",
-      );
-
-      const result = loadConfig(testPaths.configPath);
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) {
-        return;
-      }
-      expect(result.value.users).toEqual([
-        {
-          id: "u1",
-          name: "Valid User",
-          lastFmUsername: undefined,
-          lastFmSessionKey: undefined,
-        },
-      ]);
-    });
-
-    it("returns empty users when neither users array nor legacy keys exist", () => {
-      const testPaths = paths.current();
-      fs.writeFileSync(
-        testPaths.configPath,
-        JSON.stringify({
-          lmsHost: "192.168.1.100",
-          lmsPort: 9000,
-          playerId: "aa:bb:cc:dd:ee:ff",
-        }),
-        "utf-8",
-      );
-
-      const result = loadConfig(testPaths.configPath);
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) {
-        return;
-      }
-      expect(result.value.users).toEqual([]);
-    });
-
-    it("returns empty users when config.json does not exist", () => {
-      const testPaths = paths.current();
-
-      const result = loadConfig(testPaths.configPath);
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) {
-        return;
-      }
-      expect(result.value.users).toEqual([]);
     });
 
     it("reads lmsMacAddress as undefined when absent from the file", () => {
@@ -479,31 +298,6 @@ describe("ConfigService", () => {
       expect(loadResult.value.language).toBe("de");
     });
 
-    it("round-trips the users array through saveConfig and loadConfig", () => {
-      const testPaths = paths.current();
-      const config = makeTestConfig({
-        users: [
-          {
-            id: "u1",
-            name: "Alice",
-            lastFmUsername: "alice-fm",
-            lastFmSessionKey: "alice-session-key",
-          },
-          { id: "u2", name: "Bob" },
-        ],
-      });
-
-      const saveResult = saveConfig(config, testPaths.configPath);
-      expect(saveResult.ok).toBe(true);
-
-      const loadResult = loadConfig(testPaths.configPath);
-      expect(loadResult.ok).toBe(true);
-      if (!loadResult.ok) {
-        return;
-      }
-      expect(loadResult.value.users).toEqual(config.users);
-    });
-
     it("round-trips lmsMacAddress through saveConfig and loadConfig", () => {
       const testPaths = paths.current();
       const config = makeTestConfig({ lmsMacAddress: "00:11:22:33:44:55" });
@@ -561,7 +355,7 @@ describe("ConfigService", () => {
       expect(secondLoad.value.listenBrainzToken).toBe("lb-token");
     });
 
-    it("drops legacy lastFm keys on the next save", () => {
+    it("loads a legacy config with retired keys and drops them on the next save", () => {
       const testPaths = paths.current();
       fs.writeFileSync(
         testPaths.configPath,
@@ -569,8 +363,20 @@ describe("ConfigService", () => {
           lmsHost: "192.168.1.100",
           lmsPort: 9000,
           playerId: "aa:bb:cc:dd:ee:ff",
+          fanartApiKey: "fanart-key",
+          listenBrainzToken: "lb-token",
+          lastFmApiKey: "legacy-api-key",
+          lastFmSharedSecret: "legacy-shared-secret",
           lastFmUsername: "legacy-user",
           lastFmSessionKey: "legacy-session-key",
+          users: [
+            {
+              id: "u1",
+              name: "Alice",
+              lastFmUsername: "alice-fm",
+              lastFmSessionKey: "alice-session-key",
+            },
+          ],
         }),
         "utf-8",
       );
@@ -580,20 +386,37 @@ describe("ConfigService", () => {
       if (!loadResult.ok) {
         return;
       }
+      expect(loadResult.value).toEqual({
+        lmsHost: "192.168.1.100",
+        lmsPort: 9000,
+        lmsMacAddress: undefined,
+        playerId: "aa:bb:cc:dd:ee:ff",
+        fanartApiKey: "fanart-key",
+        language: "en",
+        configuredAt: undefined,
+        discogsToken: undefined,
+        listenBrainzUsername: undefined,
+        listenBrainzToken: "lb-token",
+        personalRadioEnabled: false,
+        scrobblingEnabled: false,
+        personalRadioDiscovery: 50,
+      });
 
       const saveResult = saveConfig(loadResult.value, testPaths.configPath);
       expect(saveResult.ok).toBe(true);
 
       const raw = readJsonRecord(testPaths.configPath);
-      expect(raw["lastFmUsername"]).toBeUndefined();
-      expect(raw["lastFmSessionKey"]).toBeUndefined();
-      expect(raw["users"]).toEqual([
-        {
-          id: "u1",
-          name: "legacy-user",
-          lastFmUsername: "legacy-user",
-          lastFmSessionKey: "legacy-session-key",
-        },
+      expect(Object.keys(raw).sort()).toEqual([
+        "configuredAt",
+        "fanartApiKey",
+        "language",
+        "listenBrainzToken",
+        "lmsHost",
+        "lmsPort",
+        "personalRadioDiscovery",
+        "personalRadioEnabled",
+        "playerId",
+        "scrobblingEnabled",
       ]);
     });
 

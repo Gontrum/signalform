@@ -1,7 +1,7 @@
 import { err, type Result } from "@signalform/shared";
 import type { HttpSourceError } from "../../http-source.js";
-import type { LastFmError } from "../../lastfm-client/index.js";
-import { toLastFmError } from "./results.js";
+import type { DiscoveryError } from "../types.js";
+import { toDiscoveryError } from "./results.js";
 
 export type WriteTrack = {
   readonly artist: string;
@@ -15,8 +15,8 @@ type SubmissionTrack = Omit<WriteTrack, "duration"> & {
 
 export const toWriteResult = <T>(
   result: Result<T, HttpSourceError>,
-): Result<T, LastFmError> =>
-  result.ok ? result : err(toLastFmError(result.error));
+): Result<T, DiscoveryError> =>
+  result.ok ? result : err(toDiscoveryError(result.error));
 
 export const durationMs = (duration?: number): number | undefined =>
   duration !== undefined && duration > 0 ? duration * 1000 : undefined;

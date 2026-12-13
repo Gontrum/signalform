@@ -80,7 +80,7 @@ vi.mock('../shell/usePlaylistImport', () => ({
     result: ref(undefined),
     errorKind: ref(undefined),
     submitText: vi.fn(),
-    submitLastFm: vi.fn(),
+    submitDiscovery: vi.fn(),
   })),
 }))
 

@@ -420,7 +420,7 @@ describe("RadioUnavailablePayloadSchema", () => {
   test("validates valid radio unavailable payload", () => {
     const payload = {
       playerId: "player-1",
-      message: "Circuit breaker open — last.fm unreachable",
+      message: "Circuit breaker open — discovery sources unreachable",
       timestamp: Date.now(),
     };
 

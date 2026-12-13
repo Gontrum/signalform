@@ -100,10 +100,8 @@ const DEFAULT_APP_CONFIG: AppConfig = {
   lmsHost: "127.0.0.1",
   lmsPort: 9000,
   playerId: "aa:bb:cc:dd:ee:ff",
-  lastFmApiKey: "lastfm-key",
   fanartApiKey: "fanart-key",
   language: "en",
-  users: [],
   personalRadioEnabled: false,
   scrobblingEnabled: false,
   personalRadioDiscovery: 50,
@@ -203,8 +201,7 @@ const createMockLmsClient = (label: string): LmsClient => ({
 const loadConfigMock = vi.fn();
 const createLoggerMock = vi.fn();
 const createLmsClientMock = vi.fn();
-const createLastFmClientMock = vi.fn();
-const createCircuitBreakerLastFmClientMock = vi.fn();
+const createDiscoveryClientMock = vi.fn();
 const createFanartClientMock = vi.fn();
 const setupWebSocketMock = vi.fn();
 const startStatusPollingMock = vi.fn();
@@ -234,9 +231,8 @@ vi.mock("./adapters/lms-client", () => ({
   createLmsClient: createLmsClientMock,
 }));
 
-vi.mock("./adapters/lastfm-client", () => ({
-  createLastFmClient: createLastFmClientMock,
-  createCircuitBreakerLastFmClient: createCircuitBreakerLastFmClientMock,
+vi.mock("./adapters/discovery-client", () => ({
+  createDiscoveryClient: createDiscoveryClientMock,
 }));
 
 vi.mock("./adapters/fanart-client", () => ({
@@ -326,17 +322,15 @@ describe("createServer", () => {
       return createMockLmsClient(`${config.host}:${config.port}`);
     });
 
-    const baseLastFmClient = {
+    const baseDiscoveryClient = {
       getSimilarTracks: vi.fn(),
       getSimilarArtists: vi.fn(),
       getArtistInfo: vi.fn(),
       getAlbumInfo: vi.fn(),
       getArtistTopTracks: vi.fn(),
       getArtistTopAlbums: vi.fn(),
-      getCircuitState: vi.fn(() => "CLOSED"),
     };
-    createLastFmClientMock.mockReturnValue(baseLastFmClient);
-    createCircuitBreakerLastFmClientMock.mockImplementation((client) => client);
+    createDiscoveryClientMock.mockReturnValue(baseDiscoveryClient);
     createFanartClientMock.mockReturnValue({ getArtistImages: vi.fn() });
 
     setupWebSocketMock.mockImplementation((): MockIo => ({
@@ -527,6 +521,67 @@ describe("createServer", () => {
     expect(proxiedConfig.language).toBe("de");
   });
 
+  it("passes the discovery client itself to consumers instead of a merged copy", async () => {
+    const { createServer } = await import("./server.js");
+
+    await createServer();
+
+    const discoveryClient = createDiscoveryClientMock.mock.results[0]?.value;
+    expect(discoveryClient).toBeDefined();
+    expect(createEnrichmentRouteMock.mock.calls[0]?.[1]).toBe(discoveryClient);
+    expect(createMetadataRouteMock.mock.calls[0]?.[3]).toBe(discoveryClient);
+    expect(createRadioEngineMock.mock.calls[0]?.[1]).toBe(discoveryClient);
+    expect(createHealthRouteMock.mock.calls[0]).toHaveLength(2);
+  });
+
+  it.each([
+    { method: "POST", url: "/api/lastfm/love" },
+    { method: "DELETE", url: "/api/lastfm/love" },
+    {
+      method: "POST",
+      url: "/api/playlists/from-lastfm",
+    },
+    { method: "GET", url: "/api/lastfm/auth/request" },
+    { method: "GET", url: "/api/users" },
+    { method: "POST", url: "/api/users" },
+  ] as const)("no longer serves $method $url", async ({ method, url }) => {
+    const { createServer } = await import("./server.js");
+
+    const server = await createServer();
+    await server.ready();
+    const response = await server.inject({ method, url, payload: {} });
+    await server.close();
+
+    expect(response.statusCode).toBe(404);
+  });
+
+  it("serves the renamed love and import routes", async () => {
+    loadConfigMock.mockReturnValue(
+      ok({ ...DEFAULT_APP_CONFIG, listenBrainzToken: undefined }),
+    );
+    const { createServer } = await import("./server.js");
+
+    const server = await createServer();
+    await server.ready();
+    const loveResponse = await server.inject({
+      method: "POST",
+      url: "/api/love",
+      payload: { artist: "Moby", track: "Go" },
+    });
+    const importResponse = await server.inject({
+      method: "POST",
+      url: "/api/playlists/from-discovery",
+      payload: { source: "nope" },
+    });
+    await server.close();
+
+    expect(loveResponse.statusCode).toBe(400);
+    expect(loveResponse.json()).toEqual({
+      error: "No ListenBrainz token configured",
+    });
+    expect(importResponse.statusCode).toBe(400);
+  });
+
   it("stops active polling and closes the websocket server on shutdown", async () => {
     const { createServer } = await import("./server.js");
 
@@ -560,7 +615,6 @@ describe("createServer", () => {
     vi.stubEnv("LMS_HOST", "env-host");
     vi.stubEnv("LMS_PORT", "1234");
     vi.stubEnv("LMS_PLAYER_ID", "ff:ee:dd:cc:bb:aa");
-    vi.stubEnv("LASTFM_API_KEY", "env-lastfm");
     vi.stubEnv("FANART_API_KEY", "env-fanart");
 
     const { createServer } = await import("./server.js");
@@ -573,12 +627,7 @@ describe("createServer", () => {
       playerId: "ff:ee:dd:cc:bb:aa",
       timeout: 5000,
     });
-    expect(createLastFmClientMock).toHaveBeenCalledWith({
-      apiKey: "env-lastfm",
-      timeout: 5000,
-      baseUrl: "https://ws.audioscrobbler.com/2.0/",
-      language: "en",
-    });
+    expect(createDiscoveryClientMock).toHaveBeenCalledTimes(1);
     expect(createFanartClientMock).toHaveBeenCalledWith("env-fanart");
   });
 });

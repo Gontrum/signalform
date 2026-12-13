@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { getApiUrl } from '@/utils/runtimeUrls'
-import { withUserHeader } from '@/platform/api/userHeader'
 
 export type TidalPlaylist = {
   readonly id: string
@@ -49,13 +48,10 @@ const TidalPlaylistTracksResponseSchema = z.object({
 })
 
 export const listTidalPlaylists = async (): Promise<readonly TidalPlaylist[]> => {
-  const response = await fetch(
-    getApiUrl('/api/tidal/playlists'),
-    withUserHeader({
-      method: 'GET',
-      signal: AbortSignal.timeout(15000),
-    }),
-  )
+  const response = await fetch(getApiUrl('/api/tidal/playlists'), {
+    method: 'GET',
+    signal: AbortSignal.timeout(15000),
+  })
   if (!response.ok) {
     return []
   }
@@ -78,10 +74,10 @@ export const getTidalPlaylistTracks = async (
     getApiUrl(
       `/api/tidal/playlists/${encodeURIComponent(id)}/tracks?limit=${String(limit)}&offset=${String(offset)}`,
     ),
-    withUserHeader({
+    {
       method: 'GET',
       signal: AbortSignal.timeout(15000),
-    }),
+    },
   )
   if (!response.ok) {
     return undefined
@@ -92,16 +88,13 @@ export const getTidalPlaylistTracks = async (
 }
 
 export const playTidalPlaylist = async (id: string): Promise<boolean> => {
-  const response = await fetch(
-    getApiUrl('/api/playback/play-tidal-playlist'),
-    withUserHeader({
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ id }),
-      signal: AbortSignal.timeout(15000),
-    }),
-  )
+  const response = await fetch(getApiUrl('/api/playback/play-tidal-playlist'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ id }),
+    signal: AbortSignal.timeout(15000),
+  })
   return response.ok
 }

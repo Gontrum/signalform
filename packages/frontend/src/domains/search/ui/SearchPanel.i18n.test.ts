@@ -105,8 +105,6 @@ const config: MaskedConfig = {
   lmsHost: '192.168.178.39',
   lmsPort: 9000,
   playerId: 'aa:bb:cc:dd:ee:ff',
-  hasLastFmKey: false,
-  hasLastFmSharedSecret: false,
   hasFanartKey: false,
   hasDiscogsToken: false,
   hasListenBrainzToken: false,

@@ -6,13 +6,13 @@ import {
   getSimilarArtistsEnrichment,
 } from "./enrichment-service.js";
 import type {
-  LastFmAlbumInfo,
-  LastFmArtistInfo,
+  DiscoveryAlbumInfo,
+  DiscoveryArtistInfo,
   SimilarArtist,
 } from "../core/types.js";
 import type { Language } from "../../../infrastructure/config/index.js";
 
-type LastFmError = {
+type DiscoveryError = {
   readonly type:
     | "NotFoundError"
     | "CircuitOpenError"
@@ -23,7 +23,7 @@ type LastFmError = {
   readonly code?: number;
 };
 
-type MockLastFmClient = {
+type MockDiscoveryClient = {
   readonly getSimilarArtists: ReturnType<
     typeof vi.fn<
       (
@@ -31,7 +31,7 @@ type MockLastFmClient = {
         limit: number,
       ) => Promise<
         | ReturnType<typeof ok<readonly SimilarArtist[]>>
-        | ReturnType<typeof err<LastFmError>>
+        | ReturnType<typeof err<DiscoveryError>>
       >
     >
   >;
@@ -41,8 +41,8 @@ type MockLastFmClient = {
         name: string,
         language: Language,
       ) => Promise<
-        | ReturnType<typeof ok<LastFmArtistInfo>>
-        | ReturnType<typeof err<LastFmError>>
+        | ReturnType<typeof ok<DiscoveryArtistInfo>>
+        | ReturnType<typeof err<DiscoveryError>>
       >
     >
   >;
@@ -53,14 +53,14 @@ type MockLastFmClient = {
         album: string,
         language: Language,
       ) => Promise<
-        | ReturnType<typeof ok<LastFmAlbumInfo>>
-        | ReturnType<typeof err<LastFmError>>
+        | ReturnType<typeof ok<DiscoveryAlbumInfo>>
+        | ReturnType<typeof err<DiscoveryError>>
       >
     >
   >;
 };
 
-const makeArtistInfo = (): LastFmArtistInfo => ({
+const makeArtistInfo = (): DiscoveryArtistInfo => ({
   name: "Die Ärzte",
   mbid: "abc123",
   listeners: 500000,
@@ -69,7 +69,7 @@ const makeArtistInfo = (): LastFmArtistInfo => ({
   bio: "<p>A German punk band.</p>",
 });
 
-const makeAlbumInfo = (): LastFmAlbumInfo => ({
+const makeAlbumInfo = (): DiscoveryAlbumInfo => ({
   name: "Geräusch",
   mbid: "def456",
   listeners: 100000,
@@ -83,13 +83,13 @@ const makeSimilarArtists = (): readonly SimilarArtist[] => [
     name: "Tocotronic",
     mbid: "mbid-1",
     match: 0.9,
-    url: "https://www.last.fm/music/Tocotronic",
+    url: "https://example.com/music/Tocotronic",
   },
   {
     name: "Wizo",
     mbid: undefined,
     match: 0.8,
-    url: "https://www.last.fm/music/Wizo",
+    url: "https://example.com/music/Wizo",
   },
 ];
 
@@ -97,13 +97,13 @@ const defaultLanguage: Language = "en";
 
 const unavailableError = (
   type: Extract<
-    LastFmError["type"],
+    DiscoveryError["type"],
     "CircuitOpenError" | "NetworkError" | "TimeoutError" | "ParseError"
   >,
   message: string,
-): LastFmError => ({ type, message });
+): DiscoveryError => ({ type, message });
 
-const makeMockClient = (): MockLastFmClient => ({
+const makeMockClient = (): MockDiscoveryClient => ({
   getSimilarArtists: vi.fn(),
   getArtistInfo: vi.fn(),
   getAlbumInfo: vi.fn(),
@@ -339,7 +339,7 @@ describe("getSimilarArtistsEnrichment", () => {
     expect(result.value[1]?.name).toBe("Wizo");
   });
 
-  it("returns ok([]) when last.fm returns empty array", async () => {
+  it("returns ok([]) when discovery returns empty array", async () => {
     const client = makeMockClient();
     client.getSimilarArtists.mockResolvedValue(ok([]));
 

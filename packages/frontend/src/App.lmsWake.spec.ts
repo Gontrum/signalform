@@ -53,7 +53,6 @@ vi.mock('@/platform/api/configApi', () => ({
       lmsHost: '192.168.1.100',
       lmsPort: 9000,
       playerId: 'aa:bb:cc:dd:ee:ff',
-      hasLastFmKey: true,
       hasFanartKey: false,
       hasDiscogsToken: false,
       hasListenBrainzToken: false,
@@ -61,10 +60,7 @@ vi.mock('@/platform/api/configApi', () => ({
       configuredAt: '2026-04-03T00:00:00.000Z',
     }),
   ),
-}))
-
-vi.mock('@/platform/api/usersApi', () => ({
-  getUsers: vi.fn().mockResolvedValue(ok({ users: [] })),
+  onConfigUpdated: vi.fn(() => (): void => {}),
 }))
 
 vi.mock('@/platform/api/lmsWakeApi', () => ({

@@ -162,7 +162,7 @@ describe("createDiscoveryClient primary sources", () => {
     );
   });
 
-  it("uses the last.fm default limit of 50 when none is given", async () => {
+  it("uses the default limit of 50 when none is given", async () => {
     const { client, deezer } = createFakes();
     deezer.getArtistTopTracks.mockResolvedValue(ok([]));
 

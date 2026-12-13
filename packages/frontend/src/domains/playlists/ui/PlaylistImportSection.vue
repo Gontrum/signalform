@@ -7,9 +7,9 @@ import {
   importName,
   isImportSubmittable,
   planImport,
-  toLastFmSource,
+  toDiscoverySource,
 } from '../core/import-form'
-import type { ImportFormState, LastFmKind, LastFmPeriod } from '../core/import-form'
+import type { ImportFormState, DiscoveryKind, DiscoveryPeriod } from '../core/import-form'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import { usePlaylistImport } from '../shell/usePlaylistImport'
 
@@ -20,15 +20,15 @@ const emit = defineEmits<{
 const i18nStore = useI18nStore()
 const t = (key: MessageKey): string => i18nStore.t(key)
 
-const { isImporting, result, errorKind, submitText, submitLastFm } = usePlaylistImport()
+const { isImporting, result, errorKind, submitText, submitDiscovery } = usePlaylistImport()
 
 const isOpen = ref(false)
 const isMissingOpen = ref(false)
 
-const sourceMode = ref<'paste' | 'lastfm'>('paste')
+const sourceMode = ref<'paste' | 'discovery'>('paste')
 const text = ref('')
-const lastFmKind = ref<LastFmKind>('top-tracks')
-const period = ref<LastFmPeriod>('overall')
+const discoveryKind = ref<DiscoveryKind>('top-tracks')
+const period = ref<DiscoveryPeriod>('overall')
 const tag = ref('')
 const artist = ref('')
 const limit = ref(50)
@@ -38,7 +38,7 @@ const saveName = ref('')
 const formState = computed<ImportFormState>(() => ({
   sourceMode: sourceMode.value,
   text: text.value,
-  lastFmKind: lastFmKind.value,
+  discoveryKind: discoveryKind.value,
   period: period.value,
   tag: tag.value,
   artist: artist.value,
@@ -72,7 +72,7 @@ const handleSubmit = async (): Promise<void> => {
   if (sourceMode.value === 'paste') {
     await submitText(text.value, name)
   } else {
-    await submitLastFm(toLastFmSource(formState.value), limit.value, name)
+    await submitDiscovery(toDiscoverySource(formState.value), limit.value, name)
   }
 
   if (result.value?.savedAs !== undefined) {
@@ -114,11 +114,11 @@ const zeroResultKey = computed<MessageKey>(() =>
 )
 
 const errorKey = computed<MessageKey>(() => {
-  if (errorKind.value === 'lastfm-not-configured') {
-    return 'playlists.import.errorLastfmNotConfigured'
+  if (errorKind.value === 'listenbrainz-not-configured') {
+    return 'playlists.import.errorDiscoveryNotConfigured'
   }
-  return errorKind.value === 'lastfm-unavailable'
-    ? 'playlists.import.errorLastfmUnavailable'
+  return errorKind.value === 'discovery-unavailable'
+    ? 'playlists.import.errorDiscoveryUnavailable'
     : 'playlists.import.error'
 })
 
@@ -186,20 +186,20 @@ const labelClass = 'text-xs font-medium text-neutral-700'
           </div>
           <div class="min-w-0 flex-1">
             <input
-              id="playlist-import-source-lastfm"
+              id="playlist-import-source-discovery"
               v-model="sourceMode"
               type="radio"
               name="playlist-import-source"
-              value="lastfm"
-              data-testid="playlist-import-source-lastfm"
+              value="discovery"
+              data-testid="playlist-import-source-discovery"
               :disabled="isImporting"
               class="peer sr-only"
             />
             <label
-              for="playlist-import-source-lastfm"
-              :class="segmentClass(sourceMode === 'lastfm')"
+              for="playlist-import-source-discovery"
+              :class="segmentClass(sourceMode === 'discovery')"
             >
-              <span class="truncate">{{ t('playlists.import.sourceLastfm') }}</span>
+              <span class="truncate">{{ t('playlists.import.sourceDiscovery') }}</span>
             </label>
           </div>
         </div>
@@ -227,80 +227,82 @@ const labelClass = 'text-xs font-medium text-neutral-700'
 
       <template v-else>
         <div class="mt-3 flex flex-col gap-2">
-          <label :class="labelClass" for="playlist-import-lastfm-kind">
-            {{ t('playlists.import.lastfmKindLabel') }}
+          <label :class="labelClass" for="playlist-import-discovery-kind">
+            {{ t('playlists.import.discoveryKindLabel') }}
           </label>
           <select
-            id="playlist-import-lastfm-kind"
-            v-model="lastFmKind"
-            data-testid="playlist-import-lastfm-kind"
+            id="playlist-import-discovery-kind"
+            v-model="discoveryKind"
+            data-testid="playlist-import-discovery-kind"
             :disabled="isImporting"
             :class="selectClass"
           >
-            <option value="top-tracks">{{ t('playlists.import.lastfmKindTopTracks') }}</option>
-            <option value="loved">{{ t('playlists.import.lastfmKindLoved') }}</option>
-            <option value="tag">{{ t('playlists.import.lastfmKindTag') }}</option>
-            <option value="artist">{{ t('playlists.import.lastfmKindArtist') }}</option>
-            <option value="recommended">{{ t('playlists.import.lastfmKindRecommended') }}</option>
+            <option value="top-tracks">{{ t('playlists.import.discoveryKindTopTracks') }}</option>
+            <option value="loved">{{ t('playlists.import.discoveryKindLoved') }}</option>
+            <option value="tag">{{ t('playlists.import.discoveryKindTag') }}</option>
+            <option value="artist">{{ t('playlists.import.discoveryKindArtist') }}</option>
+            <option value="recommended">
+              {{ t('playlists.import.discoveryKindRecommended') }}
+            </option>
           </select>
         </div>
 
-        <div v-if="lastFmKind === 'top-tracks'" class="mt-3 flex flex-col gap-2">
-          <label :class="labelClass" for="playlist-import-lastfm-period">
-            {{ t('playlists.import.lastfmPeriodLabel') }}
+        <div v-if="discoveryKind === 'top-tracks'" class="mt-3 flex flex-col gap-2">
+          <label :class="labelClass" for="playlist-import-discovery-period">
+            {{ t('playlists.import.discoveryPeriodLabel') }}
           </label>
           <select
-            id="playlist-import-lastfm-period"
+            id="playlist-import-discovery-period"
             v-model="period"
-            data-testid="playlist-import-lastfm-period"
+            data-testid="playlist-import-discovery-period"
             :disabled="isImporting"
             :class="selectClass"
           >
-            <option value="7day">{{ t('playlists.import.lastfmPeriod7day') }}</option>
-            <option value="1month">{{ t('playlists.import.lastfmPeriod1month') }}</option>
-            <option value="12month">{{ t('playlists.import.lastfmPeriod12month') }}</option>
-            <option value="overall">{{ t('playlists.import.lastfmPeriodOverall') }}</option>
+            <option value="7day">{{ t('playlists.import.discoveryPeriod7day') }}</option>
+            <option value="1month">{{ t('playlists.import.discoveryPeriod1month') }}</option>
+            <option value="12month">{{ t('playlists.import.discoveryPeriod12month') }}</option>
+            <option value="overall">{{ t('playlists.import.discoveryPeriodOverall') }}</option>
           </select>
         </div>
 
-        <div v-if="lastFmKind === 'tag'" class="mt-3 flex flex-col gap-2">
-          <label :class="labelClass" for="playlist-import-lastfm-tag">
-            {{ t('playlists.import.lastfmTagLabel') }}
+        <div v-if="discoveryKind === 'tag'" class="mt-3 flex flex-col gap-2">
+          <label :class="labelClass" for="playlist-import-discovery-tag">
+            {{ t('playlists.import.discoveryTagLabel') }}
           </label>
           <input
-            id="playlist-import-lastfm-tag"
+            id="playlist-import-discovery-tag"
             v-model="tag"
             type="text"
-            data-testid="playlist-import-lastfm-tag"
+            data-testid="playlist-import-discovery-tag"
             :disabled="isImporting"
-            :placeholder="t('playlists.import.lastfmTagPlaceholder')"
+            :placeholder="t('playlists.import.discoveryTagPlaceholder')"
             :class="textFieldClass"
           />
         </div>
 
-        <div v-if="lastFmKind === 'artist'" class="mt-3 flex flex-col gap-2">
-          <label :class="labelClass" for="playlist-import-lastfm-artist">
-            {{ t('playlists.import.lastfmArtistLabel') }}
+        <div v-if="discoveryKind === 'artist'" class="mt-3 flex flex-col gap-2">
+          <label :class="labelClass" for="playlist-import-discovery-artist">
+            {{ t('playlists.import.discoveryArtistLabel') }}
           </label>
           <input
-            id="playlist-import-lastfm-artist"
+            id="playlist-import-discovery-artist"
             v-model="artist"
             type="text"
-            data-testid="playlist-import-lastfm-artist"
+            data-testid="playlist-import-discovery-artist"
             :disabled="isImporting"
-            :placeholder="t('playlists.import.lastfmArtistPlaceholder')"
+            :placeholder="t('playlists.import.discoveryArtistPlaceholder')"
             :class="textFieldClass"
           />
         </div>
 
         <div class="mt-3 flex flex-col gap-2">
-          <label :class="labelClass" for="playlist-import-lastfm-limit">
-            {{ t('playlists.import.lastfmLimitLabel') }}
+          <label :class="labelClass" for="playlist-import-discovery-limit">
+            {{ t('playlists.import.discoveryLimitLabel') }}
           </label>
           <select
-            id="playlist-import-lastfm-limit"
+            id="playlist-import-discovery-limit"
             v-model="limit"
-            data-testid="playlist-import-lastfm-limit"
+            data-testid="playlist-import-discovery-limit"
             :disabled="isImporting"
             :class="selectClass"
           >

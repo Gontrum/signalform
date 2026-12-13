@@ -90,7 +90,7 @@ export const selectBestTrackUrl = (
 };
 
 /**
- * Returns true if LMS result artist plausibly matches the last.fm candidate artist.
+ * Returns true if LMS result artist plausibly matches the discovery candidate artist.
  * Bidirectional includes-check handles: "Olivia Rodrigo feat. X" ↔ "Olivia Rodrigo",
  * case differences, and partial name matches.
  * Rejects spurious fuzzy matches (e.g. "Various Artists" for "Lisa").

@@ -99,7 +99,7 @@ const makeEnrichment = (overrides: Partial<ArtistEnrichment> = {}): ArtistEnrich
 const makeSimilarArtist = (overrides: Partial<SimilarArtist> = {}): SimilarArtist => ({
   name: 'Portishead',
   match: 0.9,
-  url: 'https://last.fm/Portishead',
+  url: 'https://example.org/Portishead',
   ...overrides,
 })
 
@@ -536,7 +536,7 @@ describe('UnifiedArtistView', () => {
     })
     vi.mocked(getArtistEnrichment).mockResolvedValue({
       ok: false,
-      error: { type: 'SERVER_ERROR', status: 503, message: 'Last.fm unavailable' },
+      error: { type: 'SERVER_ERROR', status: 503, message: 'Discovery unavailable' },
     })
 
     const context = await mountView()
@@ -576,7 +576,7 @@ describe('UnifiedArtistView', () => {
     })
     vi.mocked(getArtistEnrichment).mockResolvedValue({
       ok: false,
-      error: { type: 'SERVER_ERROR', status: 503, message: 'Last.fm unavailable' },
+      error: { type: 'SERVER_ERROR', status: 503, message: 'Discovery unavailable' },
     })
 
     const store = useI18nStore()
@@ -1030,7 +1030,7 @@ describe('UnifiedArtistView', () => {
     await flushPromises()
   })
 
-  it('sorts tidal albums by last.fm popularity when sort-popularity is clicked', async () => {
+  it('sorts tidal albums by popularity when sort-popularity is clicked', async () => {
     const { getArtistByName, getArtistTopAlbums } = await import('@/platform/api/artistApi')
     vi.mocked(getArtistByName).mockResolvedValue({
       ok: true,

@@ -72,10 +72,8 @@ const makeConfig = (): AppConfig => ({
   lmsHost: "192.168.1.100",
   lmsPort: 9000,
   playerId: "aa:bb:cc:dd:ee:ff",
-  lastFmApiKey: "test-lastfm",
   fanartApiKey: "test-fanart",
   language: "en",
-  users: [],
   personalRadioEnabled: false,
   scrobblingEnabled: false,
   personalRadioDiscovery: 50,
@@ -105,9 +103,11 @@ describe("GET /api/config", () => {
     expect(body["lmsHost"]).toBe("192.168.1.100");
     expect(body["lmsPort"]).toBe(9000);
     expect(body["playerId"]).toBe("aa:bb:cc:dd:ee:ff");
-    expect(body["lastFmApiKey"]).toBeUndefined();
     expect(body["fanartApiKey"]).toBeUndefined();
-    expect(body["hasLastFmKey"]).toBe(true);
+    expect(
+      Object.keys(body).filter((key) => key.toLowerCase().startsWith("last")),
+    ).toEqual([]);
+    expect(body["users"]).toBeUndefined();
     expect(body["hasFanartKey"]).toBe(true);
     expect(body["isConfigured"]).toBe(true);
     expect(body["language"]).toBe("en");
@@ -214,12 +214,40 @@ describe("PUT /api/config", () => {
     const response = await server.inject({
       method: "PUT",
       url: "/api/config",
-      payload: { lastFmApiKey: "" },
+      payload: { fanartApiKey: "" },
     });
 
     expect(response.statusCode).toBe(200);
     const body = readJsonRecord(response.body);
-    expect(body["hasLastFmKey"]).toBe(false);
+    expect(body["hasFanartKey"]).toBe(false);
+  });
+
+  it("ignores retired credential fields in the update and never persists them", async () => {
+    const configModule = await getConfigModule();
+    configModule.loadConfig.mockReturnValue({
+      ok: true,
+      value: makeConfig(),
+    });
+    configModule.saveConfig.mockReturnValue({
+      ok: true,
+      value: undefined,
+    });
+
+    const server = makeServer();
+    const response = await server.inject({
+      method: "PUT",
+      url: "/api/config",
+      payload: {
+        language: "de",
+        lastFmApiKey: "legacy-key",
+        lastFmSharedSecret: "legacy-secret",
+        users: [{ id: "u1", name: "Alice" }],
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const saved = configModule.saveConfig.mock.calls[0]?.[0];
+    expect(saved).toEqual({ ...makeConfig(), language: "de" });
   });
 
   it("allows updating language to 'de' and returns it in response", async () => {
@@ -655,7 +683,6 @@ describe("config core helpers", () => {
   it("masks secrets and preserves status fields", () => {
     const masked = maskConfig(makeConfig());
 
-    expect(masked.hasLastFmKey).toBe(true);
     expect(masked.hasFanartKey).toBe(true);
     expect(masked.language).toBe("en");
   });

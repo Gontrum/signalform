@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { nextTick } from 'vue'
+import { effectScope, nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { err, ok } from '@signalform/shared'
 
@@ -42,39 +42,31 @@ vi.mock('@/platform/api/playbackApi', async () => {
   }
 })
 
-vi.mock('@/platform/api/lastFmLoveApi', () => ({
+vi.mock('@/platform/api/loveApi', () => ({
   loveTrack: vi.fn(),
   unloveTrack: vi.fn(),
 }))
 
-vi.mock('@/platform/api/usersApi', () => ({
-  getUsers: vi.fn(),
-}))
-
-vi.mock('@/platform/api/configApi', () => ({
-  getConfig: vi.fn(),
-}))
+vi.mock('@/platform/api/configApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/platform/api/configApi')>()
+  return { ...actual, getConfig: vi.fn() }
+})
 
 // Import AFTER mocks
 import { useLoveTrack } from '@/domains/playback/shell/useLoveTrack'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
-import { useUserStore } from '@/domains/user/shell/useUserStore'
-import { loveTrack, unloveTrack } from '@/platform/api/lastFmLoveApi'
-import { getUsers } from '@/platform/api/usersApi'
-import { getConfig } from '@/platform/api/configApi'
+import { loveTrack, unloveTrack } from '@/platform/api/loveApi'
+import { getConfig, updateConfig } from '@/platform/api/configApi'
 import type { MaskedConfig } from '@/platform/api/configApi'
 
 const mockLoveTrack = vi.mocked(loveTrack)
 const mockUnloveTrack = vi.mocked(unloveTrack)
-const mockGetUsers = vi.mocked(getUsers)
 const mockGetConfig = vi.mocked(getConfig)
 
 const makeConfig = (overrides: Partial<MaskedConfig> = {}): MaskedConfig => ({
   lmsHost: 'lms.local',
   lmsPort: 9000,
   playerId: 'aa:bb:cc:dd:ee:ff',
-  hasLastFmKey: false,
-  hasLastFmSharedSecret: false,
   hasFanartKey: false,
   hasDiscogsToken: false,
   hasListenBrainzToken: false,
@@ -83,18 +75,15 @@ const makeConfig = (overrides: Partial<MaskedConfig> = {}): MaskedConfig => ({
   ...overrides,
 })
 
-const loadUsersAndSelect = async (userId: string): Promise<void> => {
-  mockGetUsers.mockResolvedValue(
-    ok({
-      users: [
-        { id: 'u1', name: 'Ada', hasLastFmSession: true, lastFmUsername: 'ada_fm' },
-        { id: 'u2', name: 'Ben', hasLastFmSession: false },
-      ],
+const stubConfigSave = (hasListenBrainzToken: boolean): void => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => makeConfig({ hasListenBrainzToken }),
     }),
   )
-  const userStore = useUserStore()
-  await userStore.load()
-  userStore.selectUser(userId)
 }
 
 const setCurrentTrack = async (id: string): Promise<void> => {
@@ -115,14 +104,13 @@ const setCurrentTrack = async (id: string): Promise<void> => {
 describe('useLoveTrack', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    localStorage.clear()
     vi.clearAllMocks()
+    vi.unstubAllGlobals()
     mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: true })))
   })
 
-  it('canLove is true with a ListenBrainz token even without a Last.fm session', async () => {
+  it('canLove is true once the config reports a ListenBrainz token', async () => {
     mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: true })))
-    await loadUsersAndSelect('u2')
 
     const { canLove } = useLoveTrack()
     expect(canLove.value).toBe(false)
@@ -131,9 +119,8 @@ describe('useLoveTrack', () => {
     expect(canLove.value).toBe(true)
   })
 
-  it('canLove is false without a ListenBrainz token even with a Last.fm session', async () => {
+  it('canLove is false without a ListenBrainz token', async () => {
     mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: false })))
-    await loadUsersAndSelect('u1')
 
     const { canLove } = useLoveTrack()
     await flushPromises()
@@ -148,6 +135,59 @@ describe('useLoveTrack', () => {
     await flushPromises()
 
     expect(canLove.value).toBe(false)
+  })
+
+  it('becomes true without a reload when a saved config reports a token', async () => {
+    mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: false })))
+    const { canLove } = useLoveTrack()
+    await flushPromises()
+    expect(canLove.value).toBe(false)
+
+    stubConfigSave(true)
+    await updateConfig({ listenBrainzToken: 'secret' })
+
+    expect(canLove.value).toBe(true)
+  })
+
+  it('becomes false without a reload when a saved config no longer has a token', async () => {
+    const { canLove } = useLoveTrack()
+    await flushPromises()
+    expect(canLove.value).toBe(true)
+
+    stubConfigSave(false)
+    await updateConfig({ listenBrainzUsername: 'someone-else' })
+
+    expect(canLove.value).toBe(false)
+  })
+
+  it('keeps the saved value when the initial config read resolves later', async () => {
+    let resolveInitial: (value: Awaited<ReturnType<typeof getConfig>>) => void = () => {}
+    mockGetConfig.mockReturnValue(
+      new Promise((resolve) => {
+        resolveInitial = resolve
+      }),
+    )
+    const { canLove } = useLoveTrack()
+
+    stubConfigSave(true)
+    await updateConfig({ listenBrainzToken: 'secret' })
+    resolveInitial(ok(makeConfig({ hasListenBrainzToken: false })))
+    await flushPromises()
+
+    expect(canLove.value).toBe(true)
+  })
+
+  it('stops following saves once its scope is disposed', async () => {
+    mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: false })))
+    const scope = effectScope()
+    const result = scope.run(() => useLoveTrack())
+    await flushPromises()
+    scope.stop()
+
+    stubConfigSave(true)
+    await updateConfig({ listenBrainzToken: 'secret' })
+
+    expect(result?.canLove.value).toBe(false)
   })
 
   it('toggleLove loves the current track and sets isLoved', async () => {

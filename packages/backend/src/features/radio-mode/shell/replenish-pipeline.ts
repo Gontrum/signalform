@@ -58,7 +58,7 @@ type CandidateSourceTrack = {
 };
 
 /**
- * Shuffles a mode's raw candidate source tracks (last.fm tag/loved/top-track
+ * Shuffles a mode's raw candidate source tracks (discovery tag/loved/top-track
  * results), maps them to `CandidateTrack`, and filters against the current
  * artist diversity window — shared by the genre, loved, and personal
  * candidate-sourcing paths.

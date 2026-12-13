@@ -8,7 +8,7 @@ import type {
   ArtistTopTrack,
   SimilarArtist,
   SimilarTrack,
-} from "../../lastfm-client/index.js";
+} from "../types.js";
 import type {
   LbSimilarArtist,
   LbSimilarRecording,

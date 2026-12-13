@@ -260,26 +260,26 @@ describe('NowPlayingPanel — translated accessible names', () => {
     mockCanLove.value = true
 
     const wrapper = await mountPlaying()
-    expect(ariaLabelOf(wrapper, 'love-button')).toBe('Love track on Last.fm')
+    expect(ariaLabelOf(wrapper, 'love-button')).toBe('Like track')
 
     mockIsLoved.value = true
     await nextTick()
 
-    expect(ariaLabelOf(wrapper, 'love-button')).toBe('Unlove track on Last.fm')
+    expect(ariaLabelOf(wrapper, 'love-button')).toBe('Remove like')
   })
 
-  it('offers the opposite action per love state in German, keeping the service name', async () => {
+  it('offers the opposite action per love state in German', async () => {
     mockCanLove.value = true
 
     const wrapper = await mountPlaying()
 
     await switchTo('de')
-    expect(ariaLabelOf(wrapper, 'love-button')).toBe('Titel auf Last.fm liken')
+    expect(ariaLabelOf(wrapper, 'love-button')).toBe('Titel liken')
 
     mockIsLoved.value = true
     await nextTick()
 
-    expect(ariaLabelOf(wrapper, 'love-button')).toBe('Like auf Last.fm entfernen')
+    expect(ariaLabelOf(wrapper, 'love-button')).toBe('Like entfernen')
   })
 
   it('names the empty-state queue block in both languages', async () => {

@@ -2,9 +2,9 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { LmsClient } from "../../../adapters/lms-client/index.js";
 import type {
-  LastFmClient,
+  DiscoveryClient,
   TagTopTrack,
-} from "../../../adapters/lastfm-client/index.js";
+} from "../../../adapters/discovery-client/index.js";
 import {
   setGenreRadioContext,
   setRadioModeEnabledState,
@@ -20,7 +20,7 @@ const MAX_TRACKS = 8;
 export const createGenreRadioRoute = (
   server: FastifyInstance,
   lmsClient: LmsClient,
-  lastFmClient: LastFmClient,
+  discoveryClient: DiscoveryClient,
 ): void => {
   server.post("/api/genre-radio/start", async (request, reply) => {
     const parseResult = bodySchema.safeParse(request.body);
@@ -29,13 +29,13 @@ export const createGenreRadioRoute = (
     }
     const { genreName } = parseResult.data;
 
-    const tagTracksResult = await lastFmClient.getTagTopTracks(
+    const tagTracksResult = await discoveryClient.getTagTopTracks(
       genreName,
       1,
       50,
     );
     if (!tagTracksResult.ok) {
-      return reply.status(503).send({ error: "Last.fm unavailable" });
+      return reply.status(503).send({ error: "Discovery unavailable" });
     }
     if (tagTracksResult.value.length === 0) {
       return reply.status(404).send({ error: "No tracks found for genre" });

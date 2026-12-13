@@ -11,7 +11,7 @@ export type ArtistEnrichment = {
   readonly listeners: number;
   readonly playcount: number;
   readonly tags: readonly string[];
-  /** Raw HTML from last.fm bio.summary — may contain <a> tags */
+  /** Plain-text artist summary; empty when no article exists */
   readonly bio: string;
 };
 
@@ -21,7 +21,7 @@ export type AlbumEnrichment = {
   readonly listeners: number;
   readonly playcount: number;
   readonly tags: readonly string[];
-  /** Raw HTML from last.fm wiki.summary */
+  /** Plain-text album summary; empty when no article exists */
   readonly wiki: string;
 };
 
@@ -29,7 +29,7 @@ export type EnrichmentError =
   | { readonly type: "NotFound"; readonly message: string }
   | { readonly type: "Unavailable"; readonly message: string };
 
-export type LastFmArtistInfo = {
+export type DiscoveryArtistInfo = {
   readonly name: string;
   readonly mbid?: string;
   readonly listeners: number;
@@ -38,7 +38,7 @@ export type LastFmArtistInfo = {
   readonly bio: string;
 };
 
-export type LastFmAlbumInfo = {
+export type DiscoveryAlbumInfo = {
   readonly name: string;
   readonly mbid?: string;
   readonly listeners: number;
@@ -47,7 +47,7 @@ export type LastFmAlbumInfo = {
   readonly wiki: string;
 };
 
-export type LastFmServiceError = {
+export type DiscoveryServiceError = {
   readonly type: string;
   readonly message: string;
 };

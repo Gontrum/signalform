@@ -1,22 +1,22 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ok, err } from "@signalform/shared";
-import { createLastFmPlaylistRoute } from "./from-lastfm-route.js";
+import { createDiscoveryPlaylistRoute } from "./from-discovery-route.js";
 import { createLmsClient } from "../../../adapters/lms-client/index.js";
-import { createLastFmClient } from "../../../adapters/lastfm-client/index.js";
+import { createFakes } from "../../../adapters/discovery-client/test-fakes.js";
 import type {
   LmsClient,
   LmsConfig,
   SearchResult,
 } from "../../../adapters/lms-client/index.js";
 import type {
-  LastFmClient,
+  DiscoveryClient,
   UserTopTrack,
   UserLovedTrack,
   TagTopTrack,
   ArtistTopTrack,
   RecommendedTrack,
-} from "../../../adapters/lastfm-client/index.js";
+} from "../../../adapters/discovery-client/index.js";
 
 vi.mock("../../../infrastructure/config/index.js", () => ({
   loadConfig: vi.fn(),
@@ -35,13 +35,6 @@ const defaultLmsConfig: LmsConfig = {
   timeout: 5000,
 };
 
-const defaultLastFmConfig = {
-  apiKey: "test-key",
-  timeout: 5000,
-  baseUrl: "https://ws.audioscrobbler.com/2.0/",
-  language: "en" as const,
-};
-
 type MockLmsClient = LmsClient & {
   readonly search: ReturnType<typeof vi.fn<LmsClient["search"]>>;
   readonly play: ReturnType<typeof vi.fn<LmsClient["play"]>>;
@@ -49,21 +42,21 @@ type MockLmsClient = LmsClient & {
   readonly savePlaylist: ReturnType<typeof vi.fn<LmsClient["savePlaylist"]>>;
 };
 
-type MockLastFmClient = LastFmClient & {
+type MockDiscoveryClient = DiscoveryClient & {
   readonly getUserTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getUserTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getUserTopTracks"]>
   >;
   readonly getUserLovedTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getUserLovedTracks"]>
+    typeof vi.fn<DiscoveryClient["getUserLovedTracks"]>
   >;
   readonly getTagTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getTagTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getTagTopTracks"]>
   >;
   readonly getArtistTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getArtistTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getArtistTopTracks"]>
   >;
   readonly getRecommendedTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getRecommendedTracks"]>
+    typeof vi.fn<DiscoveryClient["getRecommendedTracks"]>
   >;
 };
 
@@ -79,22 +72,22 @@ const createMockLmsClient = (): MockLmsClient => ({
     .mockResolvedValue(ok(undefined)),
 });
 
-const createMockLastFmClient = (): MockLastFmClient => ({
-  ...createLastFmClient(defaultLastFmConfig),
+const createMockDiscoveryClient = (): MockDiscoveryClient => ({
+  ...createFakes().client,
   getUserTopTracks: vi
-    .fn<LastFmClient["getUserTopTracks"]>()
+    .fn<DiscoveryClient["getUserTopTracks"]>()
     .mockResolvedValue(ok([])),
   getUserLovedTracks: vi
-    .fn<LastFmClient["getUserLovedTracks"]>()
+    .fn<DiscoveryClient["getUserLovedTracks"]>()
     .mockResolvedValue(ok([])),
   getTagTopTracks: vi
-    .fn<LastFmClient["getTagTopTracks"]>()
+    .fn<DiscoveryClient["getTagTopTracks"]>()
     .mockResolvedValue(ok([])),
   getArtistTopTracks: vi
-    .fn<LastFmClient["getArtistTopTracks"]>()
+    .fn<DiscoveryClient["getArtistTopTracks"]>()
     .mockResolvedValue(ok([])),
   getRecommendedTracks: vi
-    .fn<LastFmClient["getRecommendedTracks"]>()
+    .fn<DiscoveryClient["getRecommendedTracks"]>()
     .mockResolvedValue(ok([])),
 });
 
@@ -106,23 +99,17 @@ const importedCount = (value: unknown): number =>
     ? value["imported"]
     : 0;
 
-const makeConfig = (
-  users: AppConfig["users"],
-  lastFmSharedSecret?: string,
-): { readonly ok: true; readonly value: AppConfig } => ({
+const makeConfig = (): { readonly ok: true; readonly value: AppConfig } => ({
   ok: true as const,
   value: {
     lmsHost: "localhost",
     lmsPort: 9000,
     playerId: "00:00:00:00:00:00",
-    lastFmApiKey: "key",
     fanartApiKey: "",
     language: "en" as const,
     personalRadioEnabled: true,
-    users,
     scrobblingEnabled: false,
     personalRadioDiscovery: 50,
-    lastFmSharedSecret,
     listenBrainzUsername: "lb-user",
   },
 });
@@ -141,19 +128,19 @@ const makeUserTopTrack = (name: string, artist: string): UserTopTrack => ({
   name,
   artist,
   playcount: 10,
-  url: `https://last.fm/${artist}/${name}`,
+  url: `https://example.com/${artist}/${name}`,
 });
 
 const makeLovedTrack = (name: string, artist: string): UserLovedTrack => ({
   name,
   artist,
-  url: `https://last.fm/${artist}/${name}`,
+  url: `https://example.com/${artist}/${name}`,
 });
 
 const makeTagTrack = (name: string, artist: string): TagTopTrack => ({
   name,
   artist,
-  url: `https://last.fm/${artist}/${name}`,
+  url: `https://example.com/${artist}/${name}`,
 });
 
 const makeArtistTrack = (name: string, artist: string): ArtistTopTrack => ({
@@ -161,7 +148,7 @@ const makeArtistTrack = (name: string, artist: string): ArtistTopTrack => ({
   artist,
   playcount: 10,
   listeners: 5,
-  url: `https://last.fm/${artist}/${name}`,
+  url: `https://example.com/${artist}/${name}`,
 });
 
 const makeRecommendedTrack = (
@@ -170,7 +157,7 @@ const makeRecommendedTrack = (
 ): RecommendedTrack => ({
   name,
   artist,
-  url: `https://last.fm/${artist}/${name}`,
+  url: `https://example.com/${artist}/${name}`,
 });
 
 // Matches the resolveWithMissing search query so every candidate resolves,
@@ -195,17 +182,17 @@ const setUpResolvingSearch = (
 const fieldOf = (value: unknown, key: string): unknown =>
   isRecord(value) ? value[key] : undefined;
 
-describe("POST /api/playlists/from-lastfm", () => {
+describe("POST /api/playlists/from-discovery", () => {
   let server: FastifyInstance;
   let mockLmsClient: MockLmsClient;
-  let mockLastFmClient: MockLastFmClient;
+  let mockDiscoveryClient: MockDiscoveryClient;
 
   beforeEach(async () => {
     vi.clearAllMocks();
     mockLmsClient = createMockLmsClient();
-    mockLastFmClient = createMockLastFmClient();
+    mockDiscoveryClient = createMockDiscoveryClient();
     server = Fastify({ logger: false });
-    createLastFmPlaylistRoute(server, mockLmsClient, mockLastFmClient);
+    createDiscoveryPlaylistRoute(server, mockLmsClient, mockDiscoveryClient);
     await server.ready();
   });
 
@@ -214,10 +201,8 @@ describe("POST /api/playlists/from-lastfm", () => {
   });
 
   it("happy path for source: top-tracks, defaulting the period to overall", async () => {
-    vi.mocked(loadConfig).mockReturnValue(
-      makeConfig([{ id: "u1", name: "Tester", lastFmUsername: "testuser" }]),
-    );
-    mockLastFmClient.getUserTopTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getUserTopTracks.mockResolvedValue(
       ok([
         makeUserTopTrack("Creep", "Radiohead"),
         makeUserTopTrack("Alive", "Pearl"),
@@ -228,7 +213,7 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "top-tracks" },
     });
 
@@ -237,7 +222,7 @@ describe("POST /api/playlists/from-lastfm", () => {
     expect(importedCount(parsed)).toBe(2);
     expect(fieldOf(parsed, "missing")).toEqual(["Pearl – Alive"]);
     expect(fieldOf(parsed, "totalCandidates")).toBe(3);
-    expect(mockLastFmClient.getUserTopTracks).toHaveBeenCalledWith(
+    expect(mockDiscoveryClient.getUserTopTracks).toHaveBeenCalledWith(
       "lb-user",
       "overall",
       50,
@@ -245,22 +230,20 @@ describe("POST /api/playlists/from-lastfm", () => {
   });
 
   it("passes a non-default period and limit from the body through to the client", async () => {
-    vi.mocked(loadConfig).mockReturnValue(
-      makeConfig([{ id: "u1", name: "Tester", lastFmUsername: "testuser" }]),
-    );
-    mockLastFmClient.getUserTopTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getUserTopTracks.mockResolvedValue(
       ok([makeUserTopTrack("Creep", "Radiohead")]),
     );
     setUpResolvingSearch(mockLmsClient);
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "top-tracks", period: "7day", limit: 25 },
     });
 
     expect(response.statusCode).toBe(200);
-    expect(mockLastFmClient.getUserTopTracks).toHaveBeenCalledWith(
+    expect(mockDiscoveryClient.getUserTopTracks).toHaveBeenCalledWith(
       "lb-user",
       "7day",
       25,
@@ -268,10 +251,8 @@ describe("POST /api/playlists/from-lastfm", () => {
   });
 
   it("happy path for source: loved", async () => {
-    vi.mocked(loadConfig).mockReturnValue(
-      makeConfig([{ id: "u1", name: "Tester", lastFmUsername: "testuser" }]),
-    );
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(
       ok([
         makeLovedTrack("Creep", "Radiohead"),
         makeLovedTrack("Alive", "Pearl"),
@@ -281,7 +262,7 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "loved" },
     });
 
@@ -290,15 +271,15 @@ describe("POST /api/playlists/from-lastfm", () => {
     expect(importedCount(parsed)).toBe(1);
     expect(fieldOf(parsed, "missing")).toEqual(["Radiohead – Creep"]);
     expect(fieldOf(parsed, "totalCandidates")).toBe(2);
-    expect(mockLastFmClient.getUserLovedTracks).toHaveBeenCalledWith(
+    expect(mockDiscoveryClient.getUserLovedTracks).toHaveBeenCalledWith(
       "lb-user",
       50,
     );
   });
 
   it("happy path for source: tag", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([
         makeTagTrack("Creep", "Radiohead"),
         makeTagTrack("Alive", "Pearl"),
@@ -309,7 +290,7 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze" },
     });
 
@@ -317,7 +298,7 @@ describe("POST /api/playlists/from-lastfm", () => {
     const parsed = parseJson(response.body);
     expect(importedCount(parsed)).toBe(2);
     expect(fieldOf(parsed, "missing")).toEqual(["Pixies – Debaser"]);
-    expect(mockLastFmClient.getTagTopTracks).toHaveBeenCalledWith(
+    expect(mockDiscoveryClient.getTagTopTracks).toHaveBeenCalledWith(
       "shoegaze",
       1,
       50,
@@ -325,8 +306,8 @@ describe("POST /api/playlists/from-lastfm", () => {
   });
 
   it("happy path for source: artist", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([
         makeArtistTrack("Creep", "Radiohead"),
         makeArtistTrack("Bones", "Radiohead"),
@@ -336,7 +317,7 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "artist", artist: "Radiohead", limit: 30 },
     });
 
@@ -344,27 +325,15 @@ describe("POST /api/playlists/from-lastfm", () => {
     const parsed = parseJson(response.body);
     expect(importedCount(parsed)).toBe(1);
     expect(fieldOf(parsed, "missing")).toEqual(["Radiohead – Bones"]);
-    expect(mockLastFmClient.getArtistTopTracks).toHaveBeenCalledWith(
+    expect(mockDiscoveryClient.getArtistTopTracks).toHaveBeenCalledWith(
       "Radiohead",
       30,
     );
   });
 
   it("happy path for source: recommended", async () => {
-    vi.mocked(loadConfig).mockReturnValue(
-      makeConfig(
-        [
-          {
-            id: "u1",
-            name: "Tester",
-            lastFmUsername: "testuser",
-            lastFmSessionKey: "sess-123",
-          },
-        ],
-        "shared-secret",
-      ),
-    );
-    mockLastFmClient.getRecommendedTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getRecommendedTracks.mockResolvedValue(
       ok([
         makeRecommendedTrack("Creep", "Radiohead"),
         makeRecommendedTrack("Alive", "Pearl"),
@@ -374,7 +343,7 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "recommended" },
     });
 
@@ -382,17 +351,13 @@ describe("POST /api/playlists/from-lastfm", () => {
     const parsed = parseJson(response.body);
     expect(importedCount(parsed)).toBe(1);
     expect(fieldOf(parsed, "missing")).toEqual(["Pearl – Alive"]);
-    expect(mockLastFmClient.getRecommendedTracks).toHaveBeenCalledWith(
-      "sess-123",
-      "shared-secret",
-      50,
-    );
+    expect(mockDiscoveryClient.getRecommendedTracks).toHaveBeenCalledWith(50);
   });
 
   it("returns 400 for source: tag with no tag field", async () => {
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag" },
     });
 
@@ -402,7 +367,7 @@ describe("POST /api/playlists/from-lastfm", () => {
   it("returns 400 for source: artist with no artist field", async () => {
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "artist" },
     });
 
@@ -412,7 +377,7 @@ describe("POST /api/playlists/from-lastfm", () => {
   it("returns 400 for source: loved with an irrelevant tag field present", async () => {
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "loved", tag: "shoegaze" },
     });
 
@@ -422,68 +387,68 @@ describe("POST /api/playlists/from-lastfm", () => {
   it("returns 400 for source: loved with an irrelevant period field present", async () => {
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "loved", period: "7day" },
     });
 
     expect(response.statusCode).toBe(400);
-    expect(mockLastFmClient.getUserLovedTracks).not.toHaveBeenCalled();
+    expect(mockDiscoveryClient.getUserLovedTracks).not.toHaveBeenCalled();
   });
 
   it("returns 400 for limit: 0", async () => {
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze", limit: 0 },
     });
 
     expect(response.statusCode).toBe(400);
-    expect(mockLastFmClient.getTagTopTracks).not.toHaveBeenCalled();
+    expect(mockDiscoveryClient.getTagTopTracks).not.toHaveBeenCalled();
   });
 
   it("returns 400 for limit: 201", async () => {
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze", limit: 201 },
     });
 
     expect(response.statusCode).toBe(400);
-    expect(mockLastFmClient.getTagTopTracks).not.toHaveBeenCalled();
+    expect(mockDiscoveryClient.getTagTopTracks).not.toHaveBeenCalled();
   });
 
   it("returns 400 when name is empty after trim", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze", name: "   " },
     });
 
     expect(response.statusCode).toBe(400);
-    expect(mockLastFmClient.getTagTopTracks).not.toHaveBeenCalled();
+    expect(mockDiscoveryClient.getTagTopTracks).not.toHaveBeenCalled();
   });
 
   it("returns 400 for an unknown source value", async () => {
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "unknown-source" },
     });
 
     expect(response.statusCode).toBe(400);
   });
 
-  it("returns 503 when the Last.fm client returns an error Result", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+  it("returns 503 when the discovery client returns an error Result", async () => {
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       err({ type: "NetworkError", message: "Connection refused" }),
     );
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze" },
     });
 
@@ -491,12 +456,12 @@ describe("POST /api/playlists/from-lastfm", () => {
   });
 
   it("returns 200 with imported 0 and totalCandidates 0 when zero candidates come back, without calling LMS", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(ok([]));
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(ok([]));
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze" },
     });
 
@@ -508,29 +473,33 @@ describe("POST /api/playlists/from-lastfm", () => {
     expect(mockLmsClient.play).not.toHaveBeenCalled();
   });
 
-  it("returns 400 for source: top-tracks when no user is resolvable", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
+  it("serves source: top-tracks without any user header", async () => {
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "top-tracks" },
     });
 
-    expect(response.statusCode).toBe(400);
-    expect(mockLastFmClient.getUserTopTracks).not.toHaveBeenCalled();
+    expect(response.statusCode).toBe(200);
+    expect(mockDiscoveryClient.getUserTopTracks).toHaveBeenCalledWith(
+      "lb-user",
+      "overall",
+      50,
+    );
   });
 
   it("calls savePlaylist with the given name on a happy path", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([makeTagTrack("Creep", "Radiohead")]),
     );
     setUpResolvingSearch(mockLmsClient);
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze", name: "My Radiohead Mix" },
     });
 
@@ -539,8 +508,8 @@ describe("POST /api/playlists/from-lastfm", () => {
   });
 
   it("returns 503 when lmsClient.savePlaylist fails after play and addToQueue succeeded", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([makeTagTrack("Creep", "Radiohead"), makeTagTrack("Alive", "Pearl")]),
     );
     setUpResolvingSearch(mockLmsClient);
@@ -550,7 +519,7 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze", name: "My Radiohead Mix" },
     });
 
@@ -560,8 +529,8 @@ describe("POST /api/playlists/from-lastfm", () => {
   });
 
   it("reports only the tracks that reached the queue when an addToQueue fails", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([
         makeTagTrack("Creep", "Radiohead"),
         makeTagTrack("Alive", "Pearl"),
@@ -577,7 +546,7 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze" },
     });
 
@@ -589,8 +558,8 @@ describe("POST /api/playlists/from-lastfm", () => {
   });
 
   it("returns 503 when lmsClient.play fails", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeConfig([]));
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    vi.mocked(loadConfig).mockReturnValue(makeConfig());
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([makeTagTrack("Creep", "Radiohead")]),
     );
     setUpResolvingSearch(mockLmsClient);
@@ -600,7 +569,7 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     const response = await server.inject({
       method: "POST",
-      url: "/api/playlists/from-lastfm",
+      url: "/api/playlists/from-discovery",
       payload: { source: "tag", tag: "shoegaze" },
     });
 

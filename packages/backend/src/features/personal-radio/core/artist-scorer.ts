@@ -4,7 +4,7 @@
  * Functional core: Pure functions with NO side effects, NO IO.
  * No let declarations, no mutations, no console.log, no fetch.
  *
- * Scores artists from Last.fm listening history and returns the top artists
+ * Scores artists from ListenBrainz listening history and returns the top artists
  * sorted by score for use as radio seeds.
  */
 
@@ -30,7 +30,7 @@ const mergeScore = (
 };
 
 /**
- * Scores artists from three Last.fm history sources and returns the top
+ * Scores artists from three ListenBrainz history sources and returns the top
  * artists by score, ready to use as radio seeds.
  *
  * Scoring weights:

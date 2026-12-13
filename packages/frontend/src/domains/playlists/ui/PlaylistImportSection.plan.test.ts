@@ -18,7 +18,7 @@ vi.mock('../shell/usePlaylistImport', () => ({
     result: ref(undefined),
     errorKind: ref(undefined),
     submitText: vi.fn(),
-    submitLastFm: vi.fn(),
+    submitDiscovery: vi.fn(),
   })),
 }))
 
@@ -50,8 +50,8 @@ describe('PlaylistImportSection – the import plan', () => {
   it('binds both source radios into one radio group', async () => {
     const wrapper = await openSection()
 
-    const names = ['playlist-import-source-paste', 'playlist-import-source-lastfm'].map((testId) =>
-      wrapper.find(`[data-testid="${testId}"]`).attributes('name'),
+    const names = ['playlist-import-source-paste', 'playlist-import-source-discovery'].map(
+      (testId) => wrapper.find(`[data-testid="${testId}"]`).attributes('name'),
     )
 
     expect(names[0]).toBe('playlist-import-source')
@@ -74,10 +74,10 @@ describe('PlaylistImportSection – the import plan', () => {
     )
   })
 
-  it('never shows the truncation note in Last.fm mode', async () => {
+  it('never shows the truncation note in discovery mode', async () => {
     const wrapper = await openSection()
     await paste(wrapper, pastedTracks(300))
-    await wrapper.find('[data-testid="playlist-import-source-lastfm"]').setValue()
+    await wrapper.find('[data-testid="playlist-import-source-discovery"]').setValue()
 
     expect(exists(wrapper, 'playlist-import-truncated')).toBe(false)
   })

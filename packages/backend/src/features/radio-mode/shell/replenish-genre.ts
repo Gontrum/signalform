@@ -1,14 +1,14 @@
 /**
  * Radio Mode — Genre radio candidate sourcing (imperative shell)
  *
- * Sources candidates for genre radio from last.fm tag.getTopTracks (paged)
+ * Sources candidates for genre radio from the discovery tag top tracks (paged)
  * and hands the final candidate list to the shared replenish pipeline.
  *
  * Imperative shell: has IO, state, and side effects. All pure decisions
  * live in the core/ modules.
  */
 
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type { ReplenishOutcome, ReplenishTrigger } from "../core/types.js";
 import { incrementGenreRadioPage } from "./radio-state.js";
 import {
@@ -19,7 +19,7 @@ import type { ReplenishPipelineDeps } from "./replenish-pipeline.js";
 import { skippedUnavailableOutcome } from "./emit-helpers.js";
 
 export type ReplenishGenreDeps = ReplenishPipelineDeps & {
-  readonly lastFmClient: LastFmClient;
+  readonly discoveryClient: DiscoveryClient;
 };
 
 export const replenishGenreQueue = async (
@@ -27,10 +27,10 @@ export const replenishGenreQueue = async (
   genreContext: { readonly genreName: string; readonly page: number },
   trigger: ReplenishTrigger,
 ): Promise<ReplenishOutcome> => {
-  const { lastFmClient, logger, io, playerId } = deps;
+  const { discoveryClient, logger, io, playerId } = deps;
   const { genreName, page } = genreContext;
 
-  const tagTracksResult = await lastFmClient.getTagTopTracks(
+  const tagTracksResult = await discoveryClient.getTagTopTracks(
     genreName,
     page,
     50,
@@ -40,17 +40,17 @@ export const replenishGenreQueue = async (
       return skippedUnavailableOutcome(io, playerId);
     }
     logger.warn("Genre Radio: tag.getTopTracks failed", {
-      event: "radio.genre_lastfm_failed",
+      event: "radio.genre_discovery_failed",
       trigger,
       genreName,
       page,
       error: tagTracksResult.error,
     });
-    return { status: "skipped", reason: "lastfm-unavailable" };
+    return { status: "skipped", reason: "discovery-unavailable" };
   }
 
   if (tagTracksResult.value.length === 0) {
-    logger.info("Genre Radio: no more tracks from Last.fm for this genre", {
+    logger.info("Genre Radio: no more tracks from discovery for this genre", {
       event: "radio.genre_no_more_tracks",
       trigger,
       genreName,

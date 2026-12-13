@@ -3,7 +3,6 @@ import { ok } from "@signalform/shared";
 import { createFakes, failWith, LB_TOKEN, networkError } from "./test-fakes.js";
 
 const RECORDING_MBID = "5e6f7a8b-0000-4000-8000-000000000001";
-const LASTFM_SESSION = { sessionKey: "lastfm-sk", sharedSecret: "lastfm-ss" };
 
 describe("createDiscoveryClient scrobble", () => {
   it("submits a single listen with the timestamp, track fields and duration in ms", async () => {
@@ -14,7 +13,6 @@ describe("createDiscoveryClient scrobble", () => {
       track: "Roads",
       timestamp: 1765600000,
       duration: 302,
-      ...LASTFM_SESSION,
     });
 
     expect(result).toEqual(ok(undefined));
@@ -34,7 +32,6 @@ describe("createDiscoveryClient scrobble", () => {
       artist: "Portishead",
       track: "Roads",
       timestamp: 1,
-      ...LASTFM_SESSION,
     });
 
     expect(listenBrainz.submitListen.mock.calls[0]?.[1]).not.toHaveProperty(
@@ -49,7 +46,6 @@ describe("createDiscoveryClient scrobble", () => {
       artist: "A",
       track: "T",
       timestamp: 1,
-      ...LASTFM_SESSION,
     });
 
     expect(result.ok).toBe(false);
@@ -65,7 +61,6 @@ describe("createDiscoveryClient scrobble", () => {
       artist: "A",
       track: "T",
       timestamp: 1,
-      ...LASTFM_SESSION,
     });
 
     expect(result).toEqual({ ok: false, error: networkError });
@@ -85,7 +80,6 @@ describe("createDiscoveryClient scrobble", () => {
       artist: "A",
       track: "T",
       timestamp: 1,
-      ...LASTFM_SESSION,
     });
 
     expect(result).toEqual(ok(undefined));
@@ -101,7 +95,6 @@ describe("createDiscoveryClient nowPlaying", () => {
       artist: "Massive Attack",
       track: "Teardrop",
       duration: 330,
-      ...LASTFM_SESSION,
     });
 
     expect(result).toEqual(ok(undefined));
@@ -119,7 +112,6 @@ describe("createDiscoveryClient nowPlaying", () => {
     const result = await client.nowPlaying({
       artist: "A",
       track: "T",
-      ...LASTFM_SESSION,
     });
 
     expect(result.ok).toBe(false);
@@ -131,7 +123,7 @@ describe.each([
   { method: "love" as const, score: 1 },
   { method: "unlove" as const, score: 0 },
 ])("createDiscoveryClient $method", ({ method, score }) => {
-  const params = { artist: "Radiohead", track: "Creep", ...LASTFM_SESSION };
+  const params = { artist: "Radiohead", track: "Creep" };
 
   it(`looks up the recording and submits feedback score ${score}`, async () => {
     const { client, listenBrainz } = createFakes();

@@ -55,7 +55,7 @@ const makeCandidate = (
   name,
   artist,
   match: 1,
-  url: `https://last.fm/${artist}/${name}`,
+  url: `https://musicbrainz.org/${artist}/${name}`,
   ...overrides,
 });
 

@@ -29,7 +29,7 @@ const PROPER_NOUNS = [
   "Signalform",
   "Tidal",
   "Qobuz",
-  "Last.fm",
+  "ListenBrainz",
   "LMS",
   "MAC",
   "FLAC",

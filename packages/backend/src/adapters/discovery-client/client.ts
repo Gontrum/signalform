@@ -2,14 +2,6 @@ import { ok, err, type Result } from "@signalform/shared";
 import type { Language } from "../../infrastructure/config/index.js";
 import type { DeezerArtist } from "../deezer-client/index.js";
 import type { HttpSourceError } from "../http-source.js";
-import type {
-  ArtistTopAlbum,
-  ArtistTopTrack,
-  LastFmError,
-  SimilarArtist,
-  SimilarTrack,
-  TagTopTrack,
-} from "../lastfm-client/index.js";
 import {
   pickReleaseGroup,
   pickSitelink,
@@ -48,10 +40,16 @@ import {
 import { createListenBrainzUserMethods } from "./listenbrainz-user.js";
 import { createSourceBreaker, type SourceBreaker } from "./source-breaker.js";
 import type {
+  ArtistTopAlbum,
+  ArtistTopTrack,
   DiscoveryClient,
   DiscoveryClientDeps,
+  DiscoveryError,
   DiscoveryMethod,
   DiscoverySource,
+  SimilarArtist,
+  SimilarTrack,
+  TagTopTrack,
 } from "./types.js";
 
 const DEFAULT_LIMIT = 50;
@@ -237,7 +235,7 @@ export const createDiscoveryClient = (
   const withFallback = async <T>(
     primary: () => Attempt<readonly T[]>,
     fallback: () => Attempt<readonly T[]>,
-  ): Promise<Result<readonly T[], LastFmError>> => {
+  ): Promise<Result<readonly T[], DiscoveryError>> => {
     const primaryResult = await primary();
     if (primaryResult.ok) {
       return primaryResult;
@@ -439,7 +437,7 @@ export const createDiscoveryClient = (
         return nonEmpty(toDeezerTagTracks(tracks.value, limit));
       },
     );
-    // Callers treat an empty list as "unknown tag", as last.fm reported it.
+    // Callers treat an empty list as "unknown tag".
     return !result.ok && result.error.type === "NotFoundError"
       ? ok([])
       : result;

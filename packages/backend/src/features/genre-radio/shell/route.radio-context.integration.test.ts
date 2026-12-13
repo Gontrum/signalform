@@ -6,10 +6,8 @@ import {
   createLmsClient,
   type LmsClient,
 } from "../../../adapters/lms-client/index.js";
-import {
-  createLastFmClient,
-  type LastFmClient,
-} from "../../../adapters/lastfm-client/index.js";
+import { type DiscoveryClient } from "../../../adapters/discovery-client/index.js";
+import { createFakes } from "../../../adapters/discovery-client/test-fakes.js";
 import {
   getRadioQueueState,
   resetRadioRuntimeState,
@@ -44,22 +42,19 @@ const createMockLmsClient = (): LmsClient => ({
   addToQueue: vi.fn<LmsClient["addToQueue"]>().mockResolvedValue(ok(undefined)),
 });
 
-const createMockLastFmClient = (): LastFmClient => ({
-  ...createLastFmClient({
-    apiKey: "test-key",
-    timeout: 5000,
-    baseUrl: "https://ws.audioscrobbler.com/2.0/",
-    language: "en",
-  }),
-  getTagTopTracks: vi.fn<LastFmClient["getTagTopTracks"]>().mockResolvedValue(
-    ok([
-      {
-        name: "Take Five",
-        artist: "Dave Brubeck",
-        url: "https://last.fm/Dave Brubeck/Take Five",
-      },
-    ]),
-  ),
+const createMockDiscoveryClient = (): DiscoveryClient => ({
+  ...createFakes().client,
+  getTagTopTracks: vi
+    .fn<DiscoveryClient["getTagTopTracks"]>()
+    .mockResolvedValue(
+      ok([
+        {
+          name: "Take Five",
+          artist: "Dave Brubeck",
+          url: "https://example.com/Dave Brubeck/Take Five",
+        },
+      ]),
+    ),
 });
 
 describe("POST /api/genre-radio/start and stale radio mode contexts", () => {
@@ -71,7 +66,7 @@ describe("POST /api/genre-radio/start and stale radio mode contexts", () => {
     createGenreRadioRoute(
       server,
       createMockLmsClient(),
-      createMockLastFmClient(),
+      createMockDiscoveryClient(),
     );
     await server.ready();
   });
@@ -85,7 +80,6 @@ describe("POST /api/genre-radio/start and stale radio mode contexts", () => {
     setPersonalRadioContext({
       username: "testuser",
       seedArtists: ["Misfits"],
-      neighbours: [],
       cycle: 1,
     });
     setLovedRadioContext({ username: "testuser" });

@@ -3,7 +3,7 @@ import { nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
-import type { LastFmImportSource } from '@/platform/api/playlistImportApi'
+import type { DiscoveryImportSource } from '@/platform/api/playlistImportApi'
 import type { PlaylistImportErrorKind, PlaylistImportResultState } from '../shell/usePlaylistImport'
 import { setupTestEnv } from '@/test-utils'
 
@@ -11,8 +11,8 @@ const isImportingRef = ref(false)
 const resultRef: Ref<PlaylistImportResultState | undefined> = ref(undefined)
 const errorKindRef: Ref<PlaylistImportErrorKind | undefined> = ref(undefined)
 const submitTextMock = vi.fn<(text: string, name?: string) => Promise<void>>()
-const submitLastFmMock =
-  vi.fn<(source: LastFmImportSource, limit: number, name?: string) => Promise<void>>()
+const submitDiscoveryMock =
+  vi.fn<(source: DiscoveryImportSource, limit: number, name?: string) => Promise<void>>()
 
 vi.mock('../shell/usePlaylistImport', () => ({
   usePlaylistImport: vi.fn(() => ({
@@ -20,7 +20,7 @@ vi.mock('../shell/usePlaylistImport', () => ({
     result: resultRef,
     errorKind: errorKindRef,
     submitText: submitTextMock,
-    submitLastFm: submitLastFmMock,
+    submitDiscovery: submitDiscoveryMock,
   })),
 }))
 
@@ -32,12 +32,12 @@ const openSection = async (): Promise<VueWrapper> => {
   return wrapper
 }
 
-const chooseLastFm = async (
+const chooseDiscovery = async (
   wrapper: VueWrapper,
-  kind: LastFmImportSource['kind'],
+  kind: DiscoveryImportSource['kind'],
 ): Promise<void> => {
-  await wrapper.find('[data-testid="playlist-import-source-lastfm"]').setValue()
-  await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue(kind)
+  await wrapper.find('[data-testid="playlist-import-source-discovery"]').setValue()
+  await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue(kind)
 }
 
 const exists = (wrapper: VueWrapper, testId: string): boolean =>
@@ -74,10 +74,10 @@ describe('PlaylistImportSection', () => {
       'true',
     )
     expect(exists(wrapper, 'playlist-import-source-paste')).toBe(true)
-    expect(exists(wrapper, 'playlist-import-source-lastfm')).toBe(true)
+    expect(exists(wrapper, 'playlist-import-source-discovery')).toBe(true)
   })
 
-  it('starts on the paste source with no Last.fm controls', async () => {
+  it('starts on the paste source with no discovery controls', async () => {
     const wrapper = await openSection()
 
     expect(
@@ -85,30 +85,30 @@ describe('PlaylistImportSection', () => {
         .checked,
     ).toBe(true)
     expect(exists(wrapper, 'playlist-import-text')).toBe(true)
-    expect(exists(wrapper, 'playlist-import-lastfm-kind')).toBe(false)
-    expect(exists(wrapper, 'playlist-import-lastfm-limit')).toBe(false)
+    expect(exists(wrapper, 'playlist-import-discovery-kind')).toBe(false)
+    expect(exists(wrapper, 'playlist-import-discovery-limit')).toBe(false)
   })
 
-  it('replaces the textarea with the Last.fm controls when the Last.fm source is picked', async () => {
+  it('replaces the textarea with the discovery controls when the discovery source is picked', async () => {
     const wrapper = await openSection()
 
-    await wrapper.find('[data-testid="playlist-import-source-lastfm"]').setValue()
+    await wrapper.find('[data-testid="playlist-import-source-discovery"]').setValue()
 
     expect(exists(wrapper, 'playlist-import-text')).toBe(false)
-    expect(exists(wrapper, 'playlist-import-lastfm-kind')).toBe(true)
-    expect(exists(wrapper, 'playlist-import-lastfm-limit')).toBe(true)
+    expect(exists(wrapper, 'playlist-import-discovery-kind')).toBe(true)
+    expect(exists(wrapper, 'playlist-import-discovery-limit')).toBe(true)
   })
 
   it('shows the period select only for the top-tracks kind', async () => {
     const wrapper = await openSection()
-    await wrapper.find('[data-testid="playlist-import-source-lastfm"]').setValue()
+    await wrapper.find('[data-testid="playlist-import-source-discovery"]').setValue()
 
-    const hasPeriodFor = async (kind: LastFmImportSource['kind']): Promise<boolean> => {
-      await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue(kind)
-      return exists(wrapper, 'playlist-import-lastfm-period')
+    const hasPeriodFor = async (kind: DiscoveryImportSource['kind']): Promise<boolean> => {
+      await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue(kind)
+      return exists(wrapper, 'playlist-import-discovery-period')
     }
 
-    expect(exists(wrapper, 'playlist-import-lastfm-period')).toBe(true)
+    expect(exists(wrapper, 'playlist-import-discovery-period')).toBe(true)
     expect(await hasPeriodFor('loved')).toBe(false)
     expect(await hasPeriodFor('tag')).toBe(false)
     expect(await hasPeriodFor('artist')).toBe(false)
@@ -119,17 +119,17 @@ describe('PlaylistImportSection', () => {
   it('shows the tag input only for the tag kind and the artist input only for the artist kind', async () => {
     const wrapper = await openSection()
 
-    await chooseLastFm(wrapper, 'tag')
-    expect(exists(wrapper, 'playlist-import-lastfm-tag')).toBe(true)
-    expect(exists(wrapper, 'playlist-import-lastfm-artist')).toBe(false)
+    await chooseDiscovery(wrapper, 'tag')
+    expect(exists(wrapper, 'playlist-import-discovery-tag')).toBe(true)
+    expect(exists(wrapper, 'playlist-import-discovery-artist')).toBe(false)
 
-    await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue('artist')
-    expect(exists(wrapper, 'playlist-import-lastfm-tag')).toBe(false)
-    expect(exists(wrapper, 'playlist-import-lastfm-artist')).toBe(true)
+    await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('artist')
+    expect(exists(wrapper, 'playlist-import-discovery-tag')).toBe(false)
+    expect(exists(wrapper, 'playlist-import-discovery-artist')).toBe(true)
 
-    await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue('loved')
-    expect(exists(wrapper, 'playlist-import-lastfm-tag')).toBe(false)
-    expect(exists(wrapper, 'playlist-import-lastfm-artist')).toBe(false)
+    await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('loved')
+    expect(exists(wrapper, 'playlist-import-discovery-tag')).toBe(false)
+    expect(exists(wrapper, 'playlist-import-discovery-artist')).toBe(false)
   })
 
   it('shows the name field only when the save option is checked', async () => {
@@ -160,30 +160,30 @@ describe('PlaylistImportSection', () => {
 
     it('is disabled while the tag is blank', async () => {
       const wrapper = await openSection()
-      await chooseLastFm(wrapper, 'tag')
+      await chooseDiscovery(wrapper, 'tag')
 
       expect(isSubmitDisabled(wrapper)).toBe(true)
 
-      await wrapper.find('[data-testid="playlist-import-lastfm-tag"]').setValue('   ')
+      await wrapper.find('[data-testid="playlist-import-discovery-tag"]').setValue('   ')
       expect(isSubmitDisabled(wrapper)).toBe(true)
 
-      await wrapper.find('[data-testid="playlist-import-lastfm-tag"]').setValue('krautrock')
+      await wrapper.find('[data-testid="playlist-import-discovery-tag"]').setValue('krautrock')
       expect(isSubmitDisabled(wrapper)).toBe(false)
     })
 
     it('is disabled while the artist is blank', async () => {
       const wrapper = await openSection()
-      await chooseLastFm(wrapper, 'artist')
+      await chooseDiscovery(wrapper, 'artist')
 
       expect(isSubmitDisabled(wrapper)).toBe(true)
 
-      await wrapper.find('[data-testid="playlist-import-lastfm-artist"]').setValue('Radiohead')
+      await wrapper.find('[data-testid="playlist-import-discovery-artist"]').setValue('Radiohead')
       expect(isSubmitDisabled(wrapper)).toBe(false)
     })
 
-    it('needs no extra input for a Last.fm kind that carries none', async () => {
+    it('needs no extra input for a discovery kind that carries none', async () => {
       const wrapper = await openSection()
-      await chooseLastFm(wrapper, 'loved')
+      await chooseDiscovery(wrapper, 'loved')
 
       expect(isSubmitDisabled(wrapper)).toBe(false)
     })
@@ -223,7 +223,7 @@ describe('PlaylistImportSection', () => {
       await flushPromises()
 
       expect(submitTextMock).toHaveBeenCalledWith('Artist A - Song A\nArtist B - Song B', undefined)
-      expect(submitLastFmMock).not.toHaveBeenCalled()
+      expect(submitDiscoveryMock).not.toHaveBeenCalled()
     })
 
     it('passes the trimmed name when the save option is on', async () => {
@@ -238,68 +238,74 @@ describe('PlaylistImportSection', () => {
     })
   })
 
-  describe('submitting a Last.fm source', () => {
+  describe('submitting a discovery source', () => {
     it('sends the top-tracks source with the chosen period and count', async () => {
       const wrapper = await openSection()
-      await chooseLastFm(wrapper, 'top-tracks')
-      await wrapper.find('[data-testid="playlist-import-lastfm-period"]').setValue('1month')
-      await wrapper.find('[data-testid="playlist-import-lastfm-limit"]').setValue('100')
+      await chooseDiscovery(wrapper, 'top-tracks')
+      await wrapper.find('[data-testid="playlist-import-discovery-period"]').setValue('1month')
+      await wrapper.find('[data-testid="playlist-import-discovery-limit"]').setValue('100')
       await wrapper.find('[data-testid="playlist-import-submit"]').trigger('click')
       await flushPromises()
 
-      expect(submitLastFmMock).toHaveBeenCalledWith(
+      expect(submitDiscoveryMock).toHaveBeenCalledWith(
         { kind: 'top-tracks', period: '1month' },
         100,
         undefined,
       )
-      expect(submitLastFmMock.mock.calls[0]?.[0]).toEqual({ kind: 'top-tracks', period: '1month' })
+      expect(submitDiscoveryMock.mock.calls[0]?.[0]).toEqual({
+        kind: 'top-tracks',
+        period: '1month',
+      })
     })
 
     it('sends the tag source with the trimmed tag and no period', async () => {
       const wrapper = await openSection()
-      await chooseLastFm(wrapper, 'tag')
-      await wrapper.find('[data-testid="playlist-import-lastfm-tag"]').setValue('  krautrock  ')
+      await chooseDiscovery(wrapper, 'tag')
+      await wrapper.find('[data-testid="playlist-import-discovery-tag"]').setValue('  krautrock  ')
       await wrapper.find('[data-testid="playlist-import-submit"]').trigger('click')
       await flushPromises()
 
-      expect(submitLastFmMock.mock.calls[0]?.[0]).toEqual({ kind: 'tag', tag: 'krautrock' })
-      expect(submitLastFmMock.mock.calls[0]?.[1]).toBe(50)
+      expect(submitDiscoveryMock.mock.calls[0]?.[0]).toEqual({ kind: 'tag', tag: 'krautrock' })
+      expect(submitDiscoveryMock.mock.calls[0]?.[1]).toBe(50)
     })
 
     it('sends the artist source with the trimmed artist and no tag', async () => {
       const wrapper = await openSection()
-      await chooseLastFm(wrapper, 'artist')
-      await wrapper.find('[data-testid="playlist-import-lastfm-artist"]').setValue(' Radiohead ')
+      await chooseDiscovery(wrapper, 'artist')
+      await wrapper.find('[data-testid="playlist-import-discovery-artist"]').setValue(' Radiohead ')
       await wrapper.find('[data-testid="playlist-import-submit"]').trigger('click')
       await flushPromises()
 
-      expect(submitLastFmMock.mock.calls[0]?.[0]).toEqual({ kind: 'artist', artist: 'Radiohead' })
+      expect(submitDiscoveryMock.mock.calls[0]?.[0]).toEqual({
+        kind: 'artist',
+        artist: 'Radiohead',
+      })
     })
 
     it('sends a bare source for the kinds that carry no field', async () => {
       const wrapper = await openSection()
-      await chooseLastFm(wrapper, 'loved')
+      await chooseDiscovery(wrapper, 'loved')
       await wrapper.find('[data-testid="playlist-import-submit"]').trigger('click')
       await flushPromises()
 
-      expect(submitLastFmMock.mock.calls[0]?.[0]).toEqual({ kind: 'loved' })
+      expect(submitDiscoveryMock.mock.calls[0]?.[0]).toEqual({ kind: 'loved' })
 
-      await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue('recommended')
+      await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('recommended')
       await wrapper.find('[data-testid="playlist-import-submit"]').trigger('click')
       await flushPromises()
 
-      expect(submitLastFmMock.mock.calls[1]?.[0]).toEqual({ kind: 'recommended' })
+      expect(submitDiscoveryMock.mock.calls[1]?.[0]).toEqual({ kind: 'recommended' })
     })
 
     it('passes the trimmed name when the save option is on', async () => {
       const wrapper = await openSection()
-      await chooseLastFm(wrapper, 'loved')
+      await chooseDiscovery(wrapper, 'loved')
       await wrapper.find('[data-testid="playlist-import-save-toggle"]').setValue(true)
       await wrapper.find('[data-testid="playlist-import-save-name"]').setValue(' Loved ones ')
       await wrapper.find('[data-testid="playlist-import-submit"]').trigger('click')
       await flushPromises()
 
-      expect(submitLastFmMock).toHaveBeenCalledWith({ kind: 'loved' }, 50, 'Loved ones')
+      expect(submitDiscoveryMock).toHaveBeenCalledWith({ kind: 'loved' }, 50, 'Loved ones')
     })
   })
 
@@ -330,10 +336,10 @@ describe('PlaylistImportSection', () => {
       )
     })
 
-    it('uses the chosen count in Last.fm mode', async () => {
+    it('uses the chosen count in discovery mode', async () => {
       const wrapper = await openSection()
-      await chooseLastFm(wrapper, 'loved')
-      await wrapper.find('[data-testid="playlist-import-lastfm-limit"]').setValue('100')
+      await chooseDiscovery(wrapper, 'loved')
+      await wrapper.find('[data-testid="playlist-import-discovery-limit"]').setValue('100')
 
       isImportingRef.value = true
       await nextTick()
@@ -354,23 +360,23 @@ describe('PlaylistImportSection', () => {
   })
 
   describe('the error block', () => {
-    it('names the Last.fm setup as the fix when Last.fm is not configured', async () => {
-      errorKindRef.value = 'lastfm-not-configured'
+    it('names the ListenBrainz setup as the fix when ListenBrainz is not configured', async () => {
+      errorKindRef.value = 'listenbrainz-not-configured'
       const wrapper = await openSection()
 
       const error = wrapper.find('[data-testid="playlist-import-error"]')
       expect(error.attributes('role')).toBe('alert')
       expect(error.text()).toBe(
-        'Last.fm is not set up for this user. Add a Last.fm username in Settings.',
+        'ListenBrainz is not set up. Add your ListenBrainz username in Settings.',
       )
     })
 
-    it('offers a retry when Last.fm is unreachable', async () => {
-      errorKindRef.value = 'lastfm-unavailable'
+    it('offers a retry when the discovery source is unreachable', async () => {
+      errorKindRef.value = 'discovery-unavailable'
       const wrapper = await openSection()
 
       expect(wrapper.find('[data-testid="playlist-import-error"]').text()).toBe(
-        'Last.fm could not be reached. Please try again.',
+        'Suggestions could not be loaded. Please try again.',
       )
     })
 

@@ -1291,7 +1291,7 @@ describe('AlbumDetailView — enrichment', () => {
     })
     vi.mocked(getAlbumEnrichment).mockResolvedValue({
       ok: false,
-      error: { type: 'SERVER_ERROR', status: 503, message: 'Last.fm unavailable' },
+      error: { type: 'SERVER_ERROR', status: 503, message: 'Discovery unavailable' },
     })
 
     const { wrapper } = await mountView()
@@ -1313,7 +1313,7 @@ describe('AlbumDetailView — enrichment', () => {
     })
     vi.mocked(getAlbumEnrichment).mockResolvedValue({
       ok: false,
-      error: { type: 'SERVER_ERROR', status: 503, message: 'Last.fm unavailable' },
+      error: { type: 'SERVER_ERROR', status: 503, message: 'Discovery unavailable' },
     })
 
     const store = useI18nStore()

@@ -2,7 +2,7 @@
  * Radio Mode — Shared start pipeline (imperative shell)
  *
  * The candidate→playable-URL resolution and play/queue tail shared by every
- * "Start" flow (genre, loved, personal radio): search LMS for each last.fm
+ * "Start" flow (genre, loved, personal radio): search LMS for each discovery
  * candidate, keep the quality-aware best match per candidate up to a cap,
  * then play the first URL and enqueue the rest.
  *

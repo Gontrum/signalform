@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
@@ -10,15 +9,11 @@ const {
   lmsPort,
   lmsMacAddress,
   playerId,
-  lastFmApiKey,
-  lastFmSharedSecret,
   fanartApiKey,
   discogsToken,
   listenBrainzUsername,
   listenBrainzToken,
   language,
-  hasLastFmKey,
-  hasLastFmSharedSecret,
   hasFanartKey,
   hasDiscogsToken,
   hasListenBrainzToken,
@@ -35,16 +30,6 @@ const {
   saveError,
   loading,
   loadError,
-  users,
-  selectedUserId,
-  scrobbleTargetName,
-  newUserName,
-  userActionError,
-  renamingUserId,
-  renameValue,
-  lastFmAuthStep,
-  lastFmAuthError,
-  hasLastFmSession,
   personalRadioEnabled,
   scrobblingEnabled,
   personalRadioDiscovery,
@@ -55,15 +40,6 @@ const {
   selectPlayer,
   save,
   runSetupWizard,
-  addUser,
-  startRename,
-  cancelRename,
-  confirmRename,
-  removeUser,
-  selectUser,
-  handleLastFmConnect,
-  handleLastFmConfirm,
-  handleLastFmDisconnect,
   handleDiscoveryChange,
   handlePersonalRadioToggle,
   handleScrobblingToggle,
@@ -73,57 +49,6 @@ const { isPhone } = useResponsiveLayout()
 
 // Injected at build time via Vite `define` (see vite.config.ts).
 const appVersion = __APP_VERSION__
-
-// Destructive actions (delete user, disconnect Last.fm) require a double tap
-// within a 3-second window before they fire — a single accidental click must
-// never cause irreversible data loss. Keyed by userId because the settings
-// view renders one delete/disconnect button per user row; a single shared
-// boolean would arm every row's button at once.
-const pendingDeleteUserId = ref<string | undefined>(undefined)
-const pendingDeleteTimer = ref<ReturnType<typeof setTimeout> | null>(null)
-
-const handleDeleteUser = (userId: string): void => {
-  if (pendingDeleteUserId.value === userId) {
-    if (pendingDeleteTimer.value !== null) {
-      clearTimeout(pendingDeleteTimer.value)
-      pendingDeleteTimer.value = null
-    }
-    pendingDeleteUserId.value = undefined
-    removeUser(userId)
-    return
-  }
-  if (pendingDeleteTimer.value !== null) {
-    clearTimeout(pendingDeleteTimer.value)
-  }
-  pendingDeleteUserId.value = userId
-  pendingDeleteTimer.value = setTimeout(() => {
-    pendingDeleteUserId.value = undefined
-    pendingDeleteTimer.value = null
-  }, 3000)
-}
-
-const pendingLastFmDisconnectUserId = ref<string | undefined>(undefined)
-const pendingLastFmDisconnectTimer = ref<ReturnType<typeof setTimeout> | null>(null)
-
-const handleDisconnectLastFm = (userId: string): void => {
-  if (pendingLastFmDisconnectUserId.value === userId) {
-    if (pendingLastFmDisconnectTimer.value !== null) {
-      clearTimeout(pendingLastFmDisconnectTimer.value)
-      pendingLastFmDisconnectTimer.value = null
-    }
-    pendingLastFmDisconnectUserId.value = undefined
-    handleLastFmDisconnect(userId)
-    return
-  }
-  if (pendingLastFmDisconnectTimer.value !== null) {
-    clearTimeout(pendingLastFmDisconnectTimer.value)
-  }
-  pendingLastFmDisconnectUserId.value = userId
-  pendingLastFmDisconnectTimer.value = setTimeout(() => {
-    pendingLastFmDisconnectUserId.value = undefined
-    pendingLastFmDisconnectTimer.value = null
-  }, 3000)
-}
 </script>
 
 <template>
@@ -325,54 +250,6 @@ const handleDisconnectLastFm = (userId: string): void => {
 
           <div class="space-y-4">
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="lastfm-key">
-                {{ t('settings.lastfmKeyLabel') }}
-                <span
-                  v-if="hasLastFmKey"
-                  data-testid="lastfm-key-configured"
-                  class="ml-1 text-success"
-                  >✓ {{ t('settings.apiKeyConfigured') }}</span
-                >
-              </label>
-              <input
-                id="lastfm-key"
-                v-model="lastFmApiKey"
-                type="text"
-                data-testid="lastfm-key-input"
-                :placeholder="
-                  hasLastFmKey
-                    ? t('settings.lastfmPlaceholderConfigured')
-                    : t('settings.lastfmPlaceholderEmpty')
-                "
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
-              />
-            </div>
-
-            <div>
-              <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="lastfm-secret">
-                {{ t('settings.lastfmSecretLabel') }}
-                <span
-                  v-if="hasLastFmSharedSecret"
-                  data-testid="lastfm-secret-configured"
-                  class="ml-1 text-success"
-                  >✓ {{ t('settings.apiKeyConfigured') }}</span
-                >
-              </label>
-              <input
-                id="lastfm-secret"
-                v-model="lastFmSharedSecret"
-                type="password"
-                data-testid="lastfm-secret-input"
-                :placeholder="
-                  hasLastFmSharedSecret
-                    ? t('settings.lastfmPlaceholderConfigured')
-                    : t('settings.lastfmPlaceholderEmpty')
-                "
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
-              />
-            </div>
-
-            <div>
               <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="fanart-key">
                 {{ t('settings.fanartKeyLabel') }}
                 <span
@@ -473,212 +350,9 @@ const handleDisconnectLastFm = (userId: string): void => {
           </div>
         </section>
 
-        <!-- Users section -->
-        <section data-testid="users-section">
+        <section data-testid="listening-section">
           <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
-            {{ t('settings.usersSection') }}
-          </h2>
-
-          <div class="space-y-4">
-            <!-- User list -->
-            <ul class="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
-              <li
-                v-for="user in users"
-                :key="user.id"
-                class="flex flex-col gap-2 px-3 py-2"
-                data-testid="user-row"
-              >
-                <template v-if="renamingUserId === user.id">
-                  <input
-                    v-model="renameValue"
-                    type="text"
-                    :aria-label="t('settings.userRename')"
-                    data-testid="user-rename-input"
-                    class="w-full min-w-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
-                  />
-                  <div class="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      data-testid="user-rename-save"
-                      class="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700"
-                      @click="confirmRename"
-                    >
-                      {{ t('settings.userRenameSave') }}
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="user-rename-cancel"
-                      class="shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
-                      @click="cancelRename"
-                    >
-                      {{ t('settings.userRenameCancel') }}
-                    </button>
-                  </div>
-                </template>
-                <template v-else>
-                  <!-- Always stacked (no md:flex-row row layout): this row
-                       renders inside AppLayout's left column, which is only
-                       60% of the *viewport* width on tablet/desktop — but
-                       Tailwind's md: breakpoint reacts to viewport width, not
-                       this column's actual width, so a `md:flex-row` here
-                       activates well before the column is wide enough for a
-                       name plus a wrapping button group (up to 4 buttons) to
-                       coexist without squeezing the name into truncation.
-                       Stacking name-above-buttons unconditionally sidesteps
-                       that viewport/container mismatch entirely and gives the
-                       name the full row width regardless of column size. -->
-                  <div class="min-w-0">
-                    <p
-                      class="break-words text-sm font-medium text-neutral-900"
-                      data-testid="user-name"
-                    >
-                      {{ user.name }}
-                    </p>
-                    <p class="truncate text-xs text-neutral-500" data-testid="user-lastfm-status">
-                      {{
-                        user.hasLastFmSession
-                          ? t('settings.lastFmConnected').replace(
-                              '{username}',
-                              user.lastFmUsername ?? '',
-                            )
-                          : t('settings.userNotConnected')
-                      }}
-                    </p>
-                  </div>
-                  <div class="flex flex-wrap gap-2">
-                    <span
-                      v-if="selectedUserId === user.id"
-                      data-testid="this-is-me-marker"
-                      class="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white"
-                    >
-                      ✓ {{ t('settings.userThisIsMe') }}
-                    </span>
-                    <button
-                      v-else
-                      type="button"
-                      data-testid="this-is-me-button"
-                      class="shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
-                      @click="selectUser(user.id)"
-                    >
-                      {{ t('settings.userThisIsMe') }}
-                    </button>
-                    <button
-                      v-if="user.hasLastFmSession"
-                      type="button"
-                      data-testid="lastfm-disconnect-button"
-                      class="shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-error hover:bg-error/10"
-                      @click="handleDisconnectLastFm(user.id)"
-                    >
-                      {{
-                        pendingLastFmDisconnectUserId === user.id
-                          ? t('settings.lastFmDisconnectConfirm')
-                          : t('settings.lastFmDisconnect')
-                      }}
-                    </button>
-                    <button
-                      v-else
-                      type="button"
-                      data-testid="lastfm-connect-button"
-                      class="shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
-                      @click="handleLastFmConnect(user.id)"
-                    >
-                      {{ t('settings.lastFmConnect') }}
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="user-rename-button"
-                      class="shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
-                      @click="startRename(user.id, user.name)"
-                    >
-                      {{ t('settings.userRename') }}
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="user-delete-button"
-                      class="shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-error hover:bg-error/10"
-                      @click="handleDeleteUser(user.id)"
-                    >
-                      {{
-                        pendingDeleteUserId === user.id
-                          ? t('settings.userDeleteConfirm')
-                          : t('settings.userDelete')
-                      }}
-                    </button>
-                  </div>
-                </template>
-              </li>
-            </ul>
-
-            <!-- Pending Last.fm confirmation -->
-            <div
-              v-if="lastFmAuthStep === 'pending-user'"
-              class="flex flex-col gap-2"
-              data-testid="lastfm-pending-prompt"
-            >
-              <p class="text-sm text-neutral-700">{{ t('settings.lastFmOpenPrompt') }}</p>
-              <button
-                type="button"
-                data-testid="lastfm-confirm-button"
-                class="w-fit rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700"
-                @click="handleLastFmConfirm"
-              >
-                {{ t('settings.lastFmConfirm') }}
-              </button>
-            </div>
-
-            <!-- Auth error -->
-            <p v-if="lastFmAuthError" data-testid="lastfm-auth-error" class="text-sm text-error">
-              {{ t('settings.lastFmAuthError') }}
-            </p>
-
-            <!-- User action error -->
-            <p v-if="userActionError" data-testid="user-action-error" class="text-sm text-error">
-              {{ t('settings.userActionError') }}
-            </p>
-
-            <!-- Add user -->
-            <div class="flex items-end gap-2">
-              <div class="min-w-0 flex-1">
-                <label
-                  class="mb-1.5 block text-xs font-medium text-neutral-700"
-                  for="new-user-name"
-                >
-                  {{ t('settings.userAddLabel') }}
-                </label>
-                <input
-                  id="new-user-name"
-                  v-model="newUserName"
-                  type="text"
-                  data-testid="new-user-input"
-                  class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
-                />
-              </div>
-              <button
-                type="button"
-                data-testid="add-user-button"
-                class="shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
-                @click="addUser"
-              >
-                {{ t('settings.userAddButton') }}
-              </button>
-            </div>
-
-            <!-- Scrobble target (read-only) -->
-            <p
-              v-if="scrobbleTargetName !== undefined"
-              data-testid="scrobble-target"
-              class="text-xs text-neutral-500"
-            >
-              {{ t('settings.scrobbleTarget') }}:
-              <span class="font-medium text-neutral-700">{{ scrobbleTargetName }}</span>
-            </p>
-          </div>
-        </section>
-
-        <!-- Last.fm section -->
-        <section data-testid="lastfm-section">
-          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
-            {{ t('settings.lastFm') }}
+            {{ t('settings.listeningSection') }}
           </h2>
 
           <div class="space-y-4">
@@ -735,7 +409,7 @@ const handleDisconnectLastFm = (userId: string): void => {
             <!-- Scrobbling toggle -->
             <div
               class="flex items-start justify-between gap-4"
-              :class="!hasLastFmSession ? 'opacity-50' : ''"
+              :class="!hasListenBrainzToken ? 'opacity-50' : ''"
               data-testid="scrobbling-row"
             >
               <div>
@@ -749,7 +423,7 @@ const handleDisconnectLastFm = (userId: string): void => {
                 role="switch"
                 :aria-checked="scrobblingEnabled"
                 :aria-label="t('settings.scrobbling')"
-                :disabled="!hasLastFmSession"
+                :disabled="!hasListenBrainzToken"
                 data-testid="scrobbling-toggle"
                 class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors hover:opacity-90 focus:outline-none disabled:cursor-not-allowed"
                 :class="scrobblingEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"

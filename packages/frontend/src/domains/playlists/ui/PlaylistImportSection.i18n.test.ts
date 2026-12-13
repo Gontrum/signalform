@@ -1,5 +1,5 @@
 /**
- * PlaylistImportSection — every label of the source switch, the Last.fm form
+ * PlaylistImportSection — every label of the source switch, the discovery form
  * and the result block has to follow a language switch that happens while the
  * section is already open.
  */
@@ -9,7 +9,7 @@ import { nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
-import type { LastFmImportSource } from '@/platform/api/playlistImportApi'
+import type { DiscoveryImportSource } from '@/platform/api/playlistImportApi'
 import type { PlaylistImportErrorKind, PlaylistImportResultState } from '../shell/usePlaylistImport'
 import { useI18nStore } from '@/app/i18nStore'
 import { setupTestEnv } from '@/test-utils'
@@ -24,7 +24,7 @@ vi.mock('../shell/usePlaylistImport', () => ({
     result: resultRef,
     errorKind: errorKindRef,
     submitText: vi.fn(),
-    submitLastFm: vi.fn(),
+    submitDiscovery: vi.fn(),
   })),
 }))
 
@@ -36,12 +36,12 @@ const openSection = async (): Promise<VueWrapper> => {
   return wrapper
 }
 
-const chooseLastFm = async (
+const chooseDiscovery = async (
   wrapper: VueWrapper,
-  kind: LastFmImportSource['kind'],
+  kind: DiscoveryImportSource['kind'],
 ): Promise<void> => {
-  await wrapper.find('[data-testid="playlist-import-source-lastfm"]').setValue()
-  await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue(kind)
+  await wrapper.find('[data-testid="playlist-import-source-discovery"]').setValue()
+  await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue(kind)
 }
 
 const switchToGerman = async (): Promise<void> => {
@@ -78,7 +78,7 @@ describe('PlaylistImportSection – a language switch after mount', () => {
     )
     expect(wrapper.find('legend').text()).toBe('Where the tracks come from')
     expect(labelFor(wrapper, 'playlist-import-source-paste')).toBe('Paste a list')
-    expect(labelFor(wrapper, 'playlist-import-source-lastfm')).toBe('From Last.fm')
+    expect(labelFor(wrapper, 'playlist-import-source-discovery')).toBe('Discover')
     expect(wrapper.find('#playlist-import-body p').text()).toBe(
       'One track per line — "Artist - Title". CSV exports work too: Exportify for Spotify, TuneMyMusic for Apple or YouTube Music.',
     )
@@ -91,46 +91,46 @@ describe('PlaylistImportSection – a language switch after mount', () => {
     )
     expect(wrapper.find('legend').text()).toBe('Woher die Titel kommen')
     expect(labelFor(wrapper, 'playlist-import-source-paste')).toBe('Liste einfügen')
-    expect(labelFor(wrapper, 'playlist-import-source-lastfm')).toBe('Von Last.fm')
+    expect(labelFor(wrapper, 'playlist-import-source-discovery')).toBe('Entdecken')
     expect(wrapper.find('#playlist-import-body p').text()).toBe(
       'Ein Titel pro Zeile — "Interpret - Titel". CSV-Exporte funktionieren auch: Exportify für Spotify, TuneMyMusic für Apple oder YouTube Music.',
     )
     expect(textOf(wrapper, 'playlist-import-submit')).toBe('Suchen & abspielen')
   })
 
-  it('re-renders the Last.fm source select with all five kinds', async () => {
+  it('re-renders the discovery source select with all five kinds', async () => {
     const wrapper = await openSection()
-    await wrapper.find('[data-testid="playlist-import-source-lastfm"]').setValue()
+    await wrapper.find('[data-testid="playlist-import-source-discovery"]').setValue()
 
-    expect(labelFor(wrapper, 'playlist-import-lastfm-kind')).toBe('Source')
-    expect(optionsOf(wrapper, 'playlist-import-lastfm-kind')).toEqual([
+    expect(labelFor(wrapper, 'playlist-import-discovery-kind')).toBe('Source')
+    expect(optionsOf(wrapper, 'playlist-import-discovery-kind')).toEqual([
       'My top tracks',
       'My loved tracks',
       'Top tracks for a tag',
       'Top tracks by an artist',
       'Recommended for me',
     ])
-    expect(labelFor(wrapper, 'playlist-import-lastfm-limit')).toBe('How many tracks')
+    expect(labelFor(wrapper, 'playlist-import-discovery-limit')).toBe('How many tracks')
 
     await switchToGerman()
 
-    expect(labelFor(wrapper, 'playlist-import-lastfm-kind')).toBe('Quelle')
-    expect(optionsOf(wrapper, 'playlist-import-lastfm-kind')).toEqual([
+    expect(labelFor(wrapper, 'playlist-import-discovery-kind')).toBe('Quelle')
+    expect(optionsOf(wrapper, 'playlist-import-discovery-kind')).toEqual([
       'Meine Top-Titel',
       'Meine Lieblingstitel',
       'Top-Titel zu einem Tag',
       'Top-Titel eines Interpreten',
       'Für mich empfohlen',
     ])
-    expect(labelFor(wrapper, 'playlist-import-lastfm-limit')).toBe('Wie viele Titel')
+    expect(labelFor(wrapper, 'playlist-import-discovery-limit')).toBe('Wie viele Titel')
   })
 
   it('re-renders the period select with all four ranges', async () => {
     const wrapper = await openSection()
-    await chooseLastFm(wrapper, 'top-tracks')
+    await chooseDiscovery(wrapper, 'top-tracks')
 
-    expect(labelFor(wrapper, 'playlist-import-lastfm-period')).toBe('Period')
-    expect(optionsOf(wrapper, 'playlist-import-lastfm-period')).toEqual([
+    expect(labelFor(wrapper, 'playlist-import-discovery-period')).toBe('Period')
+    expect(optionsOf(wrapper, 'playlist-import-discovery-period')).toEqual([
       'Last 7 days',
       'Last month',
       'Last 12 months',
@@ -139,8 +139,8 @@ describe('PlaylistImportSection – a language switch after mount', () => {
 
     await switchToGerman()
 
-    expect(labelFor(wrapper, 'playlist-import-lastfm-period')).toBe('Zeitraum')
-    expect(optionsOf(wrapper, 'playlist-import-lastfm-period')).toEqual([
+    expect(labelFor(wrapper, 'playlist-import-discovery-period')).toBe('Zeitraum')
+    expect(optionsOf(wrapper, 'playlist-import-discovery-period')).toEqual([
       'Letzte 7 Tage',
       'Letzter Monat',
       'Letzte 12 Monate',
@@ -150,26 +150,26 @@ describe('PlaylistImportSection – a language switch after mount', () => {
 
   it('re-renders the tag and artist fields', async () => {
     const wrapper = await openSection()
-    await chooseLastFm(wrapper, 'tag')
+    await chooseDiscovery(wrapper, 'tag')
 
-    expect(labelFor(wrapper, 'playlist-import-lastfm-tag')).toBe('Tag')
-    expect(placeholderOf(wrapper, 'playlist-import-lastfm-tag')).toBe('krautrock')
+    expect(labelFor(wrapper, 'playlist-import-discovery-tag')).toBe('Tag')
+    expect(placeholderOf(wrapper, 'playlist-import-discovery-tag')).toBe('krautrock')
 
     await switchToGerman()
 
-    expect(labelFor(wrapper, 'playlist-import-lastfm-tag')).toBe('Tag')
-    expect(placeholderOf(wrapper, 'playlist-import-lastfm-tag')).toBe('krautrock')
+    expect(labelFor(wrapper, 'playlist-import-discovery-tag')).toBe('Tag')
+    expect(placeholderOf(wrapper, 'playlist-import-discovery-tag')).toBe('krautrock')
 
-    await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue('artist')
+    await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('artist')
 
-    expect(labelFor(wrapper, 'playlist-import-lastfm-artist')).toBe('Interpret')
-    expect(placeholderOf(wrapper, 'playlist-import-lastfm-artist')).toBe('Radiohead')
+    expect(labelFor(wrapper, 'playlist-import-discovery-artist')).toBe('Interpret')
+    expect(placeholderOf(wrapper, 'playlist-import-discovery-artist')).toBe('Radiohead')
 
     useI18nStore().setLanguage('en')
     await nextTick()
 
-    expect(labelFor(wrapper, 'playlist-import-lastfm-artist')).toBe('Artist')
-    expect(placeholderOf(wrapper, 'playlist-import-lastfm-artist')).toBe('Radiohead')
+    expect(labelFor(wrapper, 'playlist-import-discovery-artist')).toBe('Artist')
+    expect(placeholderOf(wrapper, 'playlist-import-discovery-artist')).toBe('Radiohead')
   })
 
   it('re-renders the save option and its name field', async () => {
@@ -300,27 +300,27 @@ describe('PlaylistImportSection – a language switch after mount', () => {
 
     expect(textOf(wrapper, 'playlist-import-error')).toBe('The import failed. Please try again.')
 
-    errorKindRef.value = 'lastfm-not-configured'
+    errorKindRef.value = 'listenbrainz-not-configured'
     await nextTick()
     expect(textOf(wrapper, 'playlist-import-error')).toBe(
-      'Last.fm is not set up for this user. Add a Last.fm username in Settings.',
+      'ListenBrainz is not set up. Add your ListenBrainz username in Settings.',
     )
 
-    errorKindRef.value = 'lastfm-unavailable'
+    errorKindRef.value = 'discovery-unavailable'
     await nextTick()
     expect(textOf(wrapper, 'playlist-import-error')).toBe(
-      'Last.fm could not be reached. Please try again.',
+      'Suggestions could not be loaded. Please try again.',
     )
 
     await switchToGerman()
     expect(textOf(wrapper, 'playlist-import-error')).toBe(
-      'Last.fm ist nicht erreichbar. Bitte erneut versuchen.',
+      'Vorschläge konnten nicht geladen werden. Bitte erneut versuchen.',
     )
 
-    errorKindRef.value = 'lastfm-not-configured'
+    errorKindRef.value = 'listenbrainz-not-configured'
     await nextTick()
     expect(textOf(wrapper, 'playlist-import-error')).toBe(
-      'Last.fm ist für diesen Nutzer nicht eingerichtet. Trage in den Einstellungen einen Last.fm-Namen ein.',
+      'ListenBrainz ist nicht eingerichtet. Trage in den Einstellungen deinen ListenBrainz-Namen ein.',
     )
 
     errorKindRef.value = 'failed'

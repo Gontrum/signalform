@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { getConfig, updateConfig } from './configApi'
-import { SELECTED_USER_KEY, USER_HEADER_NAME } from './userHeader'
+import { getConfig, onConfigUpdated, updateConfig } from './configApi'
 
 const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<unknown>>()
 
@@ -25,8 +24,6 @@ describe('configApi', () => {
           lmsHost: '192.168.1.100',
           lmsPort: 9000,
           playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasLastFmSharedSecret: true,
           hasFanartKey: false,
           isConfigured: true,
           language: 'en',
@@ -39,7 +36,6 @@ describe('configApi', () => {
       if (!result.ok) return
       expect(result.value.lmsHost).toBe('192.168.1.100')
       expect(result.value.isConfigured).toBe(true)
-      expect(result.value.hasLastFmSharedSecret).toBe(true)
     })
 
     it('returns SERVER_ERROR on non-200', async () => {
@@ -75,8 +71,6 @@ describe('configApi', () => {
           lmsPort: 9000,
           lmsMacAddress: '00:11:22:33:44:55',
           playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasLastFmSharedSecret: true,
           hasFanartKey: false,
           isConfigured: true,
           language: 'en',
@@ -90,28 +84,6 @@ describe('configApi', () => {
       expect(result.value.lmsMacAddress).toBe('00:11:22:33:44:55')
     })
 
-    it('defaults hasLastFmSharedSecret to false when the backend omits it', async () => {
-      fetchMock.mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          lmsHost: '192.168.1.100',
-          lmsPort: 9000,
-          playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasFanartKey: false,
-          isConfigured: true,
-          language: 'en',
-        }),
-      })
-
-      const result = await getConfig()
-
-      expect(result.ok).toBe(true)
-      if (!result.ok) return
-      expect(result.value.hasLastFmSharedSecret).toBe(false)
-    })
-
     it('defaults hasDiscogsToken to false when the backend omits it', async () => {
       fetchMock.mockResolvedValue({
         ok: true,
@@ -120,8 +92,6 @@ describe('configApi', () => {
           lmsHost: '192.168.1.100',
           lmsPort: 9000,
           playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasLastFmSharedSecret: true,
           hasFanartKey: false,
           isConfigured: true,
           language: 'en',
@@ -143,8 +113,6 @@ describe('configApi', () => {
           lmsHost: '192.168.1.100',
           lmsPort: 9000,
           playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasLastFmSharedSecret: true,
           hasFanartKey: false,
           hasDiscogsToken: true,
           isConfigured: true,
@@ -167,8 +135,6 @@ describe('configApi', () => {
           lmsHost: '192.168.1.100',
           lmsPort: 9000,
           playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasLastFmSharedSecret: true,
           hasFanartKey: false,
           hasDiscogsToken: true,
           isConfigured: true,
@@ -192,8 +158,6 @@ describe('configApi', () => {
           lmsHost: '192.168.1.100',
           lmsPort: 9000,
           playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasLastFmSharedSecret: true,
           hasFanartKey: false,
           hasDiscogsToken: false,
           listenBrainzUsername: 'lb-listener',
@@ -219,7 +183,6 @@ describe('configApi', () => {
           lmsHost: '192.168.1.100',
           lmsPort: 9000,
           playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
           hasFanartKey: false,
           listenBrainzUsername: 42,
           isConfigured: true,
@@ -233,77 +196,6 @@ describe('configApi', () => {
       if (result.ok) return
       expect(result.error.type).toBe('PARSE_ERROR')
     })
-
-    it('strips per-user Last.fm fields that are no longer part of the config', async () => {
-      fetchMock.mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          lmsHost: '192.168.1.100',
-          lmsPort: 9000,
-          playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasLastFmSharedSecret: true,
-          hasFanartKey: false,
-          isConfigured: true,
-          language: 'en',
-          lastFmUsername: 'legacy_user',
-          hasLastFmSession: true,
-        }),
-      })
-
-      const result = await getConfig()
-
-      expect(result.ok).toBe(true)
-      if (!result.ok) return
-      expect('lastFmUsername' in result.value).toBe(false)
-      expect('hasLastFmSession' in result.value).toBe(false)
-    })
-
-    it('injects the selected-user header when a user is selected', async () => {
-      localStorage.setItem(SELECTED_USER_KEY, 'u1')
-      fetchMock.mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          lmsHost: '192.168.1.100',
-          lmsPort: 9000,
-          playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasLastFmSharedSecret: true,
-          hasFanartKey: false,
-          isConfigured: true,
-          language: 'en',
-        }),
-      })
-
-      await getConfig()
-
-      const init = fetchMock.mock.calls[0]?.[1]
-      expect(new Headers(init?.headers).get(USER_HEADER_NAME)).toBe('u1')
-    })
-
-    it('does not add a user header when no user is selected', async () => {
-      fetchMock.mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          lmsHost: '192.168.1.100',
-          lmsPort: 9000,
-          playerId: 'aa:bb:cc:dd:ee:ff',
-          hasLastFmKey: true,
-          hasLastFmSharedSecret: true,
-          hasFanartKey: false,
-          isConfigured: true,
-          language: 'en',
-        }),
-      })
-
-      await getConfig()
-
-      const init = fetchMock.mock.calls[0]?.[1]
-      expect(new Headers(init?.headers).get(USER_HEADER_NAME)).toBeNull()
-    })
   })
 
   describe('updateConfig', () => {
@@ -315,8 +207,6 @@ describe('configApi', () => {
           lmsHost: '192.168.1.200',
           lmsPort: 9000,
           playerId: 'ff:ee:dd:cc:bb:aa',
-          hasLastFmKey: false,
-          hasLastFmSharedSecret: false,
           hasFanartKey: false,
           isConfigured: true,
           language: 'de',
@@ -337,6 +227,62 @@ describe('configApi', () => {
 
       const fetchCall = fetchMock.mock.calls[0]
       expect(fetchCall?.[1]?.method).toBe('PUT')
+    })
+  })
+
+  describe('onConfigUpdated', () => {
+    const savedConfig = {
+      lmsHost: '192.168.1.200',
+      lmsPort: 9000,
+      playerId: 'ff:ee:dd:cc:bb:aa',
+      hasFanartKey: false,
+      hasListenBrainzToken: true,
+      isConfigured: true,
+      language: 'en',
+    }
+
+    it('notifies listeners with the saved config after a successful update', async () => {
+      fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => savedConfig })
+      const listener = vi.fn<(config: { readonly hasListenBrainzToken: boolean }) => void>()
+      const unsubscribe = onConfigUpdated(listener)
+
+      await updateConfig({ listenBrainzToken: 'tok' })
+
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(listener.mock.calls[0]?.[0].hasListenBrainzToken).toBe(true)
+      unsubscribe()
+    })
+
+    it('does not notify listeners when the update fails', async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) })
+      const listener = vi.fn()
+      const unsubscribe = onConfigUpdated(listener)
+
+      await updateConfig({ listenBrainzToken: 'tok' })
+
+      expect(listener).not.toHaveBeenCalled()
+      unsubscribe()
+    })
+
+    it('does not notify on a plain getConfig read', async () => {
+      fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => savedConfig })
+      const listener = vi.fn()
+      const unsubscribe = onConfigUpdated(listener)
+
+      await getConfig()
+
+      expect(listener).not.toHaveBeenCalled()
+      unsubscribe()
+    })
+
+    it('stops notifying after unsubscribe', async () => {
+      fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => savedConfig })
+      const listener = vi.fn()
+      onConfigUpdated(listener)()
+
+      await updateConfig({ listenBrainzToken: 'tok' })
+
+      expect(listener).not.toHaveBeenCalled()
     })
   })
 })

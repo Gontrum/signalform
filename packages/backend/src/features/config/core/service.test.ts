@@ -11,10 +11,8 @@ const makeConfig = (): AppConfig => ({
   lmsHost: "192.168.1.100",
   lmsPort: 9000,
   playerId: "aa:bb:cc:dd:ee:ff",
-  lastFmApiKey: "test-lastfm",
   fanartApiKey: "test-fanart",
   language: "en",
-  users: [],
   personalRadioEnabled: false,
   scrobblingEnabled: false,
   personalRadioDiscovery: 50,
@@ -24,20 +22,16 @@ describe("maskConfig", () => {
   it("masks API keys into presence flags", () => {
     const result = maskConfig(makeConfig());
 
-    expect(result.hasLastFmKey).toBe(true);
     expect(result.hasFanartKey).toBe(true);
-    expect("lastFmApiKey" in result).toBe(false);
     expect("fanartApiKey" in result).toBe(false);
   });
 
   it("detects empty API keys as missing", () => {
     const result = maskConfig({
       ...makeConfig(),
-      lastFmApiKey: "",
       fanartApiKey: " ",
     });
 
-    expect(result.hasLastFmKey).toBe(false);
     expect(result.hasFanartKey).toBe(false);
   });
 
@@ -69,30 +63,6 @@ describe("maskConfig", () => {
     expect("lmsMacAddress" in result).toBe(false);
   });
 
-  it("reports hasLastFmSharedSecret true when the secret is set", () => {
-    const result = maskConfig({
-      ...makeConfig(),
-      lastFmSharedSecret: "super-secret",
-    });
-
-    expect(result.hasLastFmSharedSecret).toBe(true);
-  });
-
-  it("reports hasLastFmSharedSecret false when the secret is unset", () => {
-    const result = maskConfig(makeConfig());
-
-    expect(result.hasLastFmSharedSecret).toBe(false);
-  });
-
-  it("reports hasLastFmSharedSecret false when the secret is whitespace-only", () => {
-    const result = maskConfig({
-      ...makeConfig(),
-      lastFmSharedSecret: "   ",
-    });
-
-    expect(result.hasLastFmSharedSecret).toBe(false);
-  });
-
   it("reports hasDiscogsToken true without leaking the token value", () => {
     const result = maskConfig({
       ...makeConfig(),
@@ -119,25 +89,21 @@ describe("maskConfig", () => {
     expect(result.hasDiscogsToken).toBe(false);
   });
 
-  it("does NOT expose lastFmSharedSecret or per-user fields", () => {
-    const result = maskConfig({
-      ...makeConfig(),
-      lastFmSharedSecret: "super-secret",
-      users: [
-        {
-          id: "user-1",
-          name: "Alice",
-          lastFmUsername: "alice_fm",
-          lastFmSessionKey: "secret-session",
-        },
-      ],
-    });
-
-    expect("lastFmSharedSecret" in result).toBe(false);
-    expect("lastFmUsername" in result).toBe(false);
-    expect("lastFmSessionKey" in result).toBe(false);
-    expect("hasLastFmSession" in result).toBe(false);
-    expect("users" in result).toBe(false);
+  it("exposes only the public field set", () => {
+    expect(Object.keys(maskConfig(makeConfig())).sort()).toEqual([
+      "configuredAt",
+      "hasDiscogsToken",
+      "hasFanartKey",
+      "hasListenBrainzToken",
+      "isConfigured",
+      "language",
+      "lmsHost",
+      "lmsPort",
+      "personalRadioDiscovery",
+      "personalRadioEnabled",
+      "playerId",
+      "scrobblingEnabled",
+    ]);
   });
 
   it("does NOT expose listenBrainzToken in any form", () => {
@@ -284,13 +250,11 @@ describe("mergeConfigUpdate", () => {
     expect(result.lmsHost).toBe("192.168.1.100");
   });
 
-  it("allows clearing API keys with empty strings", () => {
+  it("allows clearing the fanart API key with an empty string", () => {
     const result = mergeConfigUpdate(makeConfig(), {
-      lastFmApiKey: "",
       fanartApiKey: "",
     });
 
-    expect(result.lastFmApiKey).toBe("");
     expect(result.fanartApiKey).toBe("");
   });
 
@@ -310,25 +274,6 @@ describe("mergeConfigUpdate", () => {
 
     expect(result.personalRadioEnabled).toBe(true);
     expect(result.scrobblingEnabled).toBe(true);
-  });
-
-  it("updates lastFmSharedSecret", () => {
-    const result = mergeConfigUpdate(makeConfig(), {
-      lastFmSharedSecret: "newsecret",
-    });
-
-    expect(result.lastFmSharedSecret).toBe("newsecret");
-  });
-
-  it("preserves existing lastFmSharedSecret when not in update", () => {
-    const existing: AppConfig = {
-      ...makeConfig(),
-      lastFmSharedSecret: "existing-secret",
-    };
-
-    const result = mergeConfigUpdate(existing, { lmsHost: "10.0.0.1" });
-
-    expect(result.lastFmSharedSecret).toBe("existing-secret");
   });
 
   it("sets discogsToken", () => {
@@ -400,28 +345,6 @@ describe("mergeConfigUpdate", () => {
     const result = mergeConfigUpdate(existing, { lmsHost: "10.0.0.1" });
 
     expect(result.lmsMacAddress).toBe("00:11:22:33:44:55");
-  });
-
-  it("carries over users unchanged — updates never touch users", () => {
-    const existing: AppConfig = {
-      ...makeConfig(),
-      users: [
-        {
-          id: "user-1",
-          name: "Alice",
-          lastFmUsername: "alice_fm",
-          lastFmSessionKey: "session-key",
-        },
-        { id: "user-2", name: "Bob" },
-      ],
-    };
-
-    const result = mergeConfigUpdate(existing, {
-      lmsHost: "10.0.0.1",
-      lastFmApiKey: "new-key",
-    });
-
-    expect(result.users).toBe(existing.users);
   });
 
   it("carries over listenBrainz credentials unchanged on an unrelated update", () => {

@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { FanartClient } from "../../../adapters/fanart-client/index.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type {
   AppConfig,
   Language,
@@ -105,7 +105,7 @@ const withResolvedArtist = async (
 };
 
 /**
- * Shared last.fm lookup error mapping for the enrichment routes: NotFound
+ * Shared discovery lookup error mapping for the enrichment routes: NotFound
  * becomes 404, everything else is a 503 upstream-unavailable.
  */
 const sendEnrichmentLookupError = (
@@ -122,7 +122,7 @@ const sendEnrichmentLookupError = (
 
 export const createEnrichmentRoute = (
   fastify: FastifyInstance,
-  lastFmClient: LastFmClient,
+  discoveryClient: DiscoveryClient,
   fanartClient: FanartClient,
   appConfig: Pick<AppConfig, "language">,
 ): void => {
@@ -147,7 +147,7 @@ export const createEnrichmentRoute = (
 
             const enrichResult = await getArtistEnrichment(
               name,
-              lastFmClient,
+              discoveryClient,
               language,
             );
             if (enrichResult.ok) {
@@ -195,7 +195,7 @@ export const createEnrichmentRoute = (
 
       const result = await getSimilarArtistsEnrichment(
         name,
-        lastFmClient,
+        discoveryClient,
         limit,
       );
 
@@ -225,7 +225,7 @@ export const createEnrichmentRoute = (
 
           const result = await getArtistEnrichment(
             name,
-            lastFmClient,
+            discoveryClient,
             language,
           );
 
@@ -265,7 +265,7 @@ export const createEnrichmentRoute = (
       const result = await getAlbumEnrichment(
         artist,
         album,
-        lastFmClient,
+        discoveryClient,
         language,
       );
 

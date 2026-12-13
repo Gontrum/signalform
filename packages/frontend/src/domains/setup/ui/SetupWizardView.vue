@@ -17,7 +17,6 @@ const {
   loadingPlayers,
   selectedPlayerId,
   selectedPlayerName,
-  lastFmApiKey,
   fanartApiKey,
   saving,
   saveError,
@@ -198,31 +197,6 @@ const connectedMessage = computed(() =>
         </p>
 
         <div class="mb-6 space-y-6">
-          <div>
-            <label
-              class="mb-1.5 block text-xs font-medium text-neutral-700"
-              for="setup-lastfm-key"
-              >{{ t('setup.lastfmKeyLabel') }}</label
-            >
-            <input
-              id="setup-lastfm-key"
-              v-model="lastFmApiKey"
-              type="text"
-              data-testid="lastfm-key-input"
-              :placeholder="t('setup.lastfmKeyPlaceholder')"
-              class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
-            />
-            <p class="mt-1.5 text-xs text-neutral-400">
-              {{ t('setup.hint.lastfm') }}
-              <a
-                href="https://www.last.fm/api/account/create"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="underline hover:text-neutral-600"
-                >last.fm/api/account/create</a
-              >.
-            </p>
-          </div>
           <div>
             <label
               class="mb-1.5 block text-xs font-medium text-neutral-700"

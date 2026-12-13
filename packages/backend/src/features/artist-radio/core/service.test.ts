@@ -7,55 +7,63 @@
 
 import { describe, test, expect } from "vitest";
 import { buildArtistRadioSeeds } from "./service.js";
-import type { LastFmArtistTopTrack, LastFmSimilarArtist } from "./types.js";
+import type {
+  DiscoveryArtistTopTrack,
+  DiscoverySimilarArtist,
+} from "./types.js";
 
 const makeTopTrack = (
   name: string,
   artist: string,
-  overrides: Partial<LastFmArtistTopTrack> = {},
-): LastFmArtistTopTrack => ({
+  overrides: Partial<DiscoveryArtistTopTrack> = {},
+): DiscoveryArtistTopTrack => ({
   name,
   artist,
   playcount: 100,
   listeners: 50,
-  url: `https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
+  url: `https://musicbrainz.org/search?query=${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
   ...overrides,
 });
 
-const makeSimilarArtist = (name: string, match = 0.9): LastFmSimilarArtist => ({
+const makeSimilarArtist = (
+  name: string,
+  match = 0.9,
+): DiscoverySimilarArtist => ({
   name,
   match,
-  url: `https://www.last.fm/music/${encodeURIComponent(name)}`,
+  url: `https://musicbrainz.org/search?query=${encodeURIComponent(name)}`,
 });
 
 /** Build a ReadonlyMap of artist -> top tracks. */
 const makeTracksMap = (
-  entries: readonly (readonly [string, readonly LastFmArtistTopTrack[]])[],
-): ReadonlyMap<string, readonly LastFmArtistTopTrack[]> => new Map(entries);
+  entries: readonly (readonly [string, readonly DiscoveryArtistTopTrack[]])[],
+): ReadonlyMap<string, readonly DiscoveryArtistTopTrack[]> => new Map(entries);
 
 // Canonical seed artist tracks (10 — more than the 4-track limit)
-const seedTracks: readonly LastFmArtistTopTrack[] = Array.from(
+const seedTracks: readonly DiscoveryArtistTopTrack[] = Array.from(
   { length: 10 },
   (_, i) => makeTopTrack(`Seed Track ${i + 1}`, "The Beatles"),
 );
 
 // Canonical set of 8 similar artists with 3 tracks each
-const similarArtists: readonly LastFmSimilarArtist[] = Array.from(
+const similarArtists: readonly DiscoverySimilarArtist[] = Array.from(
   { length: 8 },
   (_, i) => makeSimilarArtist(`Similar Artist ${i + 1}`, 0.9 - i * 0.05),
 );
 
-const similarTracksMap: ReadonlyMap<string, readonly LastFmArtistTopTrack[]> =
-  makeTracksMap(
-    similarArtists.map((a) => [
-      a.name,
-      [
-        makeTopTrack(`${a.name} Track 1`, a.name),
-        makeTopTrack(`${a.name} Track 2`, a.name),
-        makeTopTrack(`${a.name} Track 3`, a.name), // third track — must NOT appear in output
-      ],
-    ]),
-  );
+const similarTracksMap: ReadonlyMap<
+  string,
+  readonly DiscoveryArtistTopTrack[]
+> = makeTracksMap(
+  similarArtists.map((a) => [
+    a.name,
+    [
+      makeTopTrack(`${a.name} Track 1`, a.name),
+      makeTopTrack(`${a.name} Track 2`, a.name),
+      makeTopTrack(`${a.name} Track 3`, a.name), // third track — must NOT appear in output
+    ],
+  ]),
+);
 
 describe("buildArtistRadioSeeds — happy path", () => {
   test("first element is from the seed artist", () => {

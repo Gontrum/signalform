@@ -8,16 +8,16 @@
 
 import type {
   ArtistRadioSeed,
-  LastFmArtistTopTrack,
-  LastFmSimilarArtist,
+  DiscoveryArtistTopTrack,
+  DiscoverySimilarArtist,
 } from "./types.js";
 
 /**
- * Convert a LastFmArtistTopTrack to an ArtistRadioSeed for the seed artist.
+ * Convert a DiscoveryArtistTopTrack to an ArtistRadioSeed for the seed artist.
  * Pure function — no side effects.
  */
 const toSeedArtistSeed = (
-  track: LastFmArtistTopTrack,
+  track: DiscoveryArtistTopTrack,
   seedArtist: string,
 ): ArtistRadioSeed => ({
   name: track.name,
@@ -26,10 +26,12 @@ const toSeedArtistSeed = (
 });
 
 /**
- * Convert a LastFmArtistTopTrack to an ArtistRadioSeed for a similar artist.
+ * Convert a DiscoveryArtistTopTrack to an ArtistRadioSeed for a similar artist.
  * Pure function — no side effects.
  */
-const toSimilarArtistSeed = (track: LastFmArtistTopTrack): ArtistRadioSeed => ({
+const toSimilarArtistSeed = (
+  track: DiscoveryArtistTopTrack,
+): ArtistRadioSeed => ({
   name: track.name,
   artist: track.artist,
   isFromSeedArtist: false,
@@ -84,10 +86,13 @@ const interleave = (
  * Pure function — no side effects, no IO, no mutations.
  */
 export const buildArtistRadioSeeds = (
-  seedArtistTopTracks: readonly LastFmArtistTopTrack[],
+  seedArtistTopTracks: readonly DiscoveryArtistTopTrack[],
   seedArtist: string,
-  similarArtists: readonly LastFmSimilarArtist[],
-  similarArtistTopTracks: ReadonlyMap<string, readonly LastFmArtistTopTrack[]>,
+  similarArtists: readonly DiscoverySimilarArtist[],
+  similarArtistTopTracks: ReadonlyMap<
+    string,
+    readonly DiscoveryArtistTopTrack[]
+  >,
 ): readonly ArtistRadioSeed[] => {
   // Step 1: take first 4 seed-artist tracks
   const seedSeeds: readonly ArtistRadioSeed[] = seedArtistTopTracks

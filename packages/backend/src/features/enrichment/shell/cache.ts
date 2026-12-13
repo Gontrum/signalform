@@ -1,7 +1,7 @@
 /**
  * Enrichment Cache
  *
- * In-memory cache for artist and album enrichment data from last.fm.
+ * In-memory cache for artist and album enrichment data from discovery.
  * TTL: 24 hours (enrichment data changes very rarely)
  *
  * State is encapsulated in a closure — no module-level mutable variables.

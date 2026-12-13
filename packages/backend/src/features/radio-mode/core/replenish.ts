@@ -42,7 +42,7 @@ export const buildQueueKeySets = (
 
 /**
  * Repeat key for the track about to be queued: prefer the LMS search result
- * matching the selected URL; fall back to the last.fm candidate's artist/title.
+ * matching the selected URL; fall back to the discovery candidate's artist/title.
  */
 export const computeRepeatKey = (
   queryResults: readonly SearchResult[],

@@ -3,13 +3,13 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { ok, err } from "@signalform/shared";
 import { createArtistRadioRoute } from "./route.js";
 import { createLmsClient } from "../../../adapters/lms-client/index.js";
-import { createLastFmClient } from "../../../adapters/lastfm-client/index.js";
+import { createFakes } from "../../../adapters/discovery-client/test-fakes.js";
 import type {
   LmsClient,
   LmsConfig,
   SearchResult,
 } from "../../../adapters/lms-client/index.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import {
   getRadioQueueState,
   resetRadioRuntimeState,
@@ -25,25 +25,18 @@ const defaultLmsConfig: LmsConfig = {
   timeout: 5000,
 };
 
-const defaultLastFmConfig = {
-  apiKey: "test-key",
-  timeout: 5000,
-  baseUrl: "https://ws.audioscrobbler.com/2.0/",
-  language: "en" as const,
-};
-
 type MockLmsClient = LmsClient & {
   readonly search: ReturnType<typeof vi.fn<LmsClient["search"]>>;
   readonly play: ReturnType<typeof vi.fn<LmsClient["play"]>>;
   readonly addToQueue: ReturnType<typeof vi.fn<LmsClient["addToQueue"]>>;
 };
 
-type MockLastFmClient = LastFmClient & {
+type MockDiscoveryClient = DiscoveryClient & {
   readonly getArtistTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getArtistTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getArtistTopTracks"]>
   >;
   readonly getSimilarArtists: ReturnType<
-    typeof vi.fn<LastFmClient["getSimilarArtists"]>
+    typeof vi.fn<DiscoveryClient["getSimilarArtists"]>
   >;
 };
 
@@ -56,13 +49,13 @@ const createMockLmsClient = (): MockLmsClient => ({
   addToQueue: vi.fn<LmsClient["addToQueue"]>().mockResolvedValue(ok(undefined)),
 });
 
-const createMockLastFmClient = (): MockLastFmClient => ({
-  ...createLastFmClient(defaultLastFmConfig),
+const createMockDiscoveryClient = (): MockDiscoveryClient => ({
+  ...createFakes().client,
   getArtistTopTracks: vi
-    .fn<LastFmClient["getArtistTopTracks"]>()
+    .fn<DiscoveryClient["getArtistTopTracks"]>()
     .mockResolvedValue(ok([])),
   getSimilarArtists: vi
-    .fn<LastFmClient["getSimilarArtists"]>()
+    .fn<DiscoveryClient["getSimilarArtists"]>()
     .mockResolvedValue(ok([])),
 });
 
@@ -95,7 +88,7 @@ const makeTopTrack = (
   artist,
   playcount: 1000,
   listeners: 500,
-  url: `https://last.fm/${artist}/${name}`,
+  url: `https://example.com/${artist}/${name}`,
 });
 
 const makeSimilarArtist = (
@@ -103,7 +96,7 @@ const makeSimilarArtist = (
 ): { readonly name: string; readonly match: number; readonly url: string } => ({
   name,
   match: 0.9,
-  url: `https://last.fm/${name}`,
+  url: `https://example.com/${name}`,
 });
 
 const makeSearchResult = (url: string, artist: string): SearchResult => ({
@@ -119,13 +112,13 @@ const makeSearchResult = (url: string, artist: string): SearchResult => ({
 describe("POST /api/artist-radio/start", () => {
   let server: FastifyInstance;
   let mockLmsClient: MockLmsClient;
-  let mockLastFmClient: MockLastFmClient;
+  let mockDiscoveryClient: MockDiscoveryClient;
 
   beforeEach(async () => {
     mockLmsClient = createMockLmsClient();
-    mockLastFmClient = createMockLastFmClient();
+    mockDiscoveryClient = createMockDiscoveryClient();
     server = Fastify({ logger: false });
-    createArtistRadioRoute(server, mockLmsClient, mockLastFmClient);
+    createArtistRadioRoute(server, mockLmsClient, mockDiscoveryClient);
     await server.ready();
   });
 
@@ -158,12 +151,12 @@ describe("POST /api/artist-radio/start", () => {
     expect(body.code).toBe("INVALID_INPUT");
   });
 
-  // 503: both last.fm calls fail
-  it("returns 503 when both last.fm calls fail", async () => {
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+  // 503: both discovery calls fail
+  it("returns 503 when both discovery calls fail", async () => {
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       err({ type: "NetworkError", message: "Connection refused" }),
     );
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       err({ type: "NetworkError", message: "Connection refused" }),
     );
 
@@ -175,18 +168,18 @@ describe("POST /api/artist-radio/start", () => {
 
     expect(response.statusCode).toBe(503);
     const body = parseCodeBody(response.body);
-    expect(body.code).toBe("LASTFM_UNAVAILABLE");
+    expect(body.code).toBe("DISCOVERY_UNAVAILABLE");
   });
 
-  // 404: last.fm returns tracks but LMS finds nothing
-  it("returns 404 when last.fm returns tracks but LMS finds no matches", async () => {
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+  // 404: discovery returns tracks but LMS finds nothing
+  it("returns 404 when discovery returns tracks but LMS finds no matches", async () => {
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([
         makeTopTrack("Creep", "Radiohead"),
         makeTopTrack("Karma Police", "Radiohead"),
       ]),
     );
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(ok([]));
     mockLmsClient.search.mockResolvedValue(
       ok({ tracks: [], tidalAvailable: true }),
     );
@@ -204,7 +197,7 @@ describe("POST /api/artist-radio/start", () => {
 
   // 200 happy path: 2 seed tracks + 2 similar artists with 1 track each = 4 tracks
   it("returns 200 with tracksAdded when seeds are found and LMS finds all tracks", async () => {
-    mockLastFmClient.getArtistTopTracks
+    mockDiscoveryClient.getArtistTopTracks
       // First call: seed artist top tracks
       .mockResolvedValueOnce(
         ok([
@@ -219,7 +212,7 @@ describe("POST /api/artist-radio/start", () => {
         ok([makeTopTrack("Unfinished Sympathy", "Massive Attack")]),
       );
 
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([
         makeSimilarArtist("Portishead"),
         makeSimilarArtist("Massive Attack"),
@@ -277,7 +270,7 @@ describe("POST /api/artist-radio/start", () => {
 
   // Graceful degradation: seed artist top tracks fails, similar artists succeed
   it("returns 200 when seed artist top tracks fails but similar artists succeed", async () => {
-    mockLastFmClient.getArtistTopTracks
+    mockDiscoveryClient.getArtistTopTracks
       // First call: seed artist fails
       .mockResolvedValueOnce(
         err({ type: "NetworkError", message: "Connection refused" }),
@@ -289,7 +282,7 @@ describe("POST /api/artist-radio/start", () => {
         ok([makeTopTrack("Unfinished Sympathy", "Massive Attack")]),
       );
 
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([
         makeSimilarArtist("Portishead"),
         makeSimilarArtist("Massive Attack"),
@@ -328,12 +321,11 @@ describe("POST /api/artist-radio/start", () => {
 describe("POST /api/artist-radio/start and stale radio mode contexts", () => {
   let server: FastifyInstance;
   let mockLmsClient: MockLmsClient;
-  let mockLastFmClient: MockLastFmClient;
+  let mockDiscoveryClient: MockDiscoveryClient;
 
   const personalContext = {
     username: "testuser",
     seedArtists: ["Misfits"],
-    neighbours: [],
     cycle: 1,
   };
 
@@ -352,8 +344,8 @@ describe("POST /api/artist-radio/start and stale radio mode contexts", () => {
     setPersonalRadioContext(personalContext);
     setLovedRadioContext({ username: "testuser" });
     mockLmsClient = createMockLmsClient();
-    mockLastFmClient = createMockLastFmClient();
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    mockDiscoveryClient = createMockDiscoveryClient();
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([makeTopTrack("Dreams", "Fleetwood Mac")]),
     );
     mockLmsClient.search.mockResolvedValue(
@@ -363,7 +355,7 @@ describe("POST /api/artist-radio/start and stale radio mode contexts", () => {
       }),
     );
     server = Fastify({ logger: false });
-    createArtistRadioRoute(server, mockLmsClient, mockLastFmClient);
+    createArtistRadioRoute(server, mockLmsClient, mockDiscoveryClient);
     await server.ready();
   });
 

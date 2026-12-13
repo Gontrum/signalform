@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { importPlaylist, importPlaylistFromLastFm } from './playlistImportApi'
+import { importPlaylist, importPlaylistFromDiscovery } from './playlistImportApi'
 
 const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<unknown>>()
 
@@ -106,7 +106,7 @@ describe('playlistImportApi', () => {
     })
   })
 
-  describe('importPlaylistFromLastFm', () => {
+  describe('importPlaylistFromDiscovery', () => {
     const okResponse = {
       ok: true,
       json: async (): Promise<unknown> => ({
@@ -116,10 +116,10 @@ describe('playlistImportApi', () => {
       }),
     }
 
-    it('POSTs to /api/playlists/from-lastfm and normalises total from totalCandidates', async () => {
+    it('POSTs to /api/playlists/from-discovery and normalises total from totalCandidates', async () => {
       fetchMock.mockResolvedValue(okResponse)
 
-      const result = await importPlaylistFromLastFm({ kind: 'loved' }, 50)
+      const result = await importPlaylistFromDiscovery({ kind: 'loved' }, 50)
 
       expect(result).toEqual({
         ok: true,
@@ -129,14 +129,14 @@ describe('playlistImportApi', () => {
         skippedLines: 0,
       })
       const call = fetchMock.mock.calls[0]
-      expect(call?.[0]).toContain('/api/playlists/from-lastfm')
+      expect(call?.[0]).toContain('/api/playlists/from-discovery')
       expect(call?.[1]?.method).toBe('POST')
     })
 
     it('sends exactly { source, period, limit } for top-tracks', async () => {
       fetchMock.mockResolvedValue(okResponse)
 
-      await importPlaylistFromLastFm({ kind: 'top-tracks', period: '1month' }, 25)
+      await importPlaylistFromDiscovery({ kind: 'top-tracks', period: '1month' }, 25)
 
       expect(lastCallBody()).toEqual({ source: 'top-tracks', period: '1month', limit: 25 })
     })
@@ -144,7 +144,7 @@ describe('playlistImportApi', () => {
     it('sends exactly { source, limit } for loved', async () => {
       fetchMock.mockResolvedValue(okResponse)
 
-      await importPlaylistFromLastFm({ kind: 'loved' }, 40)
+      await importPlaylistFromDiscovery({ kind: 'loved' }, 40)
 
       expect(lastCallBody()).toEqual({ source: 'loved', limit: 40 })
     })
@@ -152,7 +152,7 @@ describe('playlistImportApi', () => {
     it('sends exactly { source, tag, limit } for tag', async () => {
       fetchMock.mockResolvedValue(okResponse)
 
-      await importPlaylistFromLastFm({ kind: 'tag', tag: 'shoegaze' }, 10)
+      await importPlaylistFromDiscovery({ kind: 'tag', tag: 'shoegaze' }, 10)
 
       expect(lastCallBody()).toEqual({ source: 'tag', tag: 'shoegaze', limit: 10 })
     })
@@ -160,7 +160,7 @@ describe('playlistImportApi', () => {
     it('sends exactly { source, artist, limit } for artist', async () => {
       fetchMock.mockResolvedValue(okResponse)
 
-      await importPlaylistFromLastFm({ kind: 'artist', artist: 'Radiohead' }, 30)
+      await importPlaylistFromDiscovery({ kind: 'artist', artist: 'Radiohead' }, 30)
 
       expect(lastCallBody()).toEqual({ source: 'artist', artist: 'Radiohead', limit: 30 })
     })
@@ -168,7 +168,7 @@ describe('playlistImportApi', () => {
     it('sends exactly { source, limit } for recommended', async () => {
       fetchMock.mockResolvedValue(okResponse)
 
-      await importPlaylistFromLastFm({ kind: 'recommended' }, 60)
+      await importPlaylistFromDiscovery({ kind: 'recommended' }, 60)
 
       expect(lastCallBody()).toEqual({ source: 'recommended', limit: 60 })
     })
@@ -176,20 +176,20 @@ describe('playlistImportApi', () => {
     it('adds name to the body when provided and omits it otherwise', async () => {
       fetchMock.mockResolvedValue(okResponse)
 
-      await importPlaylistFromLastFm({ kind: 'tag', tag: 'shoegaze' }, 10, 'Fuzz')
+      await importPlaylistFromDiscovery({ kind: 'tag', tag: 'shoegaze' }, 10, 'Fuzz')
 
       const body = lastCallBody()
       expect(body).toEqual({ source: 'tag', tag: 'shoegaze', limit: 10, name: 'Fuzz' })
 
       fetchMock.mockClear()
-      await importPlaylistFromLastFm({ kind: 'tag', tag: 'shoegaze' }, 10)
+      await importPlaylistFromDiscovery({ kind: 'tag', tag: 'shoegaze' }, 10)
       expect(lastCallBody()).not.toHaveProperty('name')
     })
 
     it('returns the http status on an error response', async () => {
       fetchMock.mockResolvedValue({ ok: false, status: 400 })
 
-      expect(await importPlaylistFromLastFm({ kind: 'loved' }, 50)).toEqual({
+      expect(await importPlaylistFromDiscovery({ kind: 'loved' }, 50)).toEqual({
         ok: false,
         status: 400,
       })
@@ -199,13 +199,13 @@ describe('playlistImportApi', () => {
       fetchMock.mockResolvedValue({
         ok: false,
         status: 400,
-        json: async () => ({ error: 'No Last.fm username configured' }),
+        json: async () => ({ error: 'No ListenBrainz username configured' }),
       })
 
-      expect(await importPlaylistFromLastFm({ kind: 'loved' }, 50)).toEqual({
+      expect(await importPlaylistFromDiscovery({ kind: 'loved' }, 50)).toEqual({
         ok: false,
         status: 400,
-        message: 'No Last.fm username configured',
+        message: 'No ListenBrainz username configured',
       })
     })
 
@@ -216,7 +216,7 @@ describe('playlistImportApi', () => {
         json: (): Promise<unknown> => Promise.reject(new SyntaxError('Unexpected token < in JSON')),
       })
 
-      const result = await importPlaylistFromLastFm({ kind: 'loved' }, 50)
+      const result = await importPlaylistFromDiscovery({ kind: 'loved' }, 50)
 
       expect(result).toEqual({ ok: false, status: 400 })
       expect(result).not.toHaveProperty('message')
@@ -229,7 +229,7 @@ describe('playlistImportApi', () => {
         json: async () => ({ unexpected: 'shape' }),
       })
 
-      const result = await importPlaylistFromLastFm({ kind: 'loved' }, 50)
+      const result = await importPlaylistFromDiscovery({ kind: 'loved' }, 50)
 
       expect(result).toEqual({ ok: false, status: 503 })
       expect(result).not.toHaveProperty('message')
@@ -241,7 +241,7 @@ describe('playlistImportApi', () => {
         json: async () => ({ imported: 2, missing: ['A'], skippedLines: 0 }),
       })
 
-      const result = await importPlaylistFromLastFm({ kind: 'loved' }, 50)
+      const result = await importPlaylistFromDiscovery({ kind: 'loved' }, 50)
 
       expect(result).toEqual({ ok: false })
       expect(result).not.toHaveProperty('status')
@@ -250,7 +250,7 @@ describe('playlistImportApi', () => {
     it('returns a status-less failure when fetch rejects', async () => {
       fetchMock.mockRejectedValue(new Error('timed out'))
 
-      const result = await importPlaylistFromLastFm({ kind: 'loved' }, 50)
+      const result = await importPlaylistFromDiscovery({ kind: 'loved' }, 50)
 
       expect(result).toEqual({ ok: false })
       expect(result).not.toHaveProperty('status')
@@ -262,7 +262,7 @@ describe('playlistImportApi', () => {
         json: async () => ({ imported: 5, missing: [], totalCandidates: 5 }),
       })
 
-      const result = await importPlaylistFromLastFm({ kind: 'loved' }, 50)
+      const result = await importPlaylistFromDiscovery({ kind: 'loved' }, 50)
 
       expect(result.ok ? result.skippedLines : undefined).toBe(0)
       expect(result.ok ? result.total : undefined).toBe(5)

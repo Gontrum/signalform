@@ -14,7 +14,7 @@ const createMissingEnvMessage = () => {
   return [
     "Backend dev startup aborted: missing .env file.",
     exampleHint,
-    "Optional keys like LASTFM_API_KEY and FANART_API_KEY can stay empty if you do not need those integrations yet.",
+    "Optional keys like FANART_API_KEY can stay empty if you do not need those integrations yet.",
   ].join("\n");
 };
 

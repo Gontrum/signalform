@@ -27,7 +27,7 @@ export type QueueUpdatedProjection = {
 
 /**
  * Emits `player.radio.unavailable` and returns the matching skipped outcome
- * — the shared reaction to a last.fm CircuitOpenError across all replenish
+ * — the shared reaction to a discovery CircuitOpenError across all replenish
  * sources (generic, genre, loved).
  */
 export const skippedUnavailableOutcome = (
@@ -42,7 +42,7 @@ export const skippedUnavailableOutcome = (
 
   return {
     status: "skipped",
-    reason: "lastfm-unavailable",
+    reason: "discovery-unavailable",
     unavailableEmitted: true,
   };
 };

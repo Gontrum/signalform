@@ -1,5 +1,5 @@
 import type { HttpSourceError } from "../../http-source.js";
-import type { LastFmError } from "../../lastfm-client/index.js";
+import type { DiscoveryError } from "../types.js";
 import type { MusicBrainzRecording } from "../../musicbrainz-client/index.js";
 import { normalizeName } from "./normalize.js";
 
@@ -18,12 +18,15 @@ export const isTransient = (error: HttpSourceError): boolean =>
   error.type === "RateLimitError" ||
   (error.type === "ApiError" && error.code >= 500);
 
-export const toLastFmError = (error: HttpSourceError): LastFmError =>
+export const toDiscoveryError = (error: HttpSourceError): DiscoveryError =>
   error.type === "NotFoundError"
     ? { type: "NotFoundError", code: NOT_FOUND_CODE, message: error.message }
     : error;
 
-export const combineMisses = (primary: Miss, fallback: Miss): LastFmError => {
+export const combineMisses = (
+  primary: Miss,
+  fallback: Miss,
+): DiscoveryError => {
   if (primary.kind === "open" && fallback.kind === "open") {
     return {
       type: "CircuitOpenError",
@@ -31,10 +34,10 @@ export const combineMisses = (primary: Miss, fallback: Miss): LastFmError => {
     };
   }
   if (fallback.kind === "error") {
-    return toLastFmError(fallback.error);
+    return toDiscoveryError(fallback.error);
   }
   if (primary.kind === "error") {
-    return toLastFmError(primary.error);
+    return toDiscoveryError(primary.error);
   }
   return {
     type: "NotFoundError",

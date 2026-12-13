@@ -1,9 +1,8 @@
 import { z } from 'zod'
-import type { LastFmImportSource } from '@/domains/playlists/core/import-form'
+import type { DiscoveryImportSource } from '@/domains/playlists/core/import-form'
 import { getApiUrl } from '@/utils/runtimeUrls'
-import { withUserHeader } from '@/platform/api/userHeader'
 
-export type { LastFmImportSource } from '@/domains/playlists/core/import-form'
+export type { DiscoveryImportSource } from '@/domains/playlists/core/import-form'
 
 export type PlaylistImportOk = {
   readonly ok: true
@@ -33,7 +32,7 @@ const PlaylistImportResponseSchema = z.object({
   skippedLines: z.number(),
 })
 
-const LastFmImportResponseSchema = z.object({
+const DiscoveryImportResponseSchema = z.object({
   imported: z.number(),
   missing: z.array(z.string()),
   totalCandidates: z.number(),
@@ -56,8 +55,8 @@ const readErrorMessage = async (response: Response): Promise<string | undefined>
 // past this codebase's usual 15-30s API timeout.
 const IMPORT_TIMEOUT_MS = 120000
 
-type FromLastFmBody = {
-  readonly source: LastFmImportSource['kind']
+type FromDiscoveryBody = {
+  readonly source: DiscoveryImportSource['kind']
   readonly limit: number
   readonly name?: string
   readonly period?: string
@@ -67,11 +66,11 @@ type FromLastFmBody = {
 
 // The route's body schema is a discriminatedUnion of `.strict()` members, so
 // any key that does not belong to the chosen source is a 400.
-const toFromLastFmBody = (
-  source: LastFmImportSource,
+const toFromDiscoveryBody = (
+  source: DiscoveryImportSource,
   limit: number,
   name?: string,
-): FromLastFmBody => {
+): FromDiscoveryBody => {
   const base = { limit, ...(name === undefined ? {} : { name }) }
   if (source.kind === 'top-tracks') {
     return { source: 'top-tracks', period: source.period, ...base }
@@ -90,17 +89,14 @@ export const importPlaylist = async (
   name?: string,
 ): Promise<PlaylistImportOutcome> => {
   try {
-    const response = await fetch(
-      getApiUrl('/api/playlists/import'),
-      withUserHeader({
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(name === undefined ? { text } : { text, name }),
-        signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
-      }),
-    )
+    const response = await fetch(getApiUrl('/api/playlists/import'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(name === undefined ? { text } : { text, name }),
+      signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
+    })
     if (!response.ok) {
       return { ok: false, status: response.status }
     }
@@ -122,23 +118,20 @@ export const importPlaylist = async (
   }
 }
 
-export const importPlaylistFromLastFm = async (
-  source: LastFmImportSource,
+export const importPlaylistFromDiscovery = async (
+  source: DiscoveryImportSource,
   limit: number,
   name?: string,
 ): Promise<PlaylistImportOutcome> => {
   try {
-    const response = await fetch(
-      getApiUrl('/api/playlists/from-lastfm'),
-      withUserHeader({
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(toFromLastFmBody(source, limit, name)),
-        signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
-      }),
-    )
+    const response = await fetch(getApiUrl('/api/playlists/from-discovery'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(toFromDiscoveryBody(source, limit, name)),
+      signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
+    })
     if (!response.ok) {
       const message = await readErrorMessage(response)
       return {
@@ -148,7 +141,7 @@ export const importPlaylistFromLastFm = async (
       }
     }
     const raw: unknown = await response.json()
-    const parsed = LastFmImportResponseSchema.safeParse(raw)
+    const parsed = DiscoveryImportResponseSchema.safeParse(raw)
     if (!parsed.success) {
       return { ok: false }
     }

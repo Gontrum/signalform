@@ -64,7 +64,6 @@ const genreContext = { genreName: "punk", page: 3 };
 const personalContext = {
   username: "testuser",
   seedArtists: ["Misfits"],
-  neighbours: [],
   cycle: 1,
 };
 const lovedContext = { username: "testuser" };

@@ -76,7 +76,7 @@ describe("toWriteResult", () => {
     );
   });
 
-  it("maps a not-found error to the last.fm not-found code", () => {
+  it("maps a not-found error to the coded not-found error", () => {
     const error: HttpSourceError = {
       type: "NotFoundError",
       message: "missing recording",

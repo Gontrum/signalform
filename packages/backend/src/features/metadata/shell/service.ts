@@ -7,10 +7,10 @@ import type {
 } from "../../../adapters/lms-client/index.js";
 import { parseAudioQuality } from "../../../adapters/lms-client/helpers.js";
 import type {
-  ArtistTopAlbum as LastFmArtistTopAlbum,
-  ArtistTopTrack as LastFmArtistTopTrack,
-  LastFmError,
-} from "../../../adapters/lastfm-client/index.js";
+  ArtistTopAlbum as DiscoveryArtistTopAlbum,
+  ArtistTopTrack as DiscoveryArtistTopTrack,
+  DiscoveryError,
+} from "../../../adapters/discovery-client/index.js";
 import {
   buildAlbumDetail,
   mapArtistAlbumPopularity,
@@ -28,15 +28,15 @@ export type ArtistPopularityClient = {
   readonly getArtistTopTracks: (
     artist: string,
     limit?: number,
-  ) => Promise<Result<readonly LastFmArtistTopTrack[], LastFmError>>;
+  ) => Promise<Result<readonly DiscoveryArtistTopTrack[], DiscoveryError>>;
   readonly getArtistTopAlbums: (
     artist: string,
     limit?: number,
-  ) => Promise<Result<readonly LastFmArtistTopAlbum[], LastFmError>>;
+  ) => Promise<Result<readonly DiscoveryArtistTopAlbum[], DiscoveryError>>;
 };
 
-const mapLastFmPopularityError = (
-  error: LastFmError,
+const mapDiscoveryPopularityError = (
+  error: DiscoveryError,
 ): ArtistPopularityServiceError =>
   error.type === "NotFoundError"
     ? { type: "NotFound", message: error.message }
@@ -76,7 +76,7 @@ export const getAlbumDetail = async (
 
 const searchLocalCandidates = async (
   artist: string,
-  topTrack: LastFmArtistTopTrack,
+  topTrack: DiscoveryArtistTopTrack,
   lmsClient: LmsClient,
 ): Promise<readonly SearchResult[]> => {
   const result = await lmsClient.search(`${artist} ${topTrack.name}`, {
@@ -107,7 +107,7 @@ export const getArtistTopTracksByName = async (
     limit,
   );
   if (!topTracksResult.ok) {
-    return err(mapLastFmPopularityError(topTracksResult.error));
+    return err(mapDiscoveryPopularityError(topTracksResult.error));
   }
 
   const [localCandidateSets, tidalCandidates] = await Promise.all([
@@ -146,7 +146,7 @@ export const getArtistTopAlbumsByName = async (
     limit,
   );
   if (!topAlbumsResult.ok) {
-    return err(mapLastFmPopularityError(topAlbumsResult.error));
+    return err(mapDiscoveryPopularityError(topAlbumsResult.error));
   }
 
   return ok({

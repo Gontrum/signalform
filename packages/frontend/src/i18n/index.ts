@@ -18,8 +18,6 @@ export type MessageKey =
   | 'settings.playersButton'
   | 'settings.playersNone'
   | 'settings.playersFailed'
-  | 'settings.lastfmPlaceholderConfigured'
-  | 'settings.lastfmPlaceholderEmpty'
   | 'settings.apiKeyConfigured'
   | 'settings.fanartPlaceholderConfigured'
   | 'settings.fanartPlaceholderEmpty'
@@ -122,7 +120,6 @@ export type MessageKey =
   | 'setup.error.saveFailed'
   | 'setup.hint.connection'
   | 'setup.hint.keys'
-  | 'setup.hint.lastfm'
   | 'setup.hint.fanart'
   | 'setup.playerOnline'
   | 'setup.doneConnected'
@@ -146,7 +143,7 @@ export type MessageKey =
   | 'album.enrichment.error.unavailable'
   | 'album.trackCountOne'
   | 'album.trackCountOther'
-  // Both the album and the artist view print the same Last.fm stat line, so the
+  // Both the album and the artist view print the same listener stat line, so the
   // two share one key set rather than keeping wordings that can drift apart.
   | 'enrichment.listenersOne'
   | 'enrichment.listenersOther'
@@ -212,31 +209,11 @@ export type MessageKey =
   | 'tags.errorGeneric'
   | 'tags.badgeLocal'
   | 'tags.badgeTidal'
-  | 'settings.lastFm'
-  | 'settings.lastFmConnect'
-  | 'settings.lastFmConnected'
-  | 'settings.lastFmDisconnect'
-  | 'settings.lastFmDisconnectConfirm'
-  | 'settings.lastFmConfirm'
-  | 'settings.lastFmOpenPrompt'
-  | 'settings.lastFmAuthError'
-  | 'settings.usersSection'
-  | 'settings.userNotConnected'
-  | 'settings.userRename'
-  | 'settings.userRenameSave'
-  | 'settings.userRenameCancel'
-  | 'settings.userDelete'
-  | 'settings.userDeleteConfirm'
-  | 'settings.userAddLabel'
-  | 'settings.userAddButton'
-  | 'settings.userActionError'
-  | 'settings.userThisIsMe'
-  | 'settings.scrobbleTarget'
-  | 'user.selectTitle'
   | 'settings.personalRadio'
   | 'settings.personalRadioHint'
   | 'settings.scrobbling'
   | 'settings.scrobblingHint'
+  | 'settings.listeningSection'
   | 'settings.discoverySlider'
   | 'settings.discoveryComfort'
   | 'settings.discoveryNew'
@@ -301,31 +278,31 @@ export type MessageKey =
   | 'playlists.import.error'
   | 'playlists.import.sourceLegend'
   | 'playlists.import.sourcePaste'
-  | 'playlists.import.sourceLastfm'
-  | 'playlists.import.lastfmKindLabel'
-  | 'playlists.import.lastfmKindTopTracks'
-  | 'playlists.import.lastfmKindLoved'
-  | 'playlists.import.lastfmKindTag'
-  | 'playlists.import.lastfmKindArtist'
-  | 'playlists.import.lastfmKindRecommended'
-  | 'playlists.import.lastfmPeriodLabel'
-  | 'playlists.import.lastfmPeriod7day'
-  | 'playlists.import.lastfmPeriod1month'
-  | 'playlists.import.lastfmPeriod12month'
-  | 'playlists.import.lastfmPeriodOverall'
-  | 'playlists.import.lastfmTagLabel'
-  | 'playlists.import.lastfmTagPlaceholder'
-  | 'playlists.import.lastfmArtistLabel'
-  | 'playlists.import.lastfmArtistPlaceholder'
-  | 'playlists.import.lastfmLimitLabel'
+  | 'playlists.import.sourceDiscovery'
+  | 'playlists.import.discoveryKindLabel'
+  | 'playlists.import.discoveryKindTopTracks'
+  | 'playlists.import.discoveryKindLoved'
+  | 'playlists.import.discoveryKindTag'
+  | 'playlists.import.discoveryKindArtist'
+  | 'playlists.import.discoveryKindRecommended'
+  | 'playlists.import.discoveryPeriodLabel'
+  | 'playlists.import.discoveryPeriod7day'
+  | 'playlists.import.discoveryPeriod1month'
+  | 'playlists.import.discoveryPeriod12month'
+  | 'playlists.import.discoveryPeriodOverall'
+  | 'playlists.import.discoveryTagLabel'
+  | 'playlists.import.discoveryTagPlaceholder'
+  | 'playlists.import.discoveryArtistLabel'
+  | 'playlists.import.discoveryArtistPlaceholder'
+  | 'playlists.import.discoveryLimitLabel'
   | 'playlists.import.saveToggle'
   | 'playlists.import.saveNameLabel'
   | 'playlists.import.saveNamePlaceholder'
   | 'playlists.import.estimate'
   | 'playlists.import.resultPlaying'
   | 'playlists.import.resultSaved'
-  | 'playlists.import.errorLastfmNotConfigured'
-  | 'playlists.import.errorLastfmUnavailable'
+  | 'playlists.import.errorDiscoveryNotConfigured'
+  | 'playlists.import.errorDiscoveryUnavailable'
   | 'library.sourceLocal'
   | 'library.sourceTidal'
   | 'artist.tidalHeading'
@@ -343,16 +320,12 @@ export type MessageKey =
   | 'source.tooltip.tidal'
   | 'source.tooltip.unknown'
   | 'settings.apiKeysSection'
-  | 'settings.lastfmKeyLabel'
-  | 'settings.lastfmSecretLabel'
   | 'settings.fanartKeyLabel'
   | 'settings.discogsTokenLabel'
   | 'settings.discogsTokenHint'
   | 'settings.listenBrainzUsernameLabel'
   | 'settings.listenBrainzTokenLabel'
   | 'settings.listenBrainzTokenHint'
-  | 'setup.lastfmKeyLabel'
-  | 'setup.lastfmKeyPlaceholder'
   | 'setup.fanartKeyLabel'
   | 'setup.fanartKeyPlaceholder'
   | 'library.sourceTabsLabel'
@@ -420,8 +393,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.playersButton': 'List players',
     'settings.playersNone': 'No players found on this server.',
     'settings.playersFailed': 'Could not connect to LMS at {host}:{port}.',
-    'settings.lastfmPlaceholderConfigured': 'Enter new key to replace',
-    'settings.lastfmPlaceholderEmpty': 'Optional — enables artist enrichment',
     'settings.apiKeyConfigured': 'configured',
     'settings.fanartPlaceholderConfigured': 'Enter new key to replace',
     'settings.fanartPlaceholderEmpty': 'Optional — enables artist hero images',
@@ -536,7 +507,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'setup.error.saveFailed': 'Saving the configuration failed.',
     'setup.hint.connection': 'Use the host and port of your Logitech Media Server.',
     'setup.hint.keys': 'API keys are optional but improve artwork and scrobbling.',
-    'setup.hint.lastfm': 'Free. Register an API application at ',
     'setup.hint.fanart': 'Free. Log in to Fanart.tv and copy your personal API key from ',
     'setup.playerOnline': 'online',
     'setup.doneConnected': 'Signalform is connected to {host} · {player}.',
@@ -617,31 +587,11 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'tags.errorGeneric': 'This could not be loaded — please try again.',
     'tags.badgeLocal': 'Local',
     'tags.badgeTidal': 'Tidal',
-    'settings.lastFm': 'Last.fm',
-    'settings.lastFmConnect': 'Connect with Last.fm',
-    'settings.lastFmConnected': 'Connected as {username}',
-    'settings.lastFmDisconnect': 'Disconnect',
-    'settings.lastFmDisconnectConfirm': 'Disconnect?',
-    'settings.lastFmConfirm': 'Confirm connection',
-    'settings.lastFmOpenPrompt': 'Authorise Signalform on Last.fm, then click confirm.',
-    'settings.lastFmAuthError': 'Could not connect. Please try again.',
-    'settings.usersSection': 'Users',
-    'settings.userNotConnected': 'Not connected to Last.fm',
-    'settings.userRename': 'Rename',
-    'settings.userRenameSave': 'Save',
-    'settings.userRenameCancel': 'Cancel',
-    'settings.userDelete': 'Delete',
-    'settings.userDeleteConfirm': 'Delete?',
-    'settings.userAddLabel': 'New user',
-    'settings.userAddButton': 'Add user',
-    'settings.userActionError': 'Could not update users. Please try again.',
-    'settings.userThisIsMe': 'This is me',
-    'settings.scrobbleTarget': 'Currently scrobbling to',
-    'user.selectTitle': 'Who are you?',
     'settings.personalRadio': 'Personal Radio',
-    'settings.personalRadioHint': 'Plays music based on your Last.fm listening history.',
+    'settings.personalRadioHint': 'Plays music based on your ListenBrainz listening history.',
     'settings.scrobbling': 'Scrobbling',
-    'settings.scrobblingHint': 'Tracks plays to your Last.fm profile. Requires connection.',
+    'settings.scrobblingHint': 'Sends plays to your ListenBrainz profile. Requires a token.',
+    'settings.listeningSection': 'ListenBrainz',
     'settings.discoverySlider': 'Comfort ↔ Discovery',
     'settings.discoveryComfort': 'Only familiar',
     'settings.discoveryNew': 'Only new',
@@ -709,23 +659,23 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'playlists.import.error': 'The import failed. Please try again.',
     'playlists.import.sourceLegend': 'Where the tracks come from',
     'playlists.import.sourcePaste': 'Paste a list',
-    'playlists.import.sourceLastfm': 'From Last.fm',
-    'playlists.import.lastfmKindLabel': 'Source',
-    'playlists.import.lastfmKindTopTracks': 'My top tracks',
-    'playlists.import.lastfmKindLoved': 'My loved tracks',
-    'playlists.import.lastfmKindTag': 'Top tracks for a tag',
-    'playlists.import.lastfmKindArtist': 'Top tracks by an artist',
-    'playlists.import.lastfmKindRecommended': 'Recommended for me',
-    'playlists.import.lastfmPeriodLabel': 'Period',
-    'playlists.import.lastfmPeriod7day': 'Last 7 days',
-    'playlists.import.lastfmPeriod1month': 'Last month',
-    'playlists.import.lastfmPeriod12month': 'Last 12 months',
-    'playlists.import.lastfmPeriodOverall': 'All time',
-    'playlists.import.lastfmTagLabel': 'Tag',
-    'playlists.import.lastfmTagPlaceholder': 'krautrock',
-    'playlists.import.lastfmArtistLabel': 'Artist',
-    'playlists.import.lastfmArtistPlaceholder': 'Radiohead',
-    'playlists.import.lastfmLimitLabel': 'How many tracks',
+    'playlists.import.sourceDiscovery': 'Discover',
+    'playlists.import.discoveryKindLabel': 'Source',
+    'playlists.import.discoveryKindTopTracks': 'My top tracks',
+    'playlists.import.discoveryKindLoved': 'My loved tracks',
+    'playlists.import.discoveryKindTag': 'Top tracks for a tag',
+    'playlists.import.discoveryKindArtist': 'Top tracks by an artist',
+    'playlists.import.discoveryKindRecommended': 'Recommended for me',
+    'playlists.import.discoveryPeriodLabel': 'Period',
+    'playlists.import.discoveryPeriod7day': 'Last 7 days',
+    'playlists.import.discoveryPeriod1month': 'Last month',
+    'playlists.import.discoveryPeriod12month': 'Last 12 months',
+    'playlists.import.discoveryPeriodOverall': 'All time',
+    'playlists.import.discoveryTagLabel': 'Tag',
+    'playlists.import.discoveryTagPlaceholder': 'krautrock',
+    'playlists.import.discoveryArtistLabel': 'Artist',
+    'playlists.import.discoveryArtistPlaceholder': 'Radiohead',
+    'playlists.import.discoveryLimitLabel': 'How many tracks',
     'playlists.import.saveToggle': 'Also save as a playlist',
     'playlists.import.saveNameLabel': 'Playlist name',
     'playlists.import.saveNamePlaceholder': 'Road trip',
@@ -733,9 +683,10 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
       'Searching {count} tracks — this can take up to {seconds} seconds.',
     'playlists.import.resultPlaying': 'Playing now.',
     'playlists.import.resultSaved': 'Saved as playlist {name}.',
-    'playlists.import.errorLastfmNotConfigured':
-      'Last.fm is not set up for this user. Add a Last.fm username in Settings.',
-    'playlists.import.errorLastfmUnavailable': 'Last.fm could not be reached. Please try again.',
+    'playlists.import.errorDiscoveryNotConfigured':
+      'ListenBrainz is not set up. Add your ListenBrainz username in Settings.',
+    'playlists.import.errorDiscoveryUnavailable':
+      'Suggestions could not be loaded. Please try again.',
     'library.sourceLocal': 'Local',
     'library.sourceTidal': 'Tidal',
     'artist.tidalHeading': 'On Tidal',
@@ -753,16 +704,12 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'source.tooltip.tidal': 'Streaming from Tidal',
     'source.tooltip.unknown': 'Source unknown',
     'settings.apiKeysSection': 'API Keys',
-    'settings.lastfmKeyLabel': 'Last.fm API Key',
-    'settings.lastfmSecretLabel': 'Last.fm Shared Secret',
     'settings.fanartKeyLabel': 'Fanart.tv API Key',
     'settings.discogsTokenLabel': 'Discogs Token',
     'settings.discogsTokenHint': 'Optional. Increases the rate limit for tag imports.',
     'settings.listenBrainzUsernameLabel': 'ListenBrainz Username',
     'settings.listenBrainzTokenLabel': 'ListenBrainz Token',
     'settings.listenBrainzTokenHint': 'Find your user token at listenbrainz.org/settings.',
-    'setup.lastfmKeyLabel': 'Last.fm API key',
-    'setup.lastfmKeyPlaceholder': 'Optional — enables artist enrichment',
     'setup.fanartKeyLabel': 'Fanart.tv API key',
     'setup.fanartKeyPlaceholder': 'Optional — enables artist hero images',
     'library.sourceTabsLabel': 'Music source',
@@ -785,8 +732,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.queuedTracksLabel': 'Queued tracks',
     'nowPlaying.goToArtist': 'Go to {name} page',
     'nowPlaying.goToAlbum': 'Go to {title} page',
-    'nowPlaying.loveTrack': 'Love track on Last.fm',
-    'nowPlaying.unloveTrack': 'Unlove track on Last.fm',
+    'nowPlaying.loveTrack': 'Like track',
+    'nowPlaying.unloveTrack': 'Remove like',
     'nowPlaying.volumeControl': 'Volume control',
     'nowPlaying.volumeSlider': 'Volume slider',
     'nowPlaying.mute': 'Mute',
@@ -829,8 +776,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.playersButton': 'Player auflisten',
     'settings.playersNone': 'Keine Player auf diesem Server gefunden.',
     'settings.playersFailed': 'Verbindung zum LMS unter {host}:{port} nicht möglich.',
-    'settings.lastfmPlaceholderConfigured': 'Neuen Schlüssel eingeben, um zu ersetzen',
-    'settings.lastfmPlaceholderEmpty': 'Optional – aktiviert Künstlerinfos',
     'settings.apiKeyConfigured': 'hinterlegt',
     'settings.fanartPlaceholderConfigured': 'Neuen Schlüssel eingeben, um zu ersetzen',
     'settings.fanartPlaceholderEmpty': 'Optional – aktiviert Künstlerbilder',
@@ -946,7 +891,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'setup.error.saveFailed': 'Das Speichern der Konfiguration ist fehlgeschlagen.',
     'setup.hint.connection': 'Verwende Host und Port deines Logitech Media Servers.',
     'setup.hint.keys': 'API-Schlüssel sind optional, verbessern aber Cover und Scrobbling.',
-    'setup.hint.lastfm': 'Kostenlos. Registriere eine API-Anwendung unter ',
     'setup.hint.fanart':
       'Kostenlos. Melde dich bei Fanart.tv an und kopiere deinen persönlichen API-Key aus deinem Profil: ',
     'setup.playerOnline': 'online',
@@ -1029,34 +973,12 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'tags.errorGeneric': 'Das konnte nicht geladen werden — bitte erneut versuchen.',
     'tags.badgeLocal': 'Lokal',
     'tags.badgeTidal': 'Tidal',
-    'settings.lastFm': 'Last.fm',
-    'settings.lastFmConnect': 'Mit Last.fm verbinden',
-    'settings.lastFmConnected': 'Verbunden als {username}',
-    'settings.lastFmDisconnect': 'Verbindung trennen',
-    'settings.lastFmDisconnectConfirm': 'Wirklich trennen?',
-    'settings.lastFmConfirm': 'Verbindung bestätigen',
-    'settings.lastFmOpenPrompt':
-      'Autorisiere Signalform auf Last.fm und klicke danach auf Bestätigen.',
-    'settings.lastFmAuthError': 'Verbindung fehlgeschlagen. Bitte erneut versuchen.',
-    'settings.usersSection': 'Benutzer',
-    'settings.userNotConnected': 'Nicht mit Last.fm verbunden',
-    'settings.userRename': 'Umbenennen',
-    'settings.userRenameSave': 'Speichern',
-    'settings.userRenameCancel': 'Abbrechen',
-    'settings.userDelete': 'Löschen',
-    'settings.userDeleteConfirm': 'Wirklich löschen?',
-    'settings.userAddLabel': 'Neuer Benutzer',
-    'settings.userAddButton': 'Benutzer hinzufügen',
-    'settings.userActionError':
-      'Benutzer konnten nicht aktualisiert werden. Bitte erneut versuchen.',
-    'settings.userThisIsMe': 'Das bin ich',
-    'settings.scrobbleTarget': 'Scrobbelt gerade auf',
-    'user.selectTitle': 'Wer bist du?',
     'settings.personalRadio': 'Persönliches Radio',
-    'settings.personalRadioHint': 'Spielt Musik basierend auf deiner Last.fm-Hörhistorie.',
+    'settings.personalRadioHint': 'Spielt Musik basierend auf deiner ListenBrainz-Hörhistorie.',
     'settings.scrobbling': 'Scrobbling',
     'settings.scrobblingHint':
-      'Überträgt Wiedergaben an dein Last.fm-Profil. Erfordert Verbindung.',
+      'Überträgt Wiedergaben an dein ListenBrainz-Profil. Erfordert einen Token.',
+    'settings.listeningSection': 'ListenBrainz',
     'settings.discoverySlider': 'Komfort ↔ Entdeckung',
     'settings.discoveryComfort': 'Nur Bekanntes',
     'settings.discoveryNew': 'Nur Neues',
@@ -1125,33 +1047,33 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'playlists.import.error': 'Der Import ist fehlgeschlagen. Bitte erneut versuchen.',
     'playlists.import.sourceLegend': 'Woher die Titel kommen',
     'playlists.import.sourcePaste': 'Liste einfügen',
-    'playlists.import.sourceLastfm': 'Von Last.fm',
-    'playlists.import.lastfmKindLabel': 'Quelle',
-    'playlists.import.lastfmKindTopTracks': 'Meine Top-Titel',
-    'playlists.import.lastfmKindLoved': 'Meine Lieblingstitel',
-    'playlists.import.lastfmKindTag': 'Top-Titel zu einem Tag',
-    'playlists.import.lastfmKindArtist': 'Top-Titel eines Interpreten',
-    'playlists.import.lastfmKindRecommended': 'Für mich empfohlen',
-    'playlists.import.lastfmPeriodLabel': 'Zeitraum',
-    'playlists.import.lastfmPeriod7day': 'Letzte 7 Tage',
-    'playlists.import.lastfmPeriod1month': 'Letzter Monat',
-    'playlists.import.lastfmPeriod12month': 'Letzte 12 Monate',
-    'playlists.import.lastfmPeriodOverall': 'Gesamt',
-    'playlists.import.lastfmTagLabel': 'Tag',
-    'playlists.import.lastfmTagPlaceholder': 'krautrock',
-    'playlists.import.lastfmArtistLabel': 'Interpret',
-    'playlists.import.lastfmArtistPlaceholder': 'Radiohead',
-    'playlists.import.lastfmLimitLabel': 'Wie viele Titel',
+    'playlists.import.sourceDiscovery': 'Entdecken',
+    'playlists.import.discoveryKindLabel': 'Quelle',
+    'playlists.import.discoveryKindTopTracks': 'Meine Top-Titel',
+    'playlists.import.discoveryKindLoved': 'Meine Lieblingstitel',
+    'playlists.import.discoveryKindTag': 'Top-Titel zu einem Tag',
+    'playlists.import.discoveryKindArtist': 'Top-Titel eines Interpreten',
+    'playlists.import.discoveryKindRecommended': 'Für mich empfohlen',
+    'playlists.import.discoveryPeriodLabel': 'Zeitraum',
+    'playlists.import.discoveryPeriod7day': 'Letzte 7 Tage',
+    'playlists.import.discoveryPeriod1month': 'Letzter Monat',
+    'playlists.import.discoveryPeriod12month': 'Letzte 12 Monate',
+    'playlists.import.discoveryPeriodOverall': 'Gesamt',
+    'playlists.import.discoveryTagLabel': 'Tag',
+    'playlists.import.discoveryTagPlaceholder': 'krautrock',
+    'playlists.import.discoveryArtistLabel': 'Interpret',
+    'playlists.import.discoveryArtistPlaceholder': 'Radiohead',
+    'playlists.import.discoveryLimitLabel': 'Wie viele Titel',
     'playlists.import.saveToggle': 'Auch als Playlist speichern',
     'playlists.import.saveNameLabel': 'Playlist-Name',
     'playlists.import.saveNamePlaceholder': 'Autofahrt',
     'playlists.import.estimate': 'Sucht {count} Titel — das kann bis zu {seconds} Sekunden dauern.',
     'playlists.import.resultPlaying': 'Läuft jetzt.',
     'playlists.import.resultSaved': 'Als Playlist {name} gespeichert.',
-    'playlists.import.errorLastfmNotConfigured':
-      'Last.fm ist für diesen Nutzer nicht eingerichtet. Trage in den Einstellungen einen Last.fm-Namen ein.',
-    'playlists.import.errorLastfmUnavailable':
-      'Last.fm ist nicht erreichbar. Bitte erneut versuchen.',
+    'playlists.import.errorDiscoveryNotConfigured':
+      'ListenBrainz ist nicht eingerichtet. Trage in den Einstellungen deinen ListenBrainz-Namen ein.',
+    'playlists.import.errorDiscoveryUnavailable':
+      'Vorschläge konnten nicht geladen werden. Bitte erneut versuchen.',
     'library.sourceLocal': 'Lokal',
     'library.sourceTidal': 'Tidal',
     'artist.tidalHeading': 'Bei Tidal',
@@ -1169,8 +1091,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'source.tooltip.tidal': 'Wird von Tidal gestreamt',
     'source.tooltip.unknown': 'Quelle unbekannt',
     'settings.apiKeysSection': 'API-Schlüssel',
-    'settings.lastfmKeyLabel': 'Last.fm-API-Schlüssel',
-    'settings.lastfmSecretLabel': 'Last.fm-Shared-Secret',
     'settings.fanartKeyLabel': 'Fanart.tv-API-Schlüssel',
     'settings.discogsTokenLabel': 'Discogs-Token',
     'settings.discogsTokenHint': 'Optional. Erhöht das Rate-Limit beim Tag-Import.',
@@ -1178,8 +1098,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.listenBrainzTokenLabel': 'ListenBrainz-Token',
     'settings.listenBrainzTokenHint':
       'Dein Benutzertoken findest du unter listenbrainz.org/settings.',
-    'setup.lastfmKeyLabel': 'Last.fm-API-Schlüssel',
-    'setup.lastfmKeyPlaceholder': 'Optional — aktiviert Künstlerinfos',
     'setup.fanartKeyLabel': 'Fanart.tv-API-Schlüssel',
     'setup.fanartKeyPlaceholder': 'Optional — aktiviert Künstlerbilder',
     'library.sourceTabsLabel': 'Musikquelle',
@@ -1202,8 +1120,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.queuedTracksLabel': 'Titel in der Warteschlange',
     'nowPlaying.goToArtist': 'Zur Seite von {name}',
     'nowPlaying.goToAlbum': 'Zum Album {title}',
-    'nowPlaying.loveTrack': 'Titel auf Last.fm liken',
-    'nowPlaying.unloveTrack': 'Like auf Last.fm entfernen',
+    'nowPlaying.loveTrack': 'Titel liken',
+    'nowPlaying.unloveTrack': 'Like entfernen',
     'nowPlaying.volumeControl': 'Lautstärkeregelung',
     'nowPlaying.volumeSlider': 'Lautstärkeregler',
     'nowPlaying.mute': 'Stummschalten',

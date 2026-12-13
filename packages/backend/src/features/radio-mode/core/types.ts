@@ -12,16 +12,16 @@ export type RadioContext = {
   readonly seedGenres?: readonly string[]; // Genre tags of seed track (e.g. ["Jazz", "Cool Jazz"])
 };
 
-// A candidate track from last.fm with optional enrichment metadata.
-// NOTE: year and genres are NOT available from last.fm's getSimilarTracks response.
+// A candidate track from the discovery client with optional enrichment metadata.
+// NOTE: year and genres are NOT available from the getSimilarTracks response.
 //       When absent, the filter passes candidates through (graceful degradation).
 export type CandidateTrack = {
-  readonly name: string; // Track title (from last.fm SimilarTrack)
-  readonly artist: string; // Artist name (from last.fm SimilarTrack)
-  readonly mbid?: string; // MusicBrainz ID (from last.fm SimilarTrack, may be undefined)
-  readonly match: number; // last.fm similarity score 0-1
-  readonly duration?: number; // seconds (from last.fm, may be undefined)
-  readonly url: string; // last.fm page URL
+  readonly name: string; // Track title (from SimilarTrack)
+  readonly artist: string; // Artist name (from SimilarTrack)
+  readonly mbid?: string; // MusicBrainz ID (from SimilarTrack, may be undefined)
+  readonly match: number; // similarity score 0-1
+  readonly duration?: number; // seconds (may be undefined)
+  readonly url: string; // source page URL
   readonly year?: number;
   readonly genres?: readonly string[];
 };
@@ -66,7 +66,7 @@ export type ReplenishOutcome =
       readonly reason:
         | "already-processing"
         | "disabled"
-        | "lastfm-unavailable"
+        | "discovery-unavailable"
         | "no-candidates"
         | "batch-empty"
         | "queue-refilled";

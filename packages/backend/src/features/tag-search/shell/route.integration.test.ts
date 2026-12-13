@@ -2,26 +2,19 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ok, err } from "@signalform/shared";
 import { createTagSearchRoute } from "./route.js";
-import { createLastFmClient } from "../../../adapters/lastfm-client/index.js";
+import { createFakes } from "../../../adapters/discovery-client/test-fakes.js";
 import type {
-  LastFmClient,
+  DiscoveryClient,
   TagSearchResult,
-} from "../../../adapters/lastfm-client/index.js";
+} from "../../../adapters/discovery-client/index.js";
 
-const defaultLastFmConfig = {
-  apiKey: "test-key",
-  timeout: 5000,
-  baseUrl: "https://ws.audioscrobbler.com/2.0/",
-  language: "en" as const,
+type MockDiscoveryClient = DiscoveryClient & {
+  readonly searchTags: ReturnType<typeof vi.fn<DiscoveryClient["searchTags"]>>;
 };
 
-type MockLastFmClient = LastFmClient & {
-  readonly searchTags: ReturnType<typeof vi.fn<LastFmClient["searchTags"]>>;
-};
-
-const createMockLastFmClient = (): MockLastFmClient => ({
-  ...createLastFmClient(defaultLastFmConfig),
-  searchTags: vi.fn<LastFmClient["searchTags"]>().mockResolvedValue(ok([])),
+const createMockDiscoveryClient = (): MockDiscoveryClient => ({
+  ...createFakes().client,
+  searchTags: vi.fn<DiscoveryClient["searchTags"]>().mockResolvedValue(ok([])),
 });
 
 const parseJson = (body: string): unknown => JSON.parse(body);
@@ -40,18 +33,18 @@ const getTagsLength = (parsed: unknown): number | undefined => {
 const makeTagSearchResult = (name: string): TagSearchResult => ({
   name,
   count: 1000,
-  url: `https://last.fm/tag/${name}`,
+  url: `https://example.com/tag/${name}`,
 });
 
 describe("GET /api/tags/search", () => {
   let server: FastifyInstance;
-  let mockLastFmClient: MockLastFmClient;
+  let mockDiscoveryClient: MockDiscoveryClient;
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    mockLastFmClient = createMockLastFmClient();
+    mockDiscoveryClient = createMockDiscoveryClient();
     server = Fastify({ logger: false });
-    createTagSearchRoute(server, mockLastFmClient);
+    createTagSearchRoute(server, mockDiscoveryClient);
     await server.ready();
   });
 
@@ -60,7 +53,7 @@ describe("GET /api/tags/search", () => {
   });
 
   it("returns 200 with tags array on happy path", async () => {
-    mockLastFmClient.searchTags.mockResolvedValue(
+    mockDiscoveryClient.searchTags.mockResolvedValue(
       ok([makeTagSearchResult("jazz"), makeTagSearchResult("jazz fusion")]),
     );
 
@@ -75,8 +68,8 @@ describe("GET /api/tags/search", () => {
     expect(getTagsLength(parsed)).toBe(2);
   });
 
-  it("returns 503 when Last.fm searchTags fails", async () => {
-    mockLastFmClient.searchTags.mockResolvedValue(
+  it("returns 503 when discovery searchTags fails", async () => {
+    mockDiscoveryClient.searchTags.mockResolvedValue(
       err({ type: "NetworkError", message: "Connection refused" }),
     );
 
@@ -87,7 +80,7 @@ describe("GET /api/tags/search", () => {
 
     expect(response.statusCode).toBe(503);
     const parsed = parseJson(response.body);
-    expect(isRecord(parsed) && parsed["error"]).toBe("Last.fm unavailable");
+    expect(isRecord(parsed) && parsed["error"]).toBe("Discovery unavailable");
   });
 
   it("returns 400 when q parameter is missing", async () => {
@@ -101,8 +94,8 @@ describe("GET /api/tags/search", () => {
     expect(isRecord(parsed) && typeof parsed["error"] === "string").toBe(true);
   });
 
-  it("returns 200 with empty tags array when Last.fm returns no results", async () => {
-    mockLastFmClient.searchTags.mockResolvedValue(ok([]));
+  it("returns 200 with empty tags array when discovery returns no results", async () => {
+    mockDiscoveryClient.searchTags.mockResolvedValue(ok([]));
 
     const response = await server.inject({
       method: "GET",

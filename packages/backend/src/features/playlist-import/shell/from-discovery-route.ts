@@ -1,10 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { LmsClient } from "../../../adapters/lms-client/index.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import { loadConfig } from "../../../infrastructure/config/index.js";
 import type { AppConfig } from "../../../infrastructure/config/service.js";
-import { resolveRequestUser } from "../../users/index.js";
 import { listenBrainzCredentials } from "../../config/core/service.js";
 import { parsePlaylistName } from "../../playlists/core/service.js";
 import type { ParsedTrack } from "@signalform/shared";
@@ -24,7 +23,7 @@ const baseFields = {
   name: z.string().optional(),
 };
 
-const FromLastFmBodySchema = z.discriminatedUnion("source", [
+const FromDiscoveryBodySchema = z.discriminatedUnion("source", [
   z
     .object({
       source: z.literal("top-tracks"),
@@ -52,40 +51,38 @@ const FromLastFmBodySchema = z.discriminatedUnion("source", [
   z.object({ source: z.literal("recommended"), ...baseFields }).strict(),
 ]);
 
-type FromLastFmBody = z.infer<typeof FromLastFmBodySchema>;
+type FromDiscoveryBody = z.infer<typeof FromDiscoveryBodySchema>;
 
 type CandidateFetchResult =
   | { readonly ok: true; readonly value: readonly ParsedTrack[] }
   | { readonly ok: false; readonly status: number; readonly error: string };
 
 const fetchCandidates = async (
-  body: FromLastFmBody,
+  body: FromDiscoveryBody,
   config: AppConfig,
-  headerValue: string | undefined,
-  lastFmClient: LastFmClient,
+  discoveryClient: DiscoveryClient,
 ): Promise<CandidateFetchResult> => {
   if (body.source === "tag") {
-    const result = await lastFmClient.getTagTopTracks(body.tag, 1, body.limit);
+    const result = await discoveryClient.getTagTopTracks(
+      body.tag,
+      1,
+      body.limit,
+    );
     if (!result.ok) {
-      return { ok: false, status: 503, error: "Last.fm unavailable" };
+      return { ok: false, status: 503, error: "Discovery unavailable" };
     }
     return { ok: true, value: result.value };
   }
 
   if (body.source === "artist") {
-    const result = await lastFmClient.getArtistTopTracks(
+    const result = await discoveryClient.getArtistTopTracks(
       body.artist,
       body.limit,
     );
     if (!result.ok) {
-      return { ok: false, status: 503, error: "Last.fm unavailable" };
+      return { ok: false, status: 503, error: "Discovery unavailable" };
     }
     return { ok: true, value: result.value };
-  }
-
-  const user = resolveRequestUser(config.users, headerValue);
-  if (user === undefined) {
-    return { ok: false, status: 400, error: "No user resolvable for request" };
   }
 
   const { username } = listenBrainzCredentials(config);
@@ -99,29 +96,29 @@ const fetchCandidates = async (
 
   const result =
     body.source === "top-tracks"
-      ? await lastFmClient.getUserTopTracks(username, body.period, body.limit)
+      ? await discoveryClient.getUserTopTracks(
+          username,
+          body.period,
+          body.limit,
+        )
       : body.source === "loved"
-        ? await lastFmClient.getUserLovedTracks(username, body.limit)
-        : await lastFmClient.getRecommendedTracks(
-            user.lastFmSessionKey ?? "",
-            config.lastFmSharedSecret ?? "",
-            body.limit,
-          );
+        ? await discoveryClient.getUserLovedTracks(username, body.limit)
+        : await discoveryClient.getRecommendedTracks(body.limit);
   if (!result.ok) {
-    return { ok: false, status: 503, error: "Last.fm unavailable" };
+    return { ok: false, status: 503, error: "Discovery unavailable" };
   }
   return { ok: true, value: result.value };
 };
 
-export const createLastFmPlaylistRoute = (
+export const createDiscoveryPlaylistRoute = (
   fastify: FastifyInstance,
   lmsClient: LmsClient,
-  lastFmClient: LastFmClient,
+  discoveryClient: DiscoveryClient,
 ): void => {
   fastify.post<{ readonly Body: unknown }>(
-    "/api/playlists/from-lastfm",
+    "/api/playlists/from-discovery",
     async (request, reply) => {
-      const parsedBody = FromLastFmBodySchema.safeParse(request.body);
+      const parsedBody = FromDiscoveryBodySchema.safeParse(request.body);
       if (!parsedBody.success) {
         return reply.code(400).send({ error: "Invalid import request" });
       }
@@ -141,12 +138,10 @@ export const createLastFmPlaylistRoute = (
       }
       const config = configResult.value;
 
-      const headerValue = request.headers["x-signalform-user"];
       const candidatesResult = await fetchCandidates(
         body,
         config,
-        typeof headerValue === "string" ? headerValue : undefined,
-        lastFmClient,
+        discoveryClient,
       );
       if (!candidatesResult.ok) {
         return reply

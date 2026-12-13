@@ -31,7 +31,7 @@ describe('sortArtistAlbums', () => {
     expect(result.map((album) => album.title)).toEqual(['Animals', 'The Wall'])
   })
 
-  it('sorts matched albums by last.fm popularity and leaves unmatched albums last', () => {
+  it('sorts matched albums by popularity and leaves unmatched albums last', () => {
     const popularity: ReadonlyArray<ArtistAlbumPopularity> = [
       { title: 'Kid A', artist: 'Radiohead', playcount: 1000, rank: 1 },
       { title: 'OK Computer', artist: 'Radiohead', playcount: 900, rank: 2 },

@@ -21,7 +21,7 @@ const makeCandidate = (
   name: "Test Track",
   artist: "Test Artist",
   match: 0.8,
-  url: "https://www.last.fm/music/test",
+  url: "https://musicbrainz.org/recording/test",
   ...overrides,
 });
 

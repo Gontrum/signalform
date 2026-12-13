@@ -123,7 +123,7 @@ describe("resolveArtistTopTracks", () => {
       expect(result[0]?.url).toBe("file:///music/bjork.flac");
     });
 
-    test("5b. Diacritics: Last.fm Bjork (with umlaut) normalized matches local track Bjork", () => {
+    test("5b. Diacritics: discovery Bjork (with umlaut) normalized matches local track Bjork", () => {
       const candidate = makeCandidate({
         artist: "Bjork",
         title: "Human Behaviour",
@@ -139,7 +139,7 @@ describe("resolveArtistTopTracks", () => {
       expect(result[0]?.url).toBe("file:///music/bjork/human.flac");
     });
 
-    test("6. Tidal title Like a Prayer (2009 Remaster) matches Last.fm Like a Prayer via includes", () => {
+    test("6. Tidal title Like a Prayer (2009 Remaster) matches discovery Like a Prayer via includes", () => {
       const tidalCandidate = makeCandidate({
         source: "tidal" as const,
         artist: "",

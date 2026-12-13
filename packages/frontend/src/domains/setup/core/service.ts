@@ -13,7 +13,6 @@ type SetupConfigUpdate = {
   readonly lmsHost: string
   readonly lmsPort: number
   readonly playerId: string
-  readonly lastFmApiKey?: string
   readonly fanartApiKey?: string
 }
 
@@ -45,14 +44,12 @@ export const createSetupConfigUpdate = (input: {
   readonly host: string
   readonly port: number
   readonly playerId: string
-  readonly lastFmApiKey: string
   readonly fanartApiKey: string
 }): SetupConfigUpdate => {
   return {
     lmsHost: input.host,
     lmsPort: input.port,
     playerId: input.playerId,
-    ...(input.lastFmApiKey ? { lastFmApiKey: input.lastFmApiKey } : {}),
     ...(input.fanartApiKey ? { fanartApiKey: input.fanartApiKey } : {}),
   }
 }

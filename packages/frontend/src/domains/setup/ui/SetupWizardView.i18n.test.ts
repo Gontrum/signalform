@@ -84,8 +84,6 @@ describe('SetupWizardView — player and completion text in both languages', () 
         lmsHost: '192.168.1.100',
         lmsPort: 9000,
         playerId: 'aa:bb:cc:dd:ee:ff',
-        hasLastFmKey: false,
-        hasLastFmSharedSecret: false,
         hasFanartKey: false,
         hasDiscogsToken: false,
         hasListenBrainzToken: false,

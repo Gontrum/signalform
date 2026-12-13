@@ -3,19 +3,19 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { ok } from "@signalform/shared";
 import { createPersonalRadioRoute } from "./route.js";
 import { createLmsClient } from "../../../adapters/lms-client/index.js";
-import { createLastFmClient } from "../../../adapters/lastfm-client/index.js";
+import { createFakes } from "../../../adapters/discovery-client/test-fakes.js";
 import type {
   LmsClient,
   LmsConfig,
   SearchResult,
 } from "../../../adapters/lms-client/index.js";
 import type {
-  LastFmClient,
+  DiscoveryClient,
   UserLovedTrack,
   SimilarArtist,
   ArtistTopTrack,
   UserRecentTrack,
-} from "../../../adapters/lastfm-client/index.js";
+} from "../../../adapters/discovery-client/index.js";
 
 // Mock config loading and radio state
 vi.mock("../../../infrastructure/config/index.js", () => ({
@@ -52,43 +52,33 @@ const defaultLmsConfig: LmsConfig = {
   timeout: 5000,
 };
 
-const defaultLastFmConfig = {
-  apiKey: "test-key",
-  timeout: 5000,
-  baseUrl: "https://ws.audioscrobbler.com/2.0/",
-  language: "en" as const,
-};
-
 type MockLmsClient = LmsClient & {
   readonly search: ReturnType<typeof vi.fn<LmsClient["search"]>>;
   readonly play: ReturnType<typeof vi.fn<LmsClient["play"]>>;
   readonly addToQueue: ReturnType<typeof vi.fn<LmsClient["addToQueue"]>>;
 };
 
-type MockLastFmClient = LastFmClient & {
+type MockDiscoveryClient = DiscoveryClient & {
   readonly getUserLovedTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getUserLovedTracks"]>
+    typeof vi.fn<DiscoveryClient["getUserLovedTracks"]>
   >;
   readonly getUserTopArtists: ReturnType<
-    typeof vi.fn<LastFmClient["getUserTopArtists"]>
+    typeof vi.fn<DiscoveryClient["getUserTopArtists"]>
   >;
   readonly getUserRecentTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getUserRecentTracks"]>
+    typeof vi.fn<DiscoveryClient["getUserRecentTracks"]>
   >;
   readonly getSimilarArtists: ReturnType<
-    typeof vi.fn<LastFmClient["getSimilarArtists"]>
+    typeof vi.fn<DiscoveryClient["getSimilarArtists"]>
   >;
   readonly getArtistTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getArtistTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getArtistTopTracks"]>
   >;
   readonly getUserTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getUserTopTracks"]>
-  >;
-  readonly getUserNeighbours: ReturnType<
-    typeof vi.fn<LastFmClient["getUserNeighbours"]>
+    typeof vi.fn<DiscoveryClient["getUserTopTracks"]>
   >;
   readonly getRecommendedTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getRecommendedTracks"]>
+    typeof vi.fn<DiscoveryClient["getRecommendedTracks"]>
   >;
 };
 
@@ -101,37 +91,36 @@ const createMockLmsClient = (): MockLmsClient => ({
   addToQueue: vi.fn<LmsClient["addToQueue"]>().mockResolvedValue(ok(undefined)),
 });
 
-const createMockLastFmClient = (): MockLastFmClient => ({
-  ...createLastFmClient(defaultLastFmConfig),
+const createMockDiscoveryClient = (): MockDiscoveryClient => ({
+  ...createFakes().client,
   getUserLovedTracks: vi
-    .fn<LastFmClient["getUserLovedTracks"]>()
+    .fn<DiscoveryClient["getUserLovedTracks"]>()
     .mockResolvedValue(ok([])),
   getUserTopArtists: vi
-    .fn<LastFmClient["getUserTopArtists"]>()
+    .fn<DiscoveryClient["getUserTopArtists"]>()
     .mockResolvedValue(ok([])),
   getUserTopTracks: vi
-    .fn<LastFmClient["getUserTopTracks"]>()
+    .fn<DiscoveryClient["getUserTopTracks"]>()
     .mockResolvedValue(ok([])),
   getUserRecentTracks: vi
-    .fn<LastFmClient["getUserRecentTracks"]>()
+    .fn<DiscoveryClient["getUserRecentTracks"]>()
     .mockResolvedValue(ok([])),
   getSimilarArtists: vi
-    .fn<LastFmClient["getSimilarArtists"]>()
+    .fn<DiscoveryClient["getSimilarArtists"]>()
     .mockResolvedValue(ok([])),
   getArtistTopTracks: vi
-    .fn<LastFmClient["getArtistTopTracks"]>()
+    .fn<DiscoveryClient["getArtistTopTracks"]>()
     .mockResolvedValue(ok([])),
-  searchTags: vi.fn<LastFmClient["searchTags"]>().mockResolvedValue(ok([])),
-  getUserNeighbours: vi
-    .fn<LastFmClient["getUserNeighbours"]>()
-    .mockResolvedValue(ok([])),
+  searchTags: vi.fn<DiscoveryClient["searchTags"]>().mockResolvedValue(ok([])),
   getRecommendedTracks: vi
-    .fn<LastFmClient["getRecommendedTracks"]>()
+    .fn<DiscoveryClient["getRecommendedTracks"]>()
     .mockResolvedValue(ok([])),
   nowPlaying: vi
-    .fn<LastFmClient["nowPlaying"]>()
+    .fn<DiscoveryClient["nowPlaying"]>()
     .mockResolvedValue(ok(undefined)),
-  scrobble: vi.fn<LastFmClient["scrobble"]>().mockResolvedValue(ok(undefined)),
+  scrobble: vi
+    .fn<DiscoveryClient["scrobble"]>()
+    .mockResolvedValue(ok(undefined)),
 });
 
 const parseJson = (body: string): unknown => JSON.parse(body);
@@ -147,11 +136,9 @@ const makeEnabledConfig = (): {
     lmsHost: "localhost",
     lmsPort: 9000,
     playerId: "00:00:00:00:00:00",
-    lastFmApiKey: "key",
     fanartApiKey: "",
     language: "en" as const,
     personalRadioEnabled: true,
-    users: [{ id: "u1", name: "Tester" }],
     listenBrainzUsername: "lb-user",
     scrobblingEnabled: false,
     personalRadioDiscovery: 50,
@@ -161,13 +148,13 @@ const makeEnabledConfig = (): {
 const makeLovedTrack = (name: string, artist: string): UserLovedTrack => ({
   name,
   artist,
-  url: `https://last.fm/${artist}/${name}`,
+  url: `https://example.com/${artist}/${name}`,
 });
 
 const makeSimilarArtist = (name: string, match = 0.8): SimilarArtist => ({
   name,
   match,
-  url: `https://last.fm/music/${name}`,
+  url: `https://example.com/music/${name}`,
 });
 
 const makeArtistTopTrack = (name: string, artist: string): ArtistTopTrack => ({
@@ -175,13 +162,13 @@ const makeArtistTopTrack = (name: string, artist: string): ArtistTopTrack => ({
   artist,
   playcount: 1000,
   listeners: 500,
-  url: `https://last.fm/music/${artist}/_/${name}`,
+  url: `https://example.com/music/${artist}/_/${name}`,
 });
 
 const makeRecentTrack = (name: string, artist: string): UserRecentTrack => ({
   name,
   artist,
-  url: `https://last.fm/music/${artist}/_/${name}`,
+  url: `https://example.com/music/${artist}/_/${name}`,
 });
 
 const makeSearchResult = (url: string, artist: string): SearchResult => ({
@@ -197,14 +184,14 @@ const makeSearchResult = (url: string, artist: string): SearchResult => ({
 describe("POST /api/personal-radio/start", () => {
   let server: FastifyInstance;
   let mockLmsClient: MockLmsClient;
-  let mockLastFmClient: MockLastFmClient;
+  let mockDiscoveryClient: MockDiscoveryClient;
 
   beforeEach(async () => {
     vi.clearAllMocks();
     mockLmsClient = createMockLmsClient();
-    mockLastFmClient = createMockLastFmClient();
+    mockDiscoveryClient = createMockDiscoveryClient();
     server = Fastify({ logger: false });
-    createPersonalRadioRoute(server, mockLmsClient, mockLastFmClient);
+    createPersonalRadioRoute(server, mockLmsClient, mockDiscoveryClient);
     await server.ready();
   });
 
@@ -231,12 +218,11 @@ describe("POST /api/personal-radio/start", () => {
     expect(isRecord(parsed) && typeof parsed["error"] === "string").toBe(true);
   });
 
-  it("returns 400 without a ListenBrainz username even with a Last.fm username", async () => {
+  it("returns 400 without a ListenBrainz username", async () => {
     vi.mocked(loadConfig).mockReturnValue({
       ok: true,
       value: {
         ...makeEnabledConfig().value,
-        users: [{ id: "u1", name: "Tester", lastFmUsername: "testuser" }],
         listenBrainzUsername: undefined,
       },
     });
@@ -250,7 +236,7 @@ describe("POST /api/personal-radio/start", () => {
     expect(parseJson(response.body)).toEqual({
       error: "No ListenBrainz username configured",
     });
-    expect(mockLastFmClient.getUserLovedTracks).not.toHaveBeenCalled();
+    expect(mockDiscoveryClient.getUserLovedTracks).not.toHaveBeenCalled();
   });
 
   it("returns 400 when the ListenBrainz username is whitespace-only", async () => {
@@ -268,31 +254,22 @@ describe("POST /api/personal-radio/start", () => {
     expect(parseJson(response.body)).toEqual({
       error: "No ListenBrainz username configured",
     });
-    expect(mockLastFmClient.getUserLovedTracks).not.toHaveBeenCalled();
+    expect(mockDiscoveryClient.getUserLovedTracks).not.toHaveBeenCalled();
   });
 
-  it("uses the ListenBrainz username for every user", async () => {
-    vi.mocked(loadConfig).mockReturnValue({
-      ok: true,
-      value: {
-        ...makeEnabledConfig().value,
-        users: [
-          { id: "u1", name: "Tester", lastFmUsername: "testuser" },
-          { id: "u2", name: "Other", lastFmUsername: "otheruser" },
-        ],
-      },
-    });
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
+  it("uses the ListenBrainz username and ignores a legacy user header", async () => {
+    vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
+    mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(
       ok([makeLovedTrack("Creep", "Radiohead")]),
     );
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    mockDiscoveryClient.getUserTopArtists.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Portishead")]),
     );
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([makeArtistTopTrack("Roads", "Portishead")]),
     );
-    mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(ok([]));
     mockLmsClient.search.mockResolvedValue(
       ok({
         tracks: [makeSearchResult("file:///roads.flac", "Portishead")],
@@ -307,7 +284,7 @@ describe("POST /api/personal-radio/start", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(mockLastFmClient.getUserLovedTracks).toHaveBeenCalledWith(
+    expect(mockDiscoveryClient.getUserLovedTracks).toHaveBeenCalledWith(
       "lb-user",
       expect.any(Number),
     );
@@ -315,8 +292,8 @@ describe("POST /api/personal-radio/start", () => {
 
   it("returns 404 when no listening history (empty loved and top artists)", async () => {
     vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(ok([]));
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getUserTopArtists.mockResolvedValue(ok([]));
 
     const response = await server.inject({
       method: "POST",
@@ -332,17 +309,17 @@ describe("POST /api/personal-radio/start", () => {
 
   it("returns 404 when LMS finds no playable tracks", async () => {
     vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
+    mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(
       ok([makeLovedTrack("Creep", "Radiohead")]),
     );
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    mockDiscoveryClient.getUserTopArtists.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Portishead")]),
     );
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([makeArtistTopTrack("Roads", "Portishead")]),
     );
-    mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(ok([]));
     mockLmsClient.search.mockResolvedValue(
       ok({ tracks: [], tidalAvailable: true }),
     );
@@ -361,17 +338,17 @@ describe("POST /api/personal-radio/start", () => {
 
   it("returns 200 with tracksAdded and seedArtists on success", async () => {
     vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
+    mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(
       ok([makeLovedTrack("Creep", "Radiohead")]),
     );
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    mockDiscoveryClient.getUserTopArtists.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Portishead")]),
     );
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([makeArtistTopTrack("Roads", "Portishead")]),
     );
-    mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(ok([]));
     mockLmsClient.search.mockResolvedValue(
       ok({
         tracks: [makeSearchResult("file:///roads.flac", "Portishead")],
@@ -396,17 +373,17 @@ describe("POST /api/personal-radio/start", () => {
 
   it("calls lmsClient.play with the first URL on success", async () => {
     vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
+    mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(
       ok([makeLovedTrack("Creep", "Radiohead")]),
     );
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    mockDiscoveryClient.getUserTopArtists.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Portishead")]),
     );
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([makeArtistTopTrack("Roads", "Portishead")]),
     );
-    mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(ok([]));
     mockLmsClient.search.mockResolvedValue(
       ok({
         tracks: [makeSearchResult("file:///roads.flac", "Portishead")],
@@ -425,17 +402,17 @@ describe("POST /api/personal-radio/start", () => {
 
   it("sets radio context with username and seedArtists after successful start", async () => {
     vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
+    mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(
       ok([makeLovedTrack("Creep", "Radiohead")]),
     );
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    mockDiscoveryClient.getUserTopArtists.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Portishead")]),
     );
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([makeArtistTopTrack("Roads", "Portishead")]),
     );
-    mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(ok([]));
     mockLmsClient.search.mockResolvedValue(
       ok({
         tracks: [makeSearchResult("file:///roads.flac", "Portishead")],
@@ -459,22 +436,22 @@ describe("POST /api/personal-radio/start", () => {
 
   it("excludes recently played tracks from candidates", async () => {
     vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
+    mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(
       ok([makeLovedTrack("Creep", "Radiohead")]),
     );
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    mockDiscoveryClient.getUserTopArtists.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Portishead")]),
     );
     // Two tracks from Portishead
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([
         makeArtistTopTrack("Roads", "Portishead"),
         makeArtistTopTrack("Glory Box", "Portishead"),
       ]),
     );
     // Roads is in recent — only Glory Box should be searched
-    mockLastFmClient.getUserRecentTracks.mockResolvedValue(
+    mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(
       ok([makeRecentTrack("Roads", "Portishead")]),
     );
     let _callCount = 0;

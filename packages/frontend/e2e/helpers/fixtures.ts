@@ -241,26 +241,9 @@ export const defaultConfigResponse = {
   lmsHost: '127.0.0.1',
   lmsPort: 9000,
   playerId: '00:00:00:00:00:00',
-  hasLastFmKey: false,
-  hasLastFmSharedSecret: false,
   hasFanartKey: false,
   isConfigured: true,
   language: 'en' as const,
-}
-
-/**
- * Two-user fixture — matches UsersResponseSchema in usersApi.ts. Two users
- * (and no stored/resolved selection) is what triggers useUserStore's
- * `needsSelection` getter, which mounts UserSelectDialog (see App.vue).
- * `activeListenerId` is optional per the schema and simply omitted here —
- * `undefined` is not a valid JSON value, so an explicit `undefined` field
- * would fail the mock helper's JsonObject typing.
- */
-export const twoUsersResponse = {
-  users: [
-    { id: 'user-ada', name: 'Ada', hasLastFmSession: false },
-    { id: 'user-ben', name: 'Ben', hasLastFmSession: false },
-  ],
 }
 
 export const emptyAutocompleteResponse = {
@@ -346,10 +329,6 @@ const playbackStatusApiUrl = `${backendUrl}/api/playback/status`
 const playbackPauseApiUrl = `${backendUrl}/api/playback/pause`
 const searchApiUrl = `${backendUrl}/api/search`
 const healthApiUrl = `${backendUrl}/health`
-const usersApiUrl = `${backendUrl}/api/users`
-
-/** Mirrors SELECTED_USER_KEY in src/platform/api/userHeader.ts — e2e has no `@/` alias. */
-const SELECTED_USER_STORAGE_KEY = 'selected-user-id'
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -535,57 +514,8 @@ export const waitForQueueDomToMatchApi = async (
 // next config change.
 export const waitForQueueViewRoute = async (page: Page): Promise<void> => {
   await page.waitForURL('**/queue', { timeout: 15_000 })
-  await expectNoUserSelectDialog(page)
   await expect(page.getByTestId('queue-view')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('radio-mode-toggle')).toBeVisible({ timeout: 15_000 })
-}
-
-const parseUserIds = (body: unknown): readonly string[] => {
-  if (!isObject(body) || !Array.isArray(body['users'])) {
-    throw new Error('Users API returned an invalid users payload')
-  }
-
-  return body['users'].flatMap((user) =>
-    isObject(user) && typeof user['id'] === 'string' ? [user['id']] : [],
-  )
-}
-
-/**
- * The live stack serves a real household user list, and with more than one user
- * `needsSelection` mounts UserSelectDialog — a modal whose overlay swallows every
- * pointer event. The mocked specs never see it because their `/api/users` body
- * fails schema parsing and leaves the store empty, which no live run can copy.
- * So seed the very key the dialog's own `selectUser` writes: language-agnostic
- * (no caption is read) and, via addInitScript, applied before app code on every
- * navigation, so reloads and storage clears cannot resurrect the dialog.
- */
-export const seedSelectedLiveUser = async (
-  page: Page,
-  request: APIRequestContext,
-): Promise<string | undefined> => {
-  const userIds = parseUserIds(await getJson(request, usersApiUrl))
-  const selectedUserId = userIds[0]
-
-  if (selectedUserId === undefined) {
-    return undefined
-  }
-
-  await page.addInitScript(
-    ([key, id]) => {
-      try {
-        window.localStorage.setItem(key, id)
-      } catch {
-        // Storage may be unavailable; the dialog assertion below reports it.
-      }
-    },
-    [SELECTED_USER_STORAGE_KEY, selectedUserId] as const,
-  )
-
-  return selectedUserId
-}
-
-export const expectNoUserSelectDialog = async (page: Page): Promise<void> => {
-  await expect(page.getByTestId('user-select-dialog')).toHaveCount(0, { timeout: 15_000 })
 }
 
 const clearBrowserOfflineState = async (page: Page): Promise<void> => {
@@ -650,7 +580,7 @@ const RADIO_SEED_ATTEMPTS = 4
 const RADIO_REPLENISH_TIMEOUT_MS = 25_000
 
 const LIBRARY_TRACK_FALLBACK_QUERIES = ['love', 'the', 'live'] as const
-/** Streaming-catalogue names — the seed only has to exist on Tidal and last.fm. */
+/** Streaming-catalogue names — the seed only has to exist on Tidal and in the discovery source. */
 const RADIO_SEED_FALLBACK_QUERIES = ['radiohead', 'the beatles', 'daft punk'] as const
 
 /**
@@ -770,7 +700,7 @@ const findLiveSearchTrack = async (
 /**
  * The queue's own artists come first: whatever is already queued is provably
  * present in this library, known to the streaming catalogue, and — being real
- * listening material — likely to have last.fm neighbours.
+ * listening material — likely to have similar-artist neighbours.
  */
 const buildSearchQueries = (
   queue: readonly LiveQueueTrackSnapshot[],
@@ -957,7 +887,7 @@ const establishRadioSegment = async (
         })
         .toBeGreaterThan(radioTracksBefore)
     } catch {
-      // last.fm may know nothing about this seed; the next candidate gets a turn.
+      // The discovery source may know nothing about this seed; the next candidate gets a turn.
       continue
     }
   }
@@ -1078,7 +1008,6 @@ export const ensureQueueEditingState = async ({
   readonly request: APIRequestContext
   readonly scenario: LiveQueueScenario
 }): Promise<LiveQueueSetupResult> => {
-  await seedSelectedLiveUser(page, request)
   householdBaselineUrls ??= collectQueueUrls(await fetchLiveQueue(request))
 
   const removableTrack =
@@ -1087,7 +1016,6 @@ export const ensureQueueEditingState = async ({
       : await establishUserTrackToRemove(request)
 
   await clearBrowserOfflineState(page)
-  await expectNoUserSelectDialog(page)
   await page.goto('/queue')
   await waitForQueueViewRoute(page)
 

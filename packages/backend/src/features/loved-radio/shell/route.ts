@@ -1,11 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import type { LmsClient } from "../../../adapters/lms-client/index.js";
 import type {
-  LastFmClient,
+  DiscoveryClient,
   UserLovedTrack,
-} from "../../../adapters/lastfm-client/index.js";
+} from "../../../adapters/discovery-client/index.js";
 import { loadConfig } from "../../../infrastructure/config/index.js";
-import { resolveRequestUser } from "../../users/index.js";
 import { listenBrainzCredentials } from "../../config/core/service.js";
 import {
   setLovedRadioContext,
@@ -20,25 +19,14 @@ const MAX_TRACKS = 8;
 export const createLovedRadioRoute = (
   server: FastifyInstance,
   lmsClient: LmsClient,
-  lastFmClient: LastFmClient,
+  discoveryClient: DiscoveryClient,
 ): void => {
-  server.post("/api/loved-radio/start", async (request, reply) => {
+  server.post("/api/loved-radio/start", async (_request, reply) => {
     const configResult = loadConfig();
     if (!configResult.ok) {
       return reply.status(400).send({ error: "Configuration unavailable" });
     }
     const config = configResult.value;
-
-    const headerValue = request.headers["x-signalform-user"];
-    const user = resolveRequestUser(
-      config.users,
-      typeof headerValue === "string" ? headerValue : undefined,
-    );
-    if (user === undefined) {
-      return reply
-        .status(400)
-        .send({ error: "No user resolvable for request" });
-    }
 
     const { username } = listenBrainzCredentials(config);
     if (username === undefined) {
@@ -47,12 +35,12 @@ export const createLovedRadioRoute = (
         .send({ error: "No ListenBrainz username configured" });
     }
 
-    const lovedTracksResult = await lastFmClient.getUserLovedTracks(
+    const lovedTracksResult = await discoveryClient.getUserLovedTracks(
       username,
       200,
     );
     if (!lovedTracksResult.ok) {
-      return reply.status(503).send({ error: "Last.fm unavailable" });
+      return reply.status(503).send({ error: "Discovery unavailable" });
     }
     if (lovedTracksResult.value.length === 0) {
       return reply.status(404).send({ error: "No loved tracks found" });

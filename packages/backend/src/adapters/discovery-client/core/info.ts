@@ -1,5 +1,5 @@
 import type { Language } from "../../../infrastructure/config/index.js";
-import type { AlbumInfo, ArtistInfo } from "../../lastfm-client/index.js";
+import type { AlbumInfo, ArtistInfo } from "../types.js";
 import type { MusicBrainzReleaseGroup } from "../../musicbrainz-client/index.js";
 import { normalizeName } from "./normalize.js";
 

@@ -5,17 +5,16 @@
  * All types are readonly (immutability enforced).
  */
 
-// Last.fm types (imported, not re-defined)
 import type {
-  ArtistTopTrack as LastFmArtistTopTrack,
-  SimilarArtist as LastFmSimilarArtist,
-} from "../../../adapters/lastfm-client/index.js";
+  ArtistTopTrack as DiscoveryArtistTopTrack,
+  SimilarArtist as DiscoverySimilarArtist,
+} from "../../../adapters/discovery-client/index.js";
 
 /** A candidate track to search for in LMS */
 export type ArtistRadioSeed = {
-  readonly name: string; // track title from last.fm
-  readonly artist: string; // artist name
+  readonly name: string;
+  readonly artist: string;
   readonly isFromSeedArtist: boolean;
 };
 
-export type { LastFmArtistTopTrack, LastFmSimilarArtist };
+export type { DiscoveryArtistTopTrack, DiscoverySimilarArtist };

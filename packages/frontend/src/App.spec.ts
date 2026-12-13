@@ -41,7 +41,6 @@ vi.mock('@/platform/api/configApi', () => ({
       lmsHost: '192.168.1.100',
       lmsPort: 9000,
       playerId: 'aa:bb:cc:dd:ee:ff',
-      hasLastFmKey: true,
       hasFanartKey: false,
       hasDiscogsToken: false,
       hasListenBrainzToken: false,
@@ -49,10 +48,7 @@ vi.mock('@/platform/api/configApi', () => ({
       configuredAt: '2026-04-03T00:00:00.000Z',
     }),
   ),
-}))
-
-vi.mock('@/platform/api/usersApi', () => ({
-  getUsers: vi.fn().mockResolvedValue(ok({ users: [] })),
+  onConfigUpdated: vi.fn(() => (): void => {}),
 }))
 
 vi.mock('@/platform/api/lmsWakeApi', () => ({
@@ -205,10 +201,17 @@ describe('App.vue', () => {
     expect(content.classes()).toContain('flex-1')
   })
 
-  it('does not show the user select dialog when no selection is needed', async () => {
+  it('renders without a user selection dialog and never asks the server for users', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
     const wrapper = await createMountedApp()
     await flushPromises()
+
     expect(wrapper.find('[data-testid="user-select-dialog"]').exists()).toBe(false)
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="app-content"]').exists()).toBe(true)
+    const requestedUrls = fetchSpy.mock.calls.map(([input]) => String(input))
+    expect(requestedUrls.some((url) => url.includes('/api/users'))).toBe(false)
+    fetchSpy.mockRestore()
   })
 
   it('sends a wake-on-LAN call on mount', async () => {
@@ -339,24 +342,6 @@ describe('App.vue', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="mini-player-bar"]').exists()).toBe(false)
-  })
-
-  it('shows the user select dialog when multiple users exist without a selection', async () => {
-    const { getUsers } = await import('@/platform/api/usersApi')
-    vi.mocked(getUsers).mockResolvedValueOnce(
-      ok({
-        users: [
-          { id: 'u1', name: 'Ada', hasLastFmSession: false },
-          { id: 'u2', name: 'Ben', hasLastFmSession: false },
-        ],
-      }),
-    )
-
-    const wrapper = await createMountedApp()
-    await flushPromises()
-
-    expect(wrapper.find('[data-testid="user-select-dialog"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-testid="user-select-option"]')).toHaveLength(2)
   })
 
   describe('push/pop page transitions', () => {

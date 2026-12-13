@@ -25,7 +25,6 @@ type UseSetupWizardResult = {
   readonly playersError: Ref<string>
   readonly selectedPlayerId: Ref<string>
   readonly selectedPlayerName: Ref<string>
-  readonly lastFmApiKey: Ref<string>
   readonly fanartApiKey: Ref<string>
   readonly saving: Ref<boolean>
   readonly saveError: Ref<string>
@@ -63,7 +62,6 @@ export const useSetupWizard = (): UseSetupWizardResult => {
   const selectedPlayerId = ref('')
   const selectedPlayerName = ref('')
 
-  const lastFmApiKey = ref('')
   const fanartApiKey = ref('')
   const saving = ref(false)
   const saveError = ref('')
@@ -147,7 +145,6 @@ export const useSetupWizard = (): UseSetupWizardResult => {
         host: selectedHost.value,
         port: selectedPort.value,
         playerId: selectedPlayerId.value,
-        lastFmApiKey: includeApiKeys ? lastFmApiKey.value : '',
         fanartApiKey: includeApiKeys ? fanartApiKey.value : '',
       }),
     )
@@ -192,7 +189,6 @@ export const useSetupWizard = (): UseSetupWizardResult => {
     playersError,
     selectedPlayerId,
     selectedPlayerName,
-    lastFmApiKey,
     fanartApiKey,
     saving,
     saveError,

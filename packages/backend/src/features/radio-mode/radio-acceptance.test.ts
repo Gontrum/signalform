@@ -15,7 +15,7 @@ import {
   type LmsClient,
   type SearchResult,
 } from "../../adapters/lms-client/index.js";
-import type { LastFmClient } from "../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../adapters/discovery-client/index.js";
 import type { TypedSocketIOServer } from "../../infrastructure/websocket/index.js";
 import type {
   ClientToServerEvents,
@@ -36,19 +36,18 @@ const TEST_LMS_CONFIG = {
   retryBaseDelayMs: 0,
 } as const;
 
-type MockLastFmClient = LastFmClient & {
+type MockDiscoveryClient = DiscoveryClient & {
   readonly getSimilarTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getSimilarTracks"]>
+    typeof vi.fn<DiscoveryClient["getSimilarTracks"]>
   >;
   readonly getSimilarArtists: ReturnType<
-    typeof vi.fn<LastFmClient["getSimilarArtists"]>
+    typeof vi.fn<DiscoveryClient["getSimilarArtists"]>
   >;
   readonly getArtistInfo: ReturnType<
-    typeof vi.fn<LastFmClient["getArtistInfo"]>
+    typeof vi.fn<DiscoveryClient["getArtistInfo"]>
   >;
-  readonly getAlbumInfo: ReturnType<typeof vi.fn<LastFmClient["getAlbumInfo"]>>;
-  readonly getCircuitState: ReturnType<
-    typeof vi.fn<LastFmClient["getCircuitState"]>
+  readonly getAlbumInfo: ReturnType<
+    typeof vi.fn<DiscoveryClient["getAlbumInfo"]>
   >;
 };
 
@@ -98,30 +97,26 @@ const makeMockIo = (
   };
 };
 
-const createMockLastFmClient = (
-  overrides: Partial<MockLastFmClient> = {},
-): MockLastFmClient => ({
-  getSimilarTracks: vi.fn<LastFmClient["getSimilarTracks"]>(),
-  getSimilarArtists: vi.fn<LastFmClient["getSimilarArtists"]>(),
-  getArtistInfo: vi.fn<LastFmClient["getArtistInfo"]>(),
-  getAlbumInfo: vi.fn<LastFmClient["getAlbumInfo"]>(),
-  getArtistTopTracks: vi.fn<LastFmClient["getArtistTopTracks"]>(),
-  getArtistTopAlbums: vi.fn<LastFmClient["getArtistTopAlbums"]>(),
-  getTagTopTracks: vi.fn<LastFmClient["getTagTopTracks"]>(),
-  searchTags: vi.fn<LastFmClient["searchTags"]>(),
-  getUserTopArtists: vi.fn<LastFmClient["getUserTopArtists"]>(),
-  getUserTopTracks: vi.fn<LastFmClient["getUserTopTracks"]>(),
-  getUserLovedTracks: vi.fn<LastFmClient["getUserLovedTracks"]>(),
-  getUserRecentTracks: vi.fn<LastFmClient["getUserRecentTracks"]>(),
-  getUserNeighbours: vi.fn<LastFmClient["getUserNeighbours"]>(),
-  getRecommendedTracks: vi.fn<LastFmClient["getRecommendedTracks"]>(),
-  nowPlaying: vi.fn<LastFmClient["nowPlaying"]>(),
-  scrobble: vi.fn<LastFmClient["scrobble"]>(),
+const createMockDiscoveryClient = (
+  overrides: Partial<MockDiscoveryClient> = {},
+): MockDiscoveryClient => ({
+  getSimilarTracks: vi.fn<DiscoveryClient["getSimilarTracks"]>(),
+  getSimilarArtists: vi.fn<DiscoveryClient["getSimilarArtists"]>(),
+  getArtistInfo: vi.fn<DiscoveryClient["getArtistInfo"]>(),
+  getAlbumInfo: vi.fn<DiscoveryClient["getAlbumInfo"]>(),
+  getArtistTopTracks: vi.fn<DiscoveryClient["getArtistTopTracks"]>(),
+  getArtistTopAlbums: vi.fn<DiscoveryClient["getArtistTopAlbums"]>(),
+  getTagTopTracks: vi.fn<DiscoveryClient["getTagTopTracks"]>(),
+  searchTags: vi.fn<DiscoveryClient["searchTags"]>(),
+  getUserTopArtists: vi.fn<DiscoveryClient["getUserTopArtists"]>(),
+  getUserTopTracks: vi.fn<DiscoveryClient["getUserTopTracks"]>(),
+  getUserLovedTracks: vi.fn<DiscoveryClient["getUserLovedTracks"]>(),
+  getUserRecentTracks: vi.fn<DiscoveryClient["getUserRecentTracks"]>(),
+  getRecommendedTracks: vi.fn<DiscoveryClient["getRecommendedTracks"]>(),
+  nowPlaying: vi.fn<DiscoveryClient["nowPlaying"]>(),
+  scrobble: vi.fn<DiscoveryClient["scrobble"]>(),
   love: vi.fn(),
   unlove: vi.fn(),
-  getCircuitState: vi
-    .fn<LastFmClient["getCircuitState"]>()
-    .mockReturnValue("CLOSED"),
   ...overrides,
 });
 
@@ -200,7 +195,7 @@ const makeSimilarTrack = (
   mbid: "",
   match,
   duration: 240,
-  url: `https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
+  url: `https://example.com/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
 });
 
 const makeLmsSearchResult = (
@@ -320,10 +315,10 @@ describe("Queue-end detection (play → stop transition)", () => {
   });
 });
 
-describe("Seamless radio start — last.fm getSimilarTracks called with seed", () => {
+describe("Seamless radio start — discovery getSimilarTracks called with seed", () => {
   test("handleQueueEnd calls getSimilarTracks with seed artist and title, no user prompt", async () => {
     const mockSimilarTracks = [makeSimilarTrack("Kind Artist", "Cool Track")];
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -344,7 +339,7 @@ describe("Seamless radio start — last.fm getSimilarTracks called with seed", (
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -352,7 +347,7 @@ describe("Seamless radio start — last.fm getSimilarTracks called with seed", (
 
     await engine.handleQueueEnd("Miles Davis", "So What");
 
-    expect(mockLastFmClient.getSimilarTracks).toHaveBeenCalledWith(
+    expect(mockDiscoveryClient.getSimilarTracks).toHaveBeenCalledWith(
       "Miles Davis",
       "So What",
       50,
@@ -367,7 +362,7 @@ describe("Tracks found in LMS added to queue (up to 5)", () => {
       makeSimilarTrack(`Artist ${i}`, `Track ${i}`, 0.9 - i * 0.05),
     );
 
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -412,7 +407,7 @@ describe("Tracks found in LMS added to queue (up to 5)", () => {
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -427,7 +422,7 @@ describe("Tracks found in LMS added to queue (up to 5)", () => {
 describe("WebSocket events emitted after tracks added", () => {
   test("handleQueueEnd emits player.radio.started and player.queue.updated", async () => {
     const mockSimilarTracks = [makeSimilarTrack("Artist A", "Track A")];
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -490,7 +485,7 @@ describe("WebSocket events emitted after tracks added", () => {
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -528,7 +523,7 @@ describe("Artist diversity maintained across radio triggers", () => {
       makeSimilarTrack("Artist B", "Song 3"), // different artist — should pass
     ];
 
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValueOnce({ ok: true, value: firstTriggerTracks })
@@ -573,7 +568,7 @@ describe("Artist diversity maintained across radio triggers", () => {
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -603,8 +598,8 @@ describe("Artist diversity maintained across radio triggers", () => {
 });
 
 describe("Graceful degradation on failure", () => {
-  test("last.fm API failure does not crash — error logged, polling continues", async () => {
-    const mockLastFmClient = createMockLastFmClient({
+  test("discovery API failure does not crash — error logged, polling continues", async () => {
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn().mockResolvedValue({
         ok: false,
         error: { type: "NetworkError", message: "Connection refused" },
@@ -623,7 +618,7 @@ describe("Graceful degradation on failure", () => {
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -639,7 +634,7 @@ describe("Graceful degradation on failure", () => {
   });
 
   test("no LMS candidates found — no event emitted, no crash", async () => {
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn().mockResolvedValue({
         ok: true,
         value: [makeSimilarTrack("Artist", "Track")],
@@ -662,7 +657,7 @@ describe("Graceful degradation on failure", () => {
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -880,7 +875,7 @@ describe("queue-end recovery — lmsClient.nextTrack() called when player stops 
     const mockSimilarTracks = [
       makeSimilarTrack("Herbie Hancock", "Watermelon Man"),
     ];
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -919,7 +914,7 @@ describe("queue-end recovery — lmsClient.nextTrack() called when player stops 
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -935,7 +930,7 @@ describe("queue-end recovery — lmsClient.nextTrack() called when player stops 
     const mockSimilarTracks = [
       makeSimilarTrack("Herbie Hancock", "Watermelon Man"),
     ];
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -974,7 +969,7 @@ describe("queue-end recovery — lmsClient.nextTrack() called when player stops 
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -995,7 +990,7 @@ describe("Duplicate artist prevention — same artist appears at most once per b
       makeSimilarTrack("Herbie Hancock", "Maiden Voyage", 0.8),
       makeSimilarTrack("Herbie Hancock", "Chameleon", 0.7),
     ];
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -1034,7 +1029,7 @@ describe("Duplicate artist prevention — same artist appears at most once per b
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -1052,7 +1047,7 @@ describe("Duplicate artist prevention — same artist appears at most once per b
       makeSimilarTrack("Herbie Hancock", "Watermelon Man", 0.9),
       makeSimilarTrack("herbie hancock", "Maiden Voyage", 0.8), // lowercase
     ];
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -1091,7 +1086,7 @@ describe("Duplicate artist prevention — same artist appears at most once per b
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -1361,7 +1356,7 @@ describe("handleQueueEnd completes within 2000ms with proactive trigger", () => 
     const mockSimilarTracks = Array.from({ length: 10 }, (_, i) =>
       makeSimilarTrack(`Artist ${i}`, `Track ${i}`, 0.9 - i * 0.05),
     );
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -1400,7 +1395,7 @@ describe("handleQueueEnd completes within 2000ms with proactive trigger", () => 
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -1765,7 +1760,7 @@ describe("Status poller emits queue updates when duplicate track ids advance the
 
 describe("handleQueueEnd calls getSimilarTracks with Tidal track's artist+title", () => {
   test("getSimilarTracks called with Tidal seed artist+title and limit=50 — same invocation as local seed", async () => {
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn().mockResolvedValue({
         ok: true,
         value: [makeSimilarTrack("Radiohead", "Creep")],
@@ -1784,7 +1779,7 @@ describe("handleQueueEnd calls getSimilarTracks with Tidal track's artist+title"
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       makeMockIo().io,
       "player-1",
       makeMockLogger(),
@@ -1793,7 +1788,7 @@ describe("handleQueueEnd calls getSimilarTracks with Tidal track's artist+title"
     // Simulate Tidal seed: artist+title come from a Tidal currentTrack
     await engine.handleQueueEnd("Tame Impala", "The Less I Know The Better");
 
-    expect(mockLastFmClient.getSimilarTracks).toHaveBeenCalledWith(
+    expect(mockDiscoveryClient.getSimilarTracks).toHaveBeenCalledWith(
       "Tame Impala",
       "The Less I Know The Better",
       50,
@@ -1806,7 +1801,7 @@ describe("Radio engine adds Tidal track URL when LMS search returns Tidal-only r
     // Use different artist than seed ("Tame Impala") to avoid seed-artist exclusion
     const tidalResult = makeTidalLmsSearchResult("Radiohead", "Creep");
 
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn().mockResolvedValue({
         ok: true,
         value: [makeSimilarTrack("Radiohead", "Creep")],
@@ -1840,7 +1835,7 @@ describe("Radio engine adds Tidal track URL when LMS search returns Tidal-only r
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       makeMockIo().io,
       "player-1",
       makeMockLogger(),
@@ -1867,7 +1862,7 @@ describe("Graceful degradation — computeFallbackUrl used when Tidal track has 
       audioQuality: undefined, // no quality data — enrichment failed
     };
 
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn().mockResolvedValue({
         ok: true,
         value: [makeSimilarTrack("Some Artist", "New Song")],
@@ -1901,7 +1896,7 @@ describe("Graceful degradation — computeFallbackUrl used when Tidal track has 
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       makeMockIo().io,
       "player-1",
       makeMockLogger(),
@@ -1922,7 +1917,7 @@ describe("selectBestTrackUrl prefers local FLAC over Tidal FLAC (source hierarch
     const localResult = makeLmsSearchResult("Radiohead", "Creep", true); // local FLAC
     const tidalResult = makeTidalLmsSearchResult("Radiohead", "Creep", true); // Tidal FLAC
 
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn().mockResolvedValue({
         ok: true,
         value: [makeSimilarTrack("Radiohead", "Creep")],
@@ -1957,7 +1952,7 @@ describe("selectBestTrackUrl prefers local FLAC over Tidal FLAC (source hierarch
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       makeMockIo().io,
       "player-1",
       makeMockLogger(),
@@ -2009,7 +2004,7 @@ describe("radioBoundaryIndex equals pre-radio queue length after Tidal-triggered
       },
     ];
 
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn().mockResolvedValue({
         ok: true,
         value: [makeSimilarTrack("Radiohead", "Creep")],
@@ -2051,7 +2046,7 @@ describe("radioBoundaryIndex equals pre-radio queue length after Tidal-triggered
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       makeMockLogger(),
@@ -2076,7 +2071,7 @@ describe("Artist-match validation — spurious LMS results rejected", () => {
   test("track NOT added when LMS returns a result with a different artist (e.g. Various Artists)", async () => {
     // Reproduces: search("Lisa Dream") → "Holiday / Various Artists"
     // Without fix: Holiday gets added. With fix: skipped — artist mismatch.
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn().mockResolvedValue({
         ok: true,
         value: [makeSimilarTrack("Lisa", "Dream")],
@@ -2099,7 +2094,7 @@ describe("Artist-match validation — spurious LMS results rejected", () => {
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       makeMockIo().io,
       "player-1",
       makeMockLogger(),
@@ -2118,7 +2113,7 @@ describe("URL deduplication — same track not added twice", () => {
     // Without fix: Holiday.flac added twice. With fix: second add skipped.
     const holidayUrl = "file:///music/Various/Holiday.flac";
 
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn().mockResolvedValue({
         ok: true,
         value: [
@@ -2177,7 +2172,7 @@ describe("URL deduplication — same track not added twice", () => {
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       makeMockIo().io,
       "player-1",
       makeMockLogger(),
@@ -2193,7 +2188,7 @@ describe("URL deduplication — same track not added twice", () => {
 
 describe("seed artist excluded — after playing Taylor Swift, 0 Taylor Swift tracks in batch", () => {
   test("Taylor Swift candidates are excluded when seedArtist is Taylor Swift", async () => {
-    // last.fm returns Taylor Swift tracks (same as seed artist) + others
+    // discovery returns Taylor Swift tracks (same as seed artist) + others
     const mockSimilarTracks = [
       makeSimilarTrack("Taylor Swift", "Anti-Hero"),
       makeSimilarTrack("Taylor Swift", "Shake It Off"),
@@ -2201,7 +2196,7 @@ describe("seed artist excluded — after playing Taylor Swift, 0 Taylor Swift tr
       makeSimilarTrack("Sabrina Carpenter", "Espresso"),
     ];
 
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -2266,7 +2261,7 @@ describe("seed artist excluded — after playing Taylor Swift, 0 Taylor Swift tr
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -2299,7 +2294,7 @@ describe("Tidal URL added to queue when local search returns 0 but Tidal has tra
     const tidalTrackUrl = "tidal://58990486.flc";
     const mockSimilarTracks = [makeSimilarTrack("Adele", "Hello")];
 
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi
         .fn()
         .mockResolvedValue({ ok: true, value: mockSimilarTracks }),
@@ -2341,7 +2336,7 @@ describe("Tidal URL added to queue when local search returns 0 but Tidal has tra
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,
@@ -2353,14 +2348,14 @@ describe("Tidal URL added to queue when local search returns 0 but Tidal has tra
   });
 });
 
-describe("Server wiring — lastFmClient properly integrated", () => {
+describe("Server wiring — discoveryClient properly integrated", () => {
   test("createRadioEngine is exported from radio-mode feature", async () => {
     const radioMode = await import("./index.js");
     expect(typeof radioMode.createRadioEngine).toBe("function");
   });
 
   test("RadioEngine type has handleQueueEnd method", () => {
-    const mockLastFmClient = createMockLastFmClient({
+    const mockDiscoveryClient = createMockDiscoveryClient({
       getSimilarTracks: vi.fn(),
       getSimilarArtists: vi.fn(),
     });
@@ -2381,7 +2376,7 @@ describe("Server wiring — lastFmClient properly integrated", () => {
 
     const engine = createRadioEngine(
       mockLmsClient,
-      mockLastFmClient,
+      mockDiscoveryClient,
       mockIo.io,
       "player-1",
       logger,

@@ -4,14 +4,14 @@ import {
   importName,
   isImportSubmittable,
   planImport,
-  toLastFmSource,
+  toDiscoverySource,
   type ImportFormState,
 } from './import-form'
 
 const baseState: ImportFormState = {
   sourceMode: 'paste',
   text: '',
-  lastFmKind: 'top-tracks',
+  discoveryKind: 'top-tracks',
   period: 'overall',
   tag: '',
   artist: '',
@@ -96,14 +96,16 @@ describe('planImport', () => {
     })
   })
 
-  it('uses the requested limit as the candidate count in last.fm mode and never truncates', () => {
-    const plan = planImport(stateWith({ sourceMode: 'lastfm', limit: 25, text: plainLines(120) }))
+  it('uses the requested limit as the candidate count in discovery mode and never truncates', () => {
+    const plan = planImport(
+      stateWith({ sourceMode: 'discovery', limit: 25, text: plainLines(120) }),
+    )
 
     expect(plan).toEqual({ candidateCount: 25, truncated: false, estimatedSeconds: 13 })
   })
 
   it('estimates half a second per candidate', () => {
-    expect(planImport(stateWith({ sourceMode: 'lastfm', limit: 50 })).estimatedSeconds).toBe(25)
+    expect(planImport(stateWith({ sourceMode: 'discovery', limit: 50 })).estimatedSeconds).toBe(25)
   })
 
   it('never estimates below the five second floor for a tiny candidate count', () => {
@@ -136,32 +138,38 @@ describe('isImportSubmittable', () => {
 
   it('is false for the tag kind with a whitespace-only tag', () => {
     expect(
-      isImportSubmittable(stateWith({ sourceMode: 'lastfm', lastFmKind: 'tag', tag: '   ' })),
+      isImportSubmittable(stateWith({ sourceMode: 'discovery', discoveryKind: 'tag', tag: '   ' })),
     ).toBe(false)
   })
 
   it('is true for the tag kind with a tag', () => {
     expect(
-      isImportSubmittable(stateWith({ sourceMode: 'lastfm', lastFmKind: 'tag', tag: 'trip hop' })),
+      isImportSubmittable(
+        stateWith({ sourceMode: 'discovery', discoveryKind: 'tag', tag: 'trip hop' }),
+      ),
     ).toBe(true)
   })
 
   it('is false for the artist kind with a whitespace-only artist', () => {
     expect(
-      isImportSubmittable(stateWith({ sourceMode: 'lastfm', lastFmKind: 'artist', artist: ' ' })),
+      isImportSubmittable(
+        stateWith({ sourceMode: 'discovery', discoveryKind: 'artist', artist: ' ' }),
+      ),
     ).toBe(false)
   })
 
   it('is true for the artist kind with an artist', () => {
     expect(
       isImportSubmittable(
-        stateWith({ sourceMode: 'lastfm', lastFmKind: 'artist', artist: 'Portishead' }),
+        stateWith({ sourceMode: 'discovery', discoveryKind: 'artist', artist: 'Portishead' }),
       ),
     ).toBe(true)
   })
 
-  it('is true for a last.fm kind that needs no extra input', () => {
-    expect(isImportSubmittable(stateWith({ sourceMode: 'lastfm', lastFmKind: 'loved' }))).toBe(true)
+  it('is true for a discovery kind that needs no extra input', () => {
+    expect(
+      isImportSubmittable(stateWith({ sourceMode: 'discovery', discoveryKind: 'loved' })),
+    ).toBe(true)
   })
 
   it('is false when saving is enabled with a blank name', () => {
@@ -181,37 +189,39 @@ describe('isImportSubmittable', () => {
   })
 })
 
-describe('toLastFmSource', () => {
+describe('toDiscoverySource', () => {
   it('carries the period for top tracks', () => {
-    expect(toLastFmSource(stateWith({ lastFmKind: 'top-tracks', period: '1month' }))).toStrictEqual(
-      {
-        kind: 'top-tracks',
-        period: '1month',
-      },
-    )
+    expect(
+      toDiscoverySource(stateWith({ discoveryKind: 'top-tracks', period: '1month' })),
+    ).toStrictEqual({
+      kind: 'top-tracks',
+      period: '1month',
+    })
   })
 
   it('carries nothing but the kind for loved', () => {
     expect(
-      toLastFmSource(stateWith({ lastFmKind: 'loved', period: '7day', tag: 'jazz' })),
+      toDiscoverySource(stateWith({ discoveryKind: 'loved', period: '7day', tag: 'jazz' })),
     ).toStrictEqual({ kind: 'loved' })
   })
 
   it('carries nothing but the kind for recommended', () => {
     expect(
-      toLastFmSource(stateWith({ lastFmKind: 'recommended', artist: 'Portishead' })),
+      toDiscoverySource(stateWith({ discoveryKind: 'recommended', artist: 'Portishead' })),
     ).toStrictEqual({ kind: 'recommended' })
   })
 
   it('carries the trimmed tag for the tag kind', () => {
     expect(
-      toLastFmSource(stateWith({ lastFmKind: 'tag', tag: '  trip hop  ', artist: 'Air' })),
+      toDiscoverySource(stateWith({ discoveryKind: 'tag', tag: '  trip hop  ', artist: 'Air' })),
     ).toStrictEqual({ kind: 'tag', tag: 'trip hop' })
   })
 
   it('carries the trimmed artist for the artist kind', () => {
     expect(
-      toLastFmSource(stateWith({ lastFmKind: 'artist', artist: '  Portishead ', tag: 'jazz' })),
+      toDiscoverySource(
+        stateWith({ discoveryKind: 'artist', artist: '  Portishead ', tag: 'jazz' }),
+      ),
     ).toStrictEqual({ kind: 'artist', artist: 'Portishead' })
   })
 })

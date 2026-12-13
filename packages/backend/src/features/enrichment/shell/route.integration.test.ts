@@ -3,22 +3,21 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { err, ok } from "@signalform/shared";
 import { createEnrichmentRoute } from "./route.js";
 import { clearEnrichmentCache } from "./cache.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type { FanartClient } from "../../../adapters/fanart-client/index.js";
 
-type MockLastFmClient = LastFmClient & {
+type MockDiscoveryClient = DiscoveryClient & {
   readonly getSimilarTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getSimilarTracks"]>
+    typeof vi.fn<DiscoveryClient["getSimilarTracks"]>
   >;
   readonly getSimilarArtists: ReturnType<
-    typeof vi.fn<LastFmClient["getSimilarArtists"]>
+    typeof vi.fn<DiscoveryClient["getSimilarArtists"]>
   >;
   readonly getArtistInfo: ReturnType<
-    typeof vi.fn<LastFmClient["getArtistInfo"]>
+    typeof vi.fn<DiscoveryClient["getArtistInfo"]>
   >;
-  readonly getAlbumInfo: ReturnType<typeof vi.fn<LastFmClient["getAlbumInfo"]>>;
-  readonly getCircuitState: ReturnType<
-    typeof vi.fn<LastFmClient["getCircuitState"]>
+  readonly getAlbumInfo: ReturnType<
+    typeof vi.fn<DiscoveryClient["getAlbumInfo"]>
   >;
 };
 
@@ -28,28 +27,24 @@ type MockFanartClient = FanartClient & {
   >;
 };
 
-const makeMockClient = (): MockLastFmClient => ({
-  getSimilarTracks: vi.fn<LastFmClient["getSimilarTracks"]>(),
-  getSimilarArtists: vi.fn<LastFmClient["getSimilarArtists"]>(),
-  getArtistInfo: vi.fn<LastFmClient["getArtistInfo"]>(),
-  getAlbumInfo: vi.fn<LastFmClient["getAlbumInfo"]>(),
-  getArtistTopTracks: vi.fn<LastFmClient["getArtistTopTracks"]>(),
-  getArtistTopAlbums: vi.fn<LastFmClient["getArtistTopAlbums"]>(),
-  getTagTopTracks: vi.fn<LastFmClient["getTagTopTracks"]>(),
-  searchTags: vi.fn<LastFmClient["searchTags"]>(),
-  getUserTopArtists: vi.fn<LastFmClient["getUserTopArtists"]>(),
-  getUserTopTracks: vi.fn<LastFmClient["getUserTopTracks"]>(),
-  getUserLovedTracks: vi.fn<LastFmClient["getUserLovedTracks"]>(),
-  getUserRecentTracks: vi.fn<LastFmClient["getUserRecentTracks"]>(),
-  getUserNeighbours: vi.fn<LastFmClient["getUserNeighbours"]>(),
-  getRecommendedTracks: vi.fn<LastFmClient["getRecommendedTracks"]>(),
-  nowPlaying: vi.fn<LastFmClient["nowPlaying"]>(),
-  scrobble: vi.fn<LastFmClient["scrobble"]>(),
+const makeMockClient = (): MockDiscoveryClient => ({
+  getSimilarTracks: vi.fn<DiscoveryClient["getSimilarTracks"]>(),
+  getSimilarArtists: vi.fn<DiscoveryClient["getSimilarArtists"]>(),
+  getArtistInfo: vi.fn<DiscoveryClient["getArtistInfo"]>(),
+  getAlbumInfo: vi.fn<DiscoveryClient["getAlbumInfo"]>(),
+  getArtistTopTracks: vi.fn<DiscoveryClient["getArtistTopTracks"]>(),
+  getArtistTopAlbums: vi.fn<DiscoveryClient["getArtistTopAlbums"]>(),
+  getTagTopTracks: vi.fn<DiscoveryClient["getTagTopTracks"]>(),
+  searchTags: vi.fn<DiscoveryClient["searchTags"]>(),
+  getUserTopArtists: vi.fn<DiscoveryClient["getUserTopArtists"]>(),
+  getUserTopTracks: vi.fn<DiscoveryClient["getUserTopTracks"]>(),
+  getUserLovedTracks: vi.fn<DiscoveryClient["getUserLovedTracks"]>(),
+  getUserRecentTracks: vi.fn<DiscoveryClient["getUserRecentTracks"]>(),
+  getRecommendedTracks: vi.fn<DiscoveryClient["getRecommendedTracks"]>(),
+  nowPlaying: vi.fn<DiscoveryClient["nowPlaying"]>(),
+  scrobble: vi.fn<DiscoveryClient["scrobble"]>(),
   love: vi.fn(),
   unlove: vi.fn(),
-  getCircuitState: vi
-    .fn<LastFmClient["getCircuitState"]>()
-    .mockReturnValue("CLOSED"),
 });
 
 const makeMockFanartClient = (): MockFanartClient => ({
@@ -226,7 +221,7 @@ const makeAlbumInfo = (): {
 
 describe("GET /api/enrichment/artist", () => {
   let server: FastifyInstance;
-  let mock: MockLastFmClient;
+  let mock: MockDiscoveryClient;
 
   beforeEach(async () => {
     clearEnrichmentCache();
@@ -291,7 +286,7 @@ describe("GET /api/enrichment/artist", () => {
     expect(body.code).toBe("MISSING_PARAM");
   });
 
-  it("returns 404 when last.fm reports NotFoundError", async () => {
+  it("returns 404 when discovery reports NotFoundError", async () => {
     mock.getArtistInfo.mockResolvedValue(
       err({ type: "NotFoundError", code: 6, message: "Artist not found" }),
     );
@@ -306,7 +301,7 @@ describe("GET /api/enrichment/artist", () => {
     expect(body.code).toBe("NOT_FOUND");
   });
 
-  it("returns 503 when last.fm has NetworkError", async () => {
+  it("returns 503 when discovery has NetworkError", async () => {
     mock.getArtistInfo.mockResolvedValue(
       err({ type: "NetworkError", message: "Connection refused" }),
     );
@@ -336,7 +331,7 @@ describe("GET /api/enrichment/artist", () => {
     expect(body.code).toBe("LAST_FM_UNAVAILABLE");
   });
 
-  it("returns 503 when last.fm returns ParseError", async () => {
+  it("returns 503 when discovery returns ParseError", async () => {
     mock.getArtistInfo.mockResolvedValue(
       err({ type: "ParseError", message: "Unexpected token" }),
     );
@@ -442,7 +437,7 @@ describe("GET /api/enrichment/artist", () => {
 
 describe("GET /api/enrichment/album", () => {
   let server: FastifyInstance;
-  let mock: MockLastFmClient;
+  let mock: MockDiscoveryClient;
 
   beforeEach(async () => {
     clearEnrichmentCache();
@@ -576,7 +571,7 @@ describe("GET /api/enrichment/album", () => {
 
 describe("GET /api/enrichment/artist/similar", () => {
   let server: FastifyInstance;
-  let mock: MockLastFmClient;
+  let mock: MockDiscoveryClient;
 
   beforeEach(async () => {
     clearEnrichmentCache();
@@ -599,7 +594,7 @@ describe("GET /api/enrichment/artist/similar", () => {
           name: "Tocotronic",
           mbid: "mbid-1",
           match: 0.9,
-          url: "https://www.last.fm/music/Tocotronic",
+          url: "https://example.com/music/Tocotronic",
         },
       ]),
     );
@@ -647,7 +642,7 @@ describe("GET /api/enrichment/artist/similar", () => {
           name: "Tocotronic",
           mbid: "mbid-1",
           match: 0.9,
-          url: "https://www.last.fm/music/Tocotronic",
+          url: "https://example.com/music/Tocotronic",
         },
       ]),
     );
@@ -682,7 +677,7 @@ describe("GET /api/enrichment/artist/similar", () => {
 
 describe("GET /api/enrichment/artist/images", () => {
   let server: FastifyInstance;
-  let mock: MockLastFmClient;
+  let mock: MockDiscoveryClient;
   let fanart: MockFanartClient;
 
   beforeEach(async () => {
@@ -744,7 +739,7 @@ describe("GET /api/enrichment/artist/images", () => {
     expect(parseImageBody(response.body)).toEqual({ imageUrl: null });
   });
 
-  it("reuses cached enrichment before calling last.fm again", async () => {
+  it("reuses cached enrichment before calling discovery again", async () => {
     mock.getArtistInfo.mockResolvedValue(ok(makeArtistInfo()));
     fanart.getArtistImages.mockResolvedValue(
       ok("https://fanart.example/artist.jpg"),

@@ -9,7 +9,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { err, fromThrowable, ok, type Result } from "@signalform/shared";
 import {
-  isJsonRecord,
   parseJsonObject,
   readNonEmptyString,
   readPositiveNumber,
@@ -19,27 +18,17 @@ import {
 
 export type Language = "en" | "de";
 
-export type UserProfile = {
-  readonly id: string;
-  readonly name: string;
-  readonly lastFmUsername?: string;
-  readonly lastFmSessionKey?: string;
-};
-
 export type AppConfig = {
   readonly lmsHost: string;
   readonly lmsPort: number;
   readonly lmsMacAddress?: string;
   readonly playerId: string;
-  readonly lastFmApiKey: string;
   readonly fanartApiKey: string;
   readonly language: Language;
   readonly configuredAt?: string;
-  readonly lastFmSharedSecret?: string;
   readonly discogsToken?: string;
   readonly listenBrainzUsername?: string;
   readonly listenBrainzToken?: string;
-  readonly users: readonly UserProfile[];
   readonly personalRadioEnabled: boolean;
   readonly scrobblingEnabled: boolean;
   readonly personalRadioDiscovery: number;
@@ -62,10 +51,8 @@ const getEnvDefaults = (): AppConfig => ({
   lmsHost: process.env["LMS_HOST"] ?? "",
   lmsPort: Number(process.env["LMS_PORT"] ?? 9000),
   playerId: process.env["LMS_PLAYER_ID"] ?? "",
-  lastFmApiKey: process.env["LASTFM_API_KEY"] ?? "",
   fanartApiKey: process.env["FANART_API_KEY"] ?? "",
   language: getEnvLanguage(),
-  users: [],
   personalRadioEnabled: false,
   scrobblingEnabled: false,
   personalRadioDiscovery: 50,
@@ -118,69 +105,18 @@ const readLanguage = (record: JsonRecord): Language | undefined => {
   return undefined;
 };
 
-const toUserProfile = (value: unknown): UserProfile | undefined => {
-  if (!isJsonRecord(value)) {
-    return undefined;
-  }
-
-  const id = readNonEmptyString(value, "id");
-  const name = readNonEmptyString(value, "name");
-  if (id === undefined || name === undefined) {
-    return undefined;
-  }
-
-  return {
-    id,
-    name,
-    lastFmUsername: readNonEmptyString(value, "lastFmUsername"),
-    lastFmSessionKey: readNonEmptyString(value, "lastFmSessionKey"),
-  };
-};
-
-const migrateLegacyUser = (record: JsonRecord): readonly UserProfile[] => {
-  const lastFmUsername = readNonEmptyString(record, "lastFmUsername");
-  const lastFmSessionKey = readNonEmptyString(record, "lastFmSessionKey");
-  if (lastFmUsername === undefined && lastFmSessionKey === undefined) {
-    return [];
-  }
-
-  return [
-    {
-      id: "u1",
-      name: lastFmUsername ?? "User 1",
-      lastFmUsername,
-      lastFmSessionKey,
-    },
-  ];
-};
-
-const readUsers = (record: JsonRecord): readonly UserProfile[] => {
-  const value = record["users"];
-  if (Array.isArray(value)) {
-    return value
-      .map(toUserProfile)
-      .filter((user): user is UserProfile => user !== undefined);
-  }
-
-  return migrateLegacyUser(record);
-};
-
 const toConfig = (record: JsonRecord, envDefaults: AppConfig): AppConfig => ({
   lmsHost: readNonEmptyString(record, "lmsHost") ?? envDefaults.lmsHost,
   lmsPort: readPositiveNumber(record, "lmsPort") ?? envDefaults.lmsPort,
   lmsMacAddress: readNonEmptyString(record, "lmsMacAddress"),
   playerId: readNonEmptyString(record, "playerId") ?? envDefaults.playerId,
-  lastFmApiKey:
-    readNonEmptyString(record, "lastFmApiKey") ?? envDefaults.lastFmApiKey,
   fanartApiKey:
     readNonEmptyString(record, "fanartApiKey") ?? envDefaults.fanartApiKey,
   language: readLanguage(record) ?? envDefaults.language,
   configuredAt: readOptionalString(record, "configuredAt"),
-  lastFmSharedSecret: readNonEmptyString(record, "lastFmSharedSecret"),
   discogsToken: readNonEmptyString(record, "discogsToken"),
   listenBrainzUsername: readNonEmptyString(record, "listenBrainzUsername"),
   listenBrainzToken: readNonEmptyString(record, "listenBrainzToken"),
-  users: readUsers(record),
   personalRadioEnabled: readBoolean(record, "personalRadioEnabled", false),
   scrobblingEnabled: readBoolean(record, "scrobblingEnabled", false),
   personalRadioDiscovery: readNumberInRange(

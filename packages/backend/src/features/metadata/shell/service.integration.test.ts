@@ -12,7 +12,7 @@ import type {
 } from "../../../adapters/lms-client/index.js";
 import type { AlbumTrackRaw } from "../../../adapters/lms-client/index.js";
 import { createLmsClient } from "../../../adapters/lms-client/index.js";
-import type { ArtistTopTrack as LastFmArtistTopTrack } from "../../../adapters/lastfm-client/index.js";
+import type { ArtistTopTrack as DiscoveryArtistTopTrack } from "../../../adapters/discovery-client/index.js";
 
 const defaultConfig: LmsConfig = {
   host: "localhost",
@@ -323,7 +323,7 @@ type MockPopularityClient = {
 };
 
 const makeMockPopularityClient = (
-  tracks: readonly LastFmArtistTopTrack[],
+  tracks: readonly DiscoveryArtistTopTrack[],
 ): MockPopularityClient => ({
   getArtistTopTracks: vi
     .fn<ArtistPopularityClient["getArtistTopTracks"]>()
@@ -333,14 +333,14 @@ const makeMockPopularityClient = (
     .mockResolvedValue(ok([])),
 });
 
-const makeLastFmTrack = (
-  overrides: Partial<LastFmArtistTopTrack> = {},
-): LastFmArtistTopTrack => ({
+const makeDiscoveryTrack = (
+  overrides: Partial<DiscoveryArtistTopTrack> = {},
+): DiscoveryArtistTopTrack => ({
   name: "Bohemian Rhapsody",
   artist: "Queen",
   playcount: 1000000,
   listeners: 500000,
-  url: "https://www.last.fm/music/Queen/_/Bohemian+Rhapsody",
+  url: "https://example.com/music/Queen/_/Bohemian+Rhapsody",
   ...overrides,
 });
 
@@ -385,7 +385,7 @@ describe("getArtistTopTracksByName", () => {
     };
 
     const popularityClient = makeMockPopularityClient([
-      makeLastFmTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
+      makeDiscoveryTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
     ]);
 
     const result = await getArtistTopTracksByName(
@@ -427,7 +427,7 @@ describe("getArtistTopTracksByName", () => {
     };
 
     const popularityClient = makeMockPopularityClient([
-      makeLastFmTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
+      makeDiscoveryTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
     ]);
 
     const result = await getArtistTopTracksByName(
@@ -472,7 +472,7 @@ describe("getArtistTopTracksByName", () => {
     };
 
     const popularityClient = makeMockPopularityClient([
-      makeLastFmTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
+      makeDiscoveryTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
     ]);
 
     const result = await getArtistTopTracksByName(
@@ -518,7 +518,7 @@ describe("getArtistTopTracksByName", () => {
     };
 
     const popularityClient = makeMockPopularityClient([
-      makeLastFmTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
+      makeDiscoveryTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
     ]);
 
     const result = await getArtistTopTracksByName(
@@ -544,7 +544,7 @@ describe("getArtistTopTracksByName", () => {
     };
 
     const popularityClient = makeMockPopularityClient([
-      makeLastFmTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
+      makeDiscoveryTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
     ]);
 
     const result = await getArtistTopTracksByName(
@@ -581,7 +581,7 @@ describe("getArtistTopTracksByName", () => {
     };
 
     const popularityClient = makeMockPopularityClient([
-      makeLastFmTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
+      makeDiscoveryTrack({ name: "Bohemian Rhapsody", artist: "Queen" }),
     ]);
 
     const result = await getArtistTopTracksByName(
@@ -598,7 +598,7 @@ describe("getArtistTopTracksByName", () => {
     }
   });
 
-  it("propagates Last.fm error as ArtistPopularityServiceError", async () => {
+  it("propagates discovery error as ArtistPopularityServiceError", async () => {
     const lmsClient: TopTracksMockClient = {
       ...createLmsClient(defaultConfig),
       search: vi
@@ -639,10 +639,10 @@ describe("getArtistTopTracksByName", () => {
         .mockResolvedValue(ok({ tracks: [], tidalAvailable: false })),
     };
 
-    const topTracks: readonly LastFmArtistTopTrack[] = [
-      makeLastFmTrack({ name: "Track A" }),
-      makeLastFmTrack({ name: "Track B" }),
-      makeLastFmTrack({ name: "Track C" }),
+    const topTracks: readonly DiscoveryArtistTopTrack[] = [
+      makeDiscoveryTrack({ name: "Track A" }),
+      makeDiscoveryTrack({ name: "Track B" }),
+      makeDiscoveryTrack({ name: "Track C" }),
     ];
     const popularityClient = makeMockPopularityClient(topTracks);
 

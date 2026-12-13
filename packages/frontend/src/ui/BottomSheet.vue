@@ -98,7 +98,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
       @click="close"
     />
 
-    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- deliberate modal focus trap, as in UserSelectDialog.vue: this keydown handler keeps Tab/Shift+Tab inside the dialog (WCAG 2.4.3) and closes on Escape; role="dialog" is a window role, so the rule does not recognize the element as interactive even though it must handle keys. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- deliberate modal focus trap: this keydown handler keeps Tab/Shift+Tab inside the dialog (WCAG 2.4.3) and closes on Escape; role="dialog" is a window role, so the rule does not recognize the element as interactive even though it must handle keys. -->
     <div
       ref="panel"
       data-testid="bottom-sheet"

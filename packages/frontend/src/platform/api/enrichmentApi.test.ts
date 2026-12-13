@@ -40,7 +40,7 @@ const makeArtistEnrichment = (): ArtistEnrichmentBody => ({
   listeners: 4_812_003,
   playcount: 512_874_991,
   tags: ['electronic', 'alternative', 'rock'],
-  bio: '<p>Radiohead are <b>an</b> English band. <a href="https://last.fm">Read more</a></p>',
+  bio: '<p>Radiohead are <b>an</b> English band. <a href="https://example.org">Read more</a></p>',
 })
 
 const makeAlbumEnrichment = (): AlbumEnrichmentBody => ({
@@ -49,7 +49,7 @@ const makeAlbumEnrichment = (): AlbumEnrichmentBody => ({
   listeners: 1_204_556,
   playcount: 61_004_912,
   tags: ['2007', 'art rock', 'alternative'],
-  wiki: '<div>Released in 2007. <a href="https://last.fm">Read more</a></div>',
+  wiki: '<div>Released in 2007. <a href="https://example.org">Read more</a></div>',
 })
 
 describe('enrichmentApi', () => {
@@ -143,7 +143,7 @@ describe('enrichmentApi', () => {
       }
     })
 
-    // A missing mbid means "Last.fm has no MusicBrainz link", which is not the
+    // A missing mbid means "the source has no MusicBrainz link", which is not the
     // same as an empty id — the caller must be able to tell the two apart.
     it('leaves a missing mbid undefined instead of filling in an empty string', async () => {
       const { mbid: _mbid, ...withoutMbid } = makeArtistEnrichment()
@@ -235,7 +235,7 @@ describe('enrichmentApi', () => {
     // Unlike the tidal APIs, enrichment ignores the error body entirely and
     // builds its message from the status alone.
     it('returns SERVER_ERROR with the status-derived message on 500', async () => {
-      fetchMock.mockResolvedValue(errorResponse(500, { message: 'last.fm exploded' }))
+      fetchMock.mockResolvedValue(errorResponse(500, { message: 'upstream exploded' }))
 
       const result = await getArtistEnrichment('Radiohead')
 
@@ -424,10 +424,10 @@ describe('enrichmentApi', () => {
         name: 'Thom Yorke',
         mbid: '8ab9c3d4-1111-2222-3333-444455556666',
         match: 0.31,
-        url: 'https://last.fm/music/Thom+Yorke',
+        url: 'https://example.org/music/Thom+Yorke',
       },
-      { name: 'Atoms for Peace', match: 1, url: 'https://last.fm/music/Atoms+for+Peace' },
-      { name: 'Portishead', match: 0.55, url: 'https://last.fm/music/Portishead' },
+      { name: 'Atoms for Peace', match: 1, url: 'https://example.org/music/Atoms+for+Peace' },
+      { name: 'Portishead', match: 0.55, url: 'https://example.org/music/Portishead' },
     ]
 
     it('GETs /api/enrichment/artist/similar with the name encoded', async () => {
@@ -465,7 +465,7 @@ describe('enrichmentApi', () => {
 
       expect(result.ok).toBe(true)
       if (result.ok) {
-        expect(result.value[0]?.url).toBe('https://last.fm/music/Thom+Yorke')
+        expect(result.value[0]?.url).toBe('https://example.org/music/Thom+Yorke')
         expect(result.value[0]?.mbid).toBe('8ab9c3d4-1111-2222-3333-444455556666')
         expect(result.value[1]?.mbid).toBeUndefined()
       }
@@ -475,7 +475,9 @@ describe('enrichmentApi', () => {
     // truthy check would silently remove the entry or blank the value.
     it('keeps an artist whose match is 0', async () => {
       fetchMock.mockResolvedValue(
-        okResponse([{ name: 'Unrelated Act', match: 0, url: 'https://last.fm/music/Unrelated' }]),
+        okResponse([
+          { name: 'Unrelated Act', match: 0, url: 'https://example.org/music/Unrelated' },
+        ]),
       )
 
       const result = await getSimilarArtists('Radiohead')
@@ -522,7 +524,7 @@ describe('enrichmentApi', () => {
 
     it('rejects a match sent as a string', async () => {
       fetchMock.mockResolvedValue(
-        okResponse([{ name: 'Thom Yorke', match: '0.31', url: 'https://last.fm' }]),
+        okResponse([{ name: 'Thom Yorke', match: '0.31', url: 'https://example.org' }]),
       )
 
       const result = await getSimilarArtists('Radiohead')

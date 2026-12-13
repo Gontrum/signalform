@@ -282,7 +282,7 @@ const mountAlbumWithStats = async (listeners: number, playcount: number): Promis
   return wrapper
 }
 
-describe('AlbumDetailView — Last.fm stat line in both languages', () => {
+describe('AlbumDetailView — listener stat line in both languages', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })

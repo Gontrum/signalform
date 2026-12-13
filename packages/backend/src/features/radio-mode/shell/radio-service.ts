@@ -1,7 +1,7 @@
 /**
  * Radio Mode — Imperative Shell
  *
- * Orchestrates radio mode: detects queue-end trigger, fetches similar tracks from last.fm,
+ * Orchestrates radio mode: detects queue-end trigger, fetches similar tracks from discovery,
  * applies functional filters, searches LMS, adds to queue.
  *
  * Imperative shell: has IO, state, and side effects.
@@ -11,7 +11,7 @@
  */
 
 import type { LmsClient } from "../../../adapters/lms-client/index.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type { TypedSocketIOServer } from "../../../infrastructure/websocket/index.js";
 import { filterByContext } from "../core/service.js";
 import { filterByDiversity } from "../core/diversity-service.js";
@@ -47,8 +47,8 @@ import { replenishGenreQueue } from "./replenish-genre.js";
 import { replenishLovedRadioQueue } from "./replenish-loved.js";
 import { emitQueueUpdated, skippedUnavailableOutcome } from "./emit-helpers.js";
 
-// Number of similar tracks to fetch from last.fm (larger pool = better filtering results)
-const LASTFM_SIMILAR_LIMIT = 50;
+// Number of similar tracks to fetch from discovery (larger pool = better filtering results)
+const DISCOVERY_SIMILAR_LIMIT = 50;
 
 export type RadioEngine = {
   readonly handleQueueEnd: (
@@ -74,7 +74,7 @@ export type RadioEngine = {
 
 export const createRadioEngine = (
   lmsClient: LmsClient,
-  lastFmClient: LastFmClient,
+  discoveryClient: DiscoveryClient,
   io: TypedSocketIOServer,
   playerId: string,
   logger: Logger,
@@ -82,7 +82,7 @@ export const createRadioEngine = (
   resetRadioRuntimeState();
 
   const pipelineDeps = { lmsClient, logger, io, playerId } as const;
-  const modeDeps = { ...pipelineDeps, lastFmClient } as const;
+  const modeDeps = { ...pipelineDeps, discoveryClient } as const;
 
   const getDisabledReplenishOutcome = (
     trigger: ReplenishTrigger,
@@ -126,7 +126,7 @@ export const createRadioEngine = (
     // Top-level try/catch: guards against unexpected JS errors (TypeErrors, etc.).
     // Radio must not crash the server. handleQueueEnd is called with void() from
     // status-poller — unhandled promise rejections are fatal in Node.js 15+.
-    // Result-type errors (last.fm / LMS failures) are handled inline below.
+    // Result-type errors (discovery / LMS failures) are handled inline below.
     return Promise.resolve()
       .then(async (): Promise<ReplenishOutcome> => {
         // Dispatch to genre-specific replenish when genre radio mode is active
@@ -158,11 +158,11 @@ export const createRadioEngine = (
           seedTitle,
         });
 
-        // Step 1: Fetch similar tracks from last.fm
-        const similarResult = await lastFmClient.getSimilarTracks(
+        // Step 1: Fetch similar tracks from discovery
+        const similarResult = await discoveryClient.getSimilarTracks(
           seedArtist,
           seedTitle,
-          LASTFM_SIMILAR_LIMIT,
+          DISCOVERY_SIMILAR_LIMIT,
         );
         const disabledAfterSimilarFetch = getDisabledReplenishOutcome(
           trigger,
@@ -175,19 +175,19 @@ export const createRadioEngine = (
         if (!similarResult.ok) {
           if (similarResult.error.type === "CircuitOpenError") {
             logger.warn(
-              "Radio: last.fm circuit open — radio temporarily unavailable",
+              "Radio: discovery circuit open — radio temporarily unavailable",
               { event: "radio.circuit_open", trigger },
             );
             return skippedUnavailableOutcome(io, playerId);
           }
-          logger.warn("Radio: last.fm fetch failed — radio aborted", {
-            event: "radio.lastfm_fetch_failed",
+          logger.warn("Radio: discovery fetch failed — radio aborted", {
+            event: "radio.discovery_fetch_failed",
             trigger,
             error: similarResult.error,
             seedArtist,
             seedTitle,
           });
-          return { status: "skipped", reason: "lastfm-unavailable" };
+          return { status: "skipped", reason: "discovery-unavailable" };
         }
 
         // Step 2: Map SimilarTrack → CandidateTrack
@@ -204,14 +204,14 @@ export const createRadioEngine = (
               t.duration !== undefined && t.duration > 0
                 ? t.duration
                 : undefined,
-            // last.fm page URL — stored per CandidateTrack type contract;
+            // source page URL — stored per CandidateTrack type contract;
             // LMS playback URL is determined separately by lmsClient.search()
             url: t.url,
           }),
         );
 
         // Step 2.5: Fallback to artist.getSimilar when track.getSimilar yields nothing.
-        // Happens for new releases or tracks with insufficient scrobble history on last.fm.
+        // Happens for new releases or tracks with insufficient listening data in the discovery sources.
         // buildRadioSearchQueries("Artist", "") → ["Artist"] so LMS finds any track by that artist.
         if (candidates.length === 0) {
           logger.info(
@@ -226,9 +226,9 @@ export const createRadioEngine = (
         }
         const artistFallbackResult =
           candidates.length === 0
-            ? await lastFmClient.getSimilarArtists(
+            ? await discoveryClient.getSimilarArtists(
                 seedArtist,
-                LASTFM_SIMILAR_LIMIT,
+                DISCOVERY_SIMILAR_LIMIT,
               )
             : null;
 

@@ -1,15 +1,14 @@
 /**
  * Radio Mode — Personal radio candidate sourcing (imperative shell)
  *
- * Sources candidates for personal radio: the discovery channel (a neighbour's
- * top tracks) and the comfort channel (similar artists to the rotating seed).
- * Hands the final candidate list to the shared replenish pipeline.
+ * Sources candidates for personal radio from similar artists to the rotating
+ * seed and hands the final candidate list to the shared replenish pipeline.
  *
  * Imperative shell: has IO, state, and side effects. All pure decisions
  * live in the core/ modules.
  */
 
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type {
   CandidateTrack,
   ReplenishOutcome,
@@ -23,8 +22,6 @@ import {
   pickSpreadSimilarArtists,
   shuffleWithRandom,
 } from "../core/replenish.js";
-import { loadConfig } from "../../../infrastructure/config/index.js";
-import { pickChannel } from "../../personal-radio/core/seed-merger.js";
 import {
   getRadioQueueState,
   incrementPersonalRadioCycle,
@@ -35,12 +32,7 @@ import type { ReplenishPipelineDeps } from "./replenish-pipeline.js";
 import { skippedUnavailableOutcome } from "./emit-helpers.js";
 
 export type ReplenishPersonalDeps = ReplenishPipelineDeps & {
-  readonly lastFmClient: LastFmClient;
-};
-
-/** Reason discovery yielded nothing and the comfort channel runs instead. */
-type DiscoveryFallThrough = {
-  readonly fellBack: "no-candidates" | "batch-empty" | "lastfm-error";
+  readonly discoveryClient: DiscoveryClient;
 };
 
 export const replenishPersonalRadioQueue = async (
@@ -48,130 +40,31 @@ export const replenishPersonalRadioQueue = async (
   context: PersonalRadioContext,
   trigger: ReplenishTrigger,
 ): Promise<ReplenishOutcome> => {
-  const { lastFmClient, logger, io, playerId } = deps;
-  const { username, seedArtists, neighbours, cycle } = context;
+  const { discoveryClient, logger, io, playerId } = deps;
+  const { username, seedArtists, cycle } = context;
 
   if (seedArtists.length === 0) {
     return { status: "skipped", reason: "no-candidates" };
-  }
-
-  // Load config for discovery ratio
-  const configResult = loadConfig();
-  const discoveryRatio = configResult.ok
-    ? configResult.value.personalRadioDiscovery
-    : 0;
-
-  const channel = pickChannel(cycle, discoveryRatio);
-
-  // Discovery channel: fetch a neighbour's top tracks
-  if (channel === "discovery" && neighbours.length > 0) {
-    const neighbourUsername = neighbours[cycle % neighbours.length]!;
-    const tracksResult = await lastFmClient.getUserTopTracks(
-      neighbourUsername,
-      "overall",
-      15,
-    );
-
-    const discoveryOutcome: ReplenishOutcome | DiscoveryFallThrough =
-      !tracksResult.ok
-        ? // A last.fm failure (incl. circuit open) degrades to the comfort
-          // channel; the comfort flow owns the terminal last.fm error handling.
-          { fellBack: "lastfm-error" }
-        : tracksResult.value.length === 0
-          ? { fellBack: "no-candidates" }
-          : await (async (): Promise<
-              ReplenishOutcome | DiscoveryFallThrough
-            > => {
-              const recentResult = await lastFmClient.getUserRecentTracks(
-                username,
-                30,
-              );
-              const recentKeys = new Set(
-                recentResult.ok
-                  ? recentResult.value.map((t) =>
-                      buildRecentTrackKey(t.artist, t.name),
-                    )
-                  : [],
-              );
-
-              const candidates: readonly CandidateTrack[] =
-                filterRecentCandidates(tracksResult.value, recentKeys).map(
-                  (t) => ({
-                    name: t.name,
-                    artist: t.artist,
-                    match: 1,
-                    url: t.url,
-                  }),
-                );
-
-              if (candidates.length === 0) {
-                return { fellBack: "no-candidates" };
-              }
-
-              const shuffled = shuffleWithRandom(candidates, Math.random);
-
-              const diversityFiltered = filterByDiversity(
-                shuffled,
-                getRadioQueueState().recentArtists,
-                DEFAULT_DIVERSITY_CONFIG,
-              );
-
-              if (diversityFiltered.length === 0) {
-                return { fellBack: "no-candidates" };
-              }
-
-              const outcome = await runReplenishPipeline(deps, {
-                candidates: diversityFiltered,
-                trigger,
-                logContext: { username, neighbourUsername, cycle },
-                onCommit: incrementPersonalRadioCycle,
-                refreshFailureError:
-                  "Queue refresh failed after personal radio discovery add",
-              });
-
-              // Empty batch falls through to the comfort channel
-              return outcome.status === "skipped" &&
-                outcome.reason === "batch-empty"
-                ? { fellBack: "batch-empty" }
-                : outcome;
-            })();
-
-    if (!("fellBack" in discoveryOutcome)) {
-      return discoveryOutcome;
-    }
-
-    // Graceful degradation: discovery yielded nothing → comfort channel runs
-    // in the same call. Logged so the fallback is visible in operations.
-    logger.info("Personal Radio: discovery fell back to comfort", {
-      event: "radio.discovery_fell_back_to_comfort",
-      channel: "discovery",
-      reason: discoveryOutcome.fellBack,
-      trigger,
-      username,
-      neighbourUsername,
-      cycle,
-    });
-    // Fall through to comfort channel
   }
 
   // Rotate through seed artists by cycle
   const seedArtist = seedArtists[cycle % seedArtists.length]!;
 
   // Get similar artists for this seed
-  const similarResult = await lastFmClient.getSimilarArtists(seedArtist, 20);
+  const similarResult = await discoveryClient.getSimilarArtists(seedArtist, 20);
   if (!similarResult.ok) {
     if (similarResult.error.type === "CircuitOpenError") {
       return skippedUnavailableOutcome(io, playerId);
     }
     logger.warn("Personal Radio: artist.getSimilar failed", {
-      event: "radio.personal_lastfm_failed",
+      event: "radio.personal_discovery_failed",
       trigger,
       username,
       seedArtist,
       cycle,
       error: similarResult.error,
     });
-    return { status: "skipped", reason: "lastfm-unavailable" };
+    return { status: "skipped", reason: "discovery-unavailable" };
   }
 
   // Pick up to 4 similar artists (spread across the similar list by index)
@@ -182,11 +75,11 @@ export const replenishPersonalRadioQueue = async (
 
   // Fetch top tracks for each picked artist
   const trackResults = await Promise.all(
-    pickedSimilar.map((name) => lastFmClient.getArtistTopTracks(name, 8)),
+    pickedSimilar.map((name) => discoveryClient.getArtistTopTracks(name, 8)),
   );
 
   // Partial fetch failures are tolerated — but when every fetch failed with
-  // the circuit open, last.fm is down and the circuit branch applies.
+  // the circuit open, discovery is down and the circuit branch applies.
   if (
     trackResults.length > 0 &&
     trackResults.every((r) => !r.ok && r.error.type === "CircuitOpenError")
@@ -201,7 +94,7 @@ export const replenishPersonalRadioQueue = async (
   }
 
   // Exclude recently played (get recent tracks, build exclusion set)
-  const recentResult = await lastFmClient.getUserRecentTracks(username, 30);
+  const recentResult = await discoveryClient.getUserRecentTracks(username, 30);
   const recentKeys = new Set(
     recentResult.ok
       ? recentResult.value.map((t) => buildRecentTrackKey(t.artist, t.name))

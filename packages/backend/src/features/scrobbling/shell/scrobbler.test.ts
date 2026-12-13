@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createScrobbler } from "./scrobbler.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type { LmsPlayerStatus } from "../../../infrastructure/websocket/handlers.js";
 import type { Track } from "@signalform/shared";
 import { ok } from "@signalform/shared";
@@ -9,7 +9,8 @@ vi.mock("../../../infrastructure/config/index.js", () => ({
   loadConfig: vi.fn(),
 }));
 
-vi.mock("../core/scrobble-decider.js", () => ({
+vi.mock("../core/scrobble-decider.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../core/scrobble-decider.js")>()),
   shouldScrobble: vi.fn(),
 }));
 
@@ -25,34 +26,16 @@ const makeConfig = (
     lmsHost: "localhost",
     lmsPort: 9000,
     playerId: "00:00:00:00:00:00",
-    lastFmApiKey: "key",
     fanartApiKey: "",
     language: "en" as const,
     personalRadioEnabled: false,
     scrobblingEnabled: true,
-    users: [
-      {
-        id: "u1",
-        name: "One",
-        lastFmUsername: "one",
-        lastFmSessionKey: "session-key",
-      },
-      {
-        id: "u2",
-        name: "Two",
-        lastFmUsername: "two",
-        lastFmSessionKey: "session-key-2",
-      },
-    ],
-    lastFmSharedSecret: "shared-secret",
     listenBrainzUsername: "lb-user",
     listenBrainzToken: "lb-token",
     personalRadioDiscovery: 50,
     ...overrides,
   },
 });
-
-const noActiveListener = (): string | undefined => undefined;
 
 const makeTrack = (id = "1"): Track => ({
   id,
@@ -75,35 +58,32 @@ const makeStatus = (
   ...overrides,
 });
 
-const createMockLastFmClient = (): LastFmClient =>
-  ({
-    getSimilarTracks: vi.fn(),
-    getSimilarArtists: vi.fn(),
-    getArtistInfo: vi.fn(),
-    getAlbumInfo: vi.fn(),
-    getArtistTopTracks: vi.fn(),
-    getArtistTopAlbums: vi.fn(),
-    getTagTopTracks: vi.fn(),
-    searchTags: vi.fn(),
-    getUserTopArtists: vi.fn(),
-    getUserTopTracks: vi.fn(),
-    getUserLovedTracks: vi.fn(),
-    getUserRecentTracks: vi.fn(),
-    getUserNeighbours: vi.fn(),
-    getRecommendedTracks: vi.fn(),
-    nowPlaying: vi.fn().mockResolvedValue(ok(undefined)),
-    scrobble: vi.fn().mockResolvedValue(ok(undefined)),
-    love: vi.fn(),
-    unlove: vi.fn(),
-    getCircuitState: vi.fn().mockReturnValue("CLOSED"),
-  }) as LastFmClient;
+const createMockDiscoveryClient = (): DiscoveryClient => ({
+  getSimilarTracks: vi.fn(),
+  getSimilarArtists: vi.fn(),
+  getArtistInfo: vi.fn(),
+  getAlbumInfo: vi.fn(),
+  getArtistTopTracks: vi.fn(),
+  getArtistTopAlbums: vi.fn(),
+  getTagTopTracks: vi.fn(),
+  searchTags: vi.fn(),
+  getUserTopArtists: vi.fn(),
+  getUserTopTracks: vi.fn(),
+  getUserLovedTracks: vi.fn(),
+  getUserRecentTracks: vi.fn(),
+  getRecommendedTracks: vi.fn(),
+  nowPlaying: vi.fn().mockResolvedValue(ok(undefined)),
+  scrobble: vi.fn().mockResolvedValue(ok(undefined)),
+  love: vi.fn(),
+  unlove: vi.fn(),
+});
 
 describe("createScrobbler", () => {
-  let client: LastFmClient;
+  let client: DiscoveryClient;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    client = createMockLastFmClient();
+    client = createMockDiscoveryClient();
     vi.mocked(shouldScrobble).mockReturnValue(false);
   });
 
@@ -113,7 +93,7 @@ describe("createScrobbler", () => {
         ok: false,
         error: { type: "PARSE_ERROR", message: "bad" },
       });
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(null, makeStatus());
       expect(client.nowPlaying).not.toHaveBeenCalled();
     });
@@ -122,17 +102,17 @@ describe("createScrobbler", () => {
       vi.mocked(loadConfig).mockReturnValue(
         makeConfig({ scrobblingEnabled: false }),
       );
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(null, makeStatus());
       expect(client.nowPlaying).not.toHaveBeenCalled();
     });
 
-    it("does nothing without a ListenBrainz token even with a Last.fm session", async () => {
+    it("does nothing without a ListenBrainz token", async () => {
       vi.mocked(loadConfig).mockReturnValue(
         makeConfig({ listenBrainzToken: undefined }),
       );
       vi.mocked(shouldScrobble).mockReturnValue(true);
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(null, makeStatus({ time: 200 }));
       await Promise.resolve();
       expect(client.nowPlaying).not.toHaveBeenCalled();
@@ -144,114 +124,44 @@ describe("createScrobbler", () => {
         makeConfig({ listenBrainzToken: "   " }),
       );
       vi.mocked(shouldScrobble).mockReturnValue(true);
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(null, makeStatus({ time: 200 }));
       await Promise.resolve();
       expect(client.nowPlaying).not.toHaveBeenCalled();
       expect(client.scrobble).not.toHaveBeenCalled();
     });
 
-    it("scrobbles with a ListenBrainz token and no Last.fm session", async () => {
-      vi.mocked(loadConfig).mockReturnValue(
-        makeConfig({
-          users: [{ id: "u1", name: "One" }],
-          lastFmSharedSecret: undefined,
-        }),
-      );
-      vi.mocked(shouldScrobble).mockReturnValue(true);
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
-      await onStatusUpdate(null, makeStatus({ time: 200 }));
-      await Promise.resolve();
-      expect(client.nowPlaying).toHaveBeenCalledOnce();
-      expect(client.scrobble).toHaveBeenCalledOnce();
-      expect(client.scrobble).toHaveBeenCalledWith(
-        expect.objectContaining({
-          artist: "Test Artist",
-          track: "Test Track",
-          sessionKey: "",
-          sharedSecret: "",
-        }),
-      );
-    });
-
-    it("scrobbles with a ListenBrainz token when there are no users", async () => {
-      vi.mocked(loadConfig).mockReturnValue(makeConfig({ users: [] }));
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
-      await onStatusUpdate(null, makeStatus());
-      await Promise.resolve();
-      expect(client.nowPlaying).toHaveBeenCalledOnce();
-    });
-  });
-
-  describe("active listener resolution", () => {
-    it("scrobbles with the active listener's sessionKey", async () => {
+    it("scrobbles and sends now playing when enabled with a token", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
       vi.mocked(shouldScrobble).mockReturnValue(true);
-      const { onStatusUpdate } = createScrobbler(client, () => "u2");
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(null, makeStatus({ time: 200 }));
       await Promise.resolve();
-      expect(client.nowPlaying).toHaveBeenCalledWith(
-        expect.objectContaining({ sessionKey: "session-key-2" }),
-      );
-      expect(client.scrobble).toHaveBeenCalledWith(
-        expect.objectContaining({ sessionKey: "session-key-2" }),
-      );
-    });
-
-    it("falls back to the first user's sessionKey when no active listener", async () => {
-      vi.mocked(loadConfig).mockReturnValue(makeConfig());
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
-      await onStatusUpdate(null, makeStatus());
-      await Promise.resolve();
-      expect(client.nowPlaying).toHaveBeenCalledWith(
-        expect.objectContaining({ sessionKey: "session-key" }),
-      );
-    });
-
-    it("falls back to the first user when the active listener id is unknown", async () => {
-      vi.mocked(loadConfig).mockReturnValue(makeConfig());
-      const { onStatusUpdate } = createScrobbler(client, () => "ghost");
-      await onStatusUpdate(null, makeStatus());
-      await Promise.resolve();
-      expect(client.nowPlaying).toHaveBeenCalledWith(
-        expect.objectContaining({ sessionKey: "session-key" }),
-      );
-    });
-
-    it("still sends for an active listener without a Last.fm session", async () => {
-      vi.mocked(loadConfig).mockReturnValue(
-        makeConfig({
-          users: [
-            {
-              id: "u1",
-              name: "One",
-              lastFmUsername: "one",
-              lastFmSessionKey: "session-key",
-            },
-            { id: "u2", name: "Two" },
-          ],
-        }),
-      );
-      const { onStatusUpdate } = createScrobbler(client, () => "u2");
-      await onStatusUpdate(null, makeStatus());
-      await Promise.resolve();
-      expect(client.nowPlaying).toHaveBeenCalledWith(
-        expect.objectContaining({ sessionKey: "" }),
-      );
+      expect(client.nowPlaying).toHaveBeenCalledWith({
+        artist: "Test Artist",
+        track: "Test Track",
+        duration: 300,
+      });
+      expect(client.scrobble).toHaveBeenCalledWith({
+        artist: "Test Artist",
+        track: "Test Track",
+        timestamp: expect.any(Number),
+        duration: 300,
+      });
     });
   });
 
   describe("mode guard", () => {
     it("does nothing when mode is not play", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(null, makeStatus({ mode: "stop" }));
       expect(client.nowPlaying).not.toHaveBeenCalled();
     });
 
     it("does nothing when currentTrack is undefined", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(
         null,
         makeStatus({ mode: "play", currentTrack: undefined }),
@@ -263,7 +173,7 @@ describe("createScrobbler", () => {
   describe("nowPlaying", () => {
     it("sends nowPlaying on first tick for a track", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(null, makeStatus());
       // nowPlaying is fire-and-forget, wait for microtasks
       await Promise.resolve();
@@ -272,15 +182,13 @@ describe("createScrobbler", () => {
         expect.objectContaining({
           artist: "Test Artist",
           track: "Test Track",
-          sessionKey: "session-key",
-          sharedSecret: "shared-secret",
         }),
       );
     });
 
     it("sends nowPlaying with duration when track has duration > 0", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       const status = makeStatus();
       await onStatusUpdate(null, status);
       await Promise.resolve();
@@ -291,7 +199,7 @@ describe("createScrobbler", () => {
 
     it("omits duration when track.duration is 0", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       const track: Track = { ...makeTrack(), duration: 0 };
       await onStatusUpdate(null, makeStatus({ currentTrack: track }));
       await Promise.resolve();
@@ -302,7 +210,7 @@ describe("createScrobbler", () => {
 
     it("does not send nowPlaying again on subsequent ticks for same track", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       const status = makeStatus();
       await onStatusUpdate(null, status);
       await onStatusUpdate(status, makeStatus({ time: 20 }));
@@ -312,7 +220,7 @@ describe("createScrobbler", () => {
 
     it("sends nowPlaying again when track changes", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       const status1 = makeStatus({ currentTrack: makeTrack("1") });
       const status2 = makeStatus({ currentTrack: makeTrack("2") });
       await onStatusUpdate(null, status1);
@@ -324,7 +232,7 @@ describe("createScrobbler", () => {
     it("does not throw when nowPlaying rejects", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
       vi.mocked(client.nowPlaying).mockRejectedValue(new Error("network"));
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await expect(onStatusUpdate(null, makeStatus())).resolves.toBeUndefined();
     });
   });
@@ -333,7 +241,7 @@ describe("createScrobbler", () => {
     it("scrobbles when shouldScrobble returns true", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
       vi.mocked(shouldScrobble).mockReturnValue(true);
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       const status = makeStatus({ time: 200 });
       await onStatusUpdate(null, status);
       await Promise.resolve();
@@ -342,8 +250,6 @@ describe("createScrobbler", () => {
         expect.objectContaining({
           artist: "Test Artist",
           track: "Test Track",
-          sessionKey: "session-key",
-          sharedSecret: "shared-secret",
         }),
       );
     });
@@ -351,7 +257,7 @@ describe("createScrobbler", () => {
     it("does not scrobble when shouldScrobble returns false", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
       vi.mocked(shouldScrobble).mockReturnValue(false);
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(null, makeStatus({ time: 10 }));
       await Promise.resolve();
       expect(client.scrobble).not.toHaveBeenCalled();
@@ -360,7 +266,7 @@ describe("createScrobbler", () => {
     it("scrobbles at most once per track", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
       vi.mocked(shouldScrobble).mockReturnValue(true);
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       const status = makeStatus({ time: 200 });
       await onStatusUpdate(null, status);
       await onStatusUpdate(status, makeStatus({ time: 201 }));
@@ -371,7 +277,7 @@ describe("createScrobbler", () => {
     it("scrobbles again after track changes", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
       vi.mocked(shouldScrobble).mockReturnValue(true);
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       const s1 = makeStatus({ currentTrack: makeTrack("1"), time: 200 });
       const s2 = makeStatus({ currentTrack: makeTrack("2"), time: 200 });
       await onStatusUpdate(null, s1);
@@ -383,7 +289,7 @@ describe("createScrobbler", () => {
     it("passes elapsed time to shouldScrobble", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
       vi.mocked(shouldScrobble).mockReturnValue(false);
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await onStatusUpdate(null, makeStatus({ time: 150 }));
       expect(shouldScrobble).toHaveBeenCalledWith(
         expect.objectContaining({ elapsedSeconds: 150 }),
@@ -394,7 +300,7 @@ describe("createScrobbler", () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig());
       vi.mocked(shouldScrobble).mockReturnValue(true);
       vi.mocked(client.scrobble).mockRejectedValue(new Error("network"));
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      const { onStatusUpdate } = createScrobbler(client);
       await expect(
         onStatusUpdate(null, makeStatus({ time: 200 })),
       ).resolves.toBeUndefined();

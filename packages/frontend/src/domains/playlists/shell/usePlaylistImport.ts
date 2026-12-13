@@ -1,14 +1,15 @@
 import { ref } from 'vue'
 import type { Ref } from 'vue'
-import { importPlaylist, importPlaylistFromLastFm } from '@/platform/api/playlistImportApi'
+import { importPlaylist, importPlaylistFromDiscovery } from '@/platform/api/playlistImportApi'
 import type {
-  LastFmImportSource,
+  DiscoveryImportSource,
   PlaylistImportErr,
   PlaylistImportOutcome,
 } from '@/platform/api/playlistImportApi'
 import { useQueueStore } from '@/domains/queue/shell/useQueueStore'
 
-export type PlaylistImportErrorKind = 'failed' | 'lastfm-not-configured' | 'lastfm-unavailable'
+export type PlaylistImportErrorKind =
+  'failed' | 'listenbrainz-not-configured' | 'discovery-unavailable'
 
 export type PlaylistImportResultState = {
   readonly imported: number
@@ -23,7 +24,11 @@ type UsePlaylistImportResult = {
   readonly result: Ref<PlaylistImportResultState | undefined>
   readonly errorKind: Ref<PlaylistImportErrorKind | undefined>
   readonly submitText: (text: string, name?: string) => Promise<void>
-  readonly submitLastFm: (source: LastFmImportSource, limit: number, name?: string) => Promise<void>
+  readonly submitDiscovery: (
+    source: DiscoveryImportSource,
+    limit: number,
+    name?: string,
+  ) => Promise<void>
 }
 
 const normalizeName = (name: string | undefined): string | undefined => {
@@ -37,21 +42,21 @@ const normalizeName = (name: string | undefined): string | undefined => {
 type ToErrorKind = (failure: PlaylistImportErr) => PlaylistImportErrorKind
 
 // The route answers 400 for a rejected body and an unreadable config too, so
-// only these two messages mean the user has a setting to add.
+// only these messages mean the user has a setting to add.
 const NOT_CONFIGURED_MESSAGES: readonly string[] = [
-  'No Last.fm username configured',
-  'No Last.fm session configured for this user',
+  'No ListenBrainz username configured',
+  'No ListenBrainz token configured',
 ]
 
-const toLastFmErrorKind: ToErrorKind = (failure) => {
+const toDiscoveryErrorKind: ToErrorKind = (failure) => {
   if (failure.status === 503) {
-    return 'lastfm-unavailable'
+    return 'discovery-unavailable'
   }
   const isNotConfigured =
     failure.status === 400 &&
     failure.message !== undefined &&
     NOT_CONFIGURED_MESSAGES.includes(failure.message)
-  return isNotConfigured ? 'lastfm-not-configured' : 'failed'
+  return isNotConfigured ? 'listenbrainz-not-configured' : 'failed'
 }
 
 export const usePlaylistImport = (): UsePlaylistImportResult => {
@@ -112,15 +117,15 @@ export const usePlaylistImport = (): UsePlaylistImportResult => {
     )
   }
 
-  const submitLastFm = async (
-    source: LastFmImportSource,
+  const submitDiscovery = async (
+    source: DiscoveryImportSource,
     limit: number,
     name?: string,
   ): Promise<void> => {
     await run(
-      async (resolvedName) => await importPlaylistFromLastFm(source, limit, resolvedName),
+      async (resolvedName) => await importPlaylistFromDiscovery(source, limit, resolvedName),
       name,
-      toLastFmErrorKind,
+      toDiscoveryErrorKind,
     )
   }
 
@@ -129,6 +134,6 @@ export const usePlaylistImport = (): UsePlaylistImportResult => {
     result,
     errorKind,
     submitText,
-    submitLastFm,
+    submitDiscovery,
   }
 }

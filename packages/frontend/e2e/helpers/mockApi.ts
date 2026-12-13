@@ -45,7 +45,6 @@ export interface ApiMocks {
   readonly queue?: JsonValue
   readonly playbackStatus?: JsonObject
   readonly config?: JsonObject
-  readonly users?: JsonObject
   readonly setupDiscover?: JsonObject
   readonly setupPlayers?: JsonObject
   readonly playlists?: JsonObject
@@ -132,17 +131,7 @@ export const setupApiMocks = async (page: Page, mocks: ApiMocks = {}): Promise<v
         return
       }
 
-      // Users (GET /api/users) — returns mocks.users when supplied, otherwise
-      // falls through to the default 200-empty-body below (App.vue's
-      // userStore.load() then fails UsersResponseSchema parsing and leaves
-      // users empty, so UserSelectDialog never renders — the existing
-      // behaviour for every test that doesn't opt in via this mock).
-      if (pathname === '/api/users' && method === 'GET' && mocks.users) {
-        await fulfill200(route, mocks.users)
-        return
-      }
-
-      // Opt-in like mocks.users: unmocked, both fall through to the empty-body
+      // Opt-in: unmocked, both fall through to the empty-body
       // default below and fail their Zod parse in setupApi — the state every
       // spec that only renders the wizard was written against.
       if (pathname === '/api/setup/discover' && method === 'GET' && mocks.setupDiscover) {

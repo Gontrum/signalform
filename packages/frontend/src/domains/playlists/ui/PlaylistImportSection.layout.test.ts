@@ -9,7 +9,7 @@ import { ref } from 'vue'
 import type { Ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
-import type { LastFmImportSource } from '@/platform/api/playlistImportApi'
+import type { DiscoveryImportSource } from '@/platform/api/playlistImportApi'
 import type { PlaylistImportResultState } from '../shell/usePlaylistImport'
 import { setupTestEnv } from '@/test-utils'
 
@@ -21,7 +21,7 @@ vi.mock('../shell/usePlaylistImport', () => ({
     result: resultRef,
     errorKind: ref(undefined),
     submitText: vi.fn(),
-    submitLastFm: vi.fn(),
+    submitDiscovery: vi.fn(),
   })),
 }))
 
@@ -33,12 +33,12 @@ const openSection = async (): Promise<VueWrapper> => {
   return wrapper
 }
 
-const chooseLastFm = async (
+const chooseDiscovery = async (
   wrapper: VueWrapper,
-  kind: LastFmImportSource['kind'],
+  kind: DiscoveryImportSource['kind'],
 ): Promise<void> => {
-  await wrapper.find('[data-testid="playlist-import-source-lastfm"]').setValue()
-  await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue(kind)
+  await wrapper.find('[data-testid="playlist-import-source-discovery"]').setValue()
+  await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue(kind)
 }
 
 const classesOf = (wrapper: VueWrapper, testId: string): readonly string[] =>
@@ -60,7 +60,7 @@ describe('PlaylistImportSection – layout', () => {
   it('gives each source option a 44px touch target and a truncating label', async () => {
     const wrapper = await openSection()
 
-    const labels = ['playlist-import-source-paste', 'playlist-import-source-lastfm'].map((id) =>
+    const labels = ['playlist-import-source-paste', 'playlist-import-source-discovery'].map((id) =>
       wrapper.find(`label[for="${id}"]`),
     )
 
@@ -80,28 +80,28 @@ describe('PlaylistImportSection – layout', () => {
     expect(textareaClasses).not.toContain('resize')
   })
 
-  it('gives every Last.fm control the full width and a 44px touch target', async () => {
+  it('gives every discovery control the full width and a 44px touch target', async () => {
     const wrapper = await openSection()
-    await chooseLastFm(wrapper, 'top-tracks')
+    await chooseDiscovery(wrapper, 'top-tracks')
 
     const isFullWidthTarget = (testId: string): boolean =>
       ['min-h-11', 'w-full'].every((className) => classesOf(wrapper, testId).includes(className))
 
     expect(
       [
-        'playlist-import-lastfm-kind',
-        'playlist-import-lastfm-period',
-        'playlist-import-lastfm-limit',
+        'playlist-import-discovery-kind',
+        'playlist-import-discovery-period',
+        'playlist-import-discovery-limit',
       ].map(isFullWidthTarget),
     ).toEqual([true, true, true])
 
-    await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue('tag')
-    expect(classesOf(wrapper, 'playlist-import-lastfm-tag')).toEqual(
+    await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('tag')
+    expect(classesOf(wrapper, 'playlist-import-discovery-tag')).toEqual(
       expect.arrayContaining(['min-h-11', 'w-full']),
     )
 
-    await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue('artist')
-    expect(classesOf(wrapper, 'playlist-import-lastfm-artist')).toEqual(
+    await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('artist')
+    expect(classesOf(wrapper, 'playlist-import-discovery-artist')).toEqual(
       expect.arrayContaining(['min-h-11', 'w-full']),
     )
   })
@@ -134,16 +134,16 @@ describe('PlaylistImportSection – layout', () => {
     await wrapper.find('[data-testid="playlist-import-save-toggle"]').setValue(true)
     expect(classesOf(wrapper, 'playlist-import-save-name')).toContain('text-base')
 
-    await chooseLastFm(wrapper, 'tag')
-    expect(classesOf(wrapper, 'playlist-import-lastfm-tag')).toContain('text-base')
-    expect(classesOf(wrapper, 'playlist-import-lastfm-kind')).toContain('text-sm')
+    await chooseDiscovery(wrapper, 'tag')
+    expect(classesOf(wrapper, 'playlist-import-discovery-tag')).toContain('text-base')
+    expect(classesOf(wrapper, 'playlist-import-discovery-kind')).toContain('text-sm')
 
-    await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue('artist')
-    expect(classesOf(wrapper, 'playlist-import-lastfm-artist')).toContain('text-base')
+    await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('artist')
+    expect(classesOf(wrapper, 'playlist-import-discovery-artist')).toContain('text-base')
 
-    await wrapper.find('[data-testid="playlist-import-lastfm-kind"]').setValue('top-tracks')
-    expect(classesOf(wrapper, 'playlist-import-lastfm-period')).toContain('text-sm')
-    expect(classesOf(wrapper, 'playlist-import-lastfm-limit')).toContain('text-sm')
+    await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('top-tracks')
+    expect(classesOf(wrapper, 'playlist-import-discovery-period')).toContain('text-sm')
+    expect(classesOf(wrapper, 'playlist-import-discovery-limit')).toContain('text-sm')
   })
 
   it('gives the submit button the full width and a 44px touch target', async () => {

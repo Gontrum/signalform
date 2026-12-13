@@ -6,10 +6,8 @@ import {
   createLmsClient,
   type LmsClient,
 } from "../../../adapters/lms-client/index.js";
-import {
-  createLastFmClient,
-  type LastFmClient,
-} from "../../../adapters/lastfm-client/index.js";
+import { type DiscoveryClient } from "../../../adapters/discovery-client/index.js";
+import { createFakes } from "../../../adapters/discovery-client/test-fakes.js";
 import {
   getRadioQueueState,
   resetRadioRuntimeState,
@@ -53,21 +51,16 @@ const createMockLmsClient = (): LmsClient => ({
   addToQueue: vi.fn<LmsClient["addToQueue"]>().mockResolvedValue(ok(undefined)),
 });
 
-const createMockLastFmClient = (): LastFmClient => ({
-  ...createLastFmClient({
-    apiKey: "test-key",
-    timeout: 5000,
-    baseUrl: "https://ws.audioscrobbler.com/2.0/",
-    language: "en",
-  }),
+const createMockDiscoveryClient = (): DiscoveryClient => ({
+  ...createFakes().client,
   getUserLovedTracks: vi
-    .fn<LastFmClient["getUserLovedTracks"]>()
+    .fn<DiscoveryClient["getUserLovedTracks"]>()
     .mockResolvedValue(
       ok([
         {
           name: "Creep",
           artist: "Radiohead",
-          url: "https://last.fm/Radiohead/Creep",
+          url: "https://example.com/Radiohead/Creep",
         },
       ]),
     ),
@@ -84,11 +77,9 @@ describe("POST /api/loved-radio/start and stale radio mode contexts", () => {
         lmsHost: "localhost",
         lmsPort: 9000,
         playerId: "00:00:00:00:00:00",
-        lastFmApiKey: "key",
         fanartApiKey: "",
         language: "en",
         personalRadioEnabled: true,
-        users: [{ id: "u1", name: "Tester" }],
         listenBrainzUsername: "lb-user",
         scrobblingEnabled: false,
         personalRadioDiscovery: 50,
@@ -98,7 +89,7 @@ describe("POST /api/loved-radio/start and stale radio mode contexts", () => {
     createLovedRadioRoute(
       server,
       createMockLmsClient(),
-      createMockLastFmClient(),
+      createMockDiscoveryClient(),
     );
     await server.ready();
   });
@@ -112,7 +103,6 @@ describe("POST /api/loved-radio/start and stale radio mode contexts", () => {
     setPersonalRadioContext({
       username: "testuser",
       seedArtists: ["Misfits"],
-      neighbours: [],
       cycle: 1,
     });
     setGenreRadioContext({ genreName: "punk", page: 3 });
@@ -120,7 +110,6 @@ describe("POST /api/loved-radio/start and stale radio mode contexts", () => {
     const response = await server.inject({
       method: "POST",
       url: "/api/loved-radio/start",
-      headers: { "x-signalform-user": "u1" },
     });
 
     expect(response.statusCode).toBe(200);

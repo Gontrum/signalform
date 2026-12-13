@@ -28,8 +28,6 @@ const baseConfig = {
   lmsHost: '192.168.1.100',
   lmsPort: 9000,
   playerId: 'aa:bb:cc:dd:ee:ff',
-  hasLastFmKey: false,
-  hasLastFmSharedSecret: false,
   hasFanartKey: false,
   hasDiscogsToken: false,
   hasListenBrainzToken: false,
@@ -51,22 +49,6 @@ vi.mock('@/platform/api/setupApi', async () => {
   return {
     discoverServers: vi.fn().mockResolvedValue(ok([])),
     getPlayers: vi.fn().mockResolvedValue(ok([])),
-  }
-})
-
-vi.mock('@/platform/api/lastFmAuthApi', () => ({
-  requestLastFmAuth: vi.fn().mockResolvedValue(null),
-  completeLastFmAuth: vi.fn().mockResolvedValue(null),
-  disconnectLastFm: vi.fn().mockResolvedValue(false),
-}))
-
-vi.mock('@/platform/api/usersApi', async () => {
-  const { ok } = await import('@signalform/shared')
-  return {
-    getUsers: vi.fn().mockResolvedValue(ok({ users: [], activeListenerId: undefined })),
-    createUser: vi.fn(),
-    renameUser: vi.fn(),
-    deleteUser: vi.fn(),
   }
 })
 

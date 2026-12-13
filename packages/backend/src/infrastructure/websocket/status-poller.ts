@@ -744,7 +744,7 @@ export const startStatusPolling = (
     // Handles single-track case and proactive error recovery.
     // Note: fires on ANY play→stop transition — including user-initiated stops.
     // If proactive trigger succeeded, player never reaches stop → this never fires.
-    // If proactive trigger failed (last.fm/LMS error), queue stays empty → stop fires as recovery.
+    // If proactive trigger failed (discovery/LMS error), queue stays empty → stop fires as recovery.
     // Fire-and-forget (void) — radio runs async, does not block polling
     if (
       onQueueEnd !== undefined &&

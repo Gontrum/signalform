@@ -6,7 +6,7 @@ import type {
   SearchResult,
   TidalSearchArtistRaw,
 } from "../../../adapters/lms-client/index.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import {
   getAlbumDetail,
   getArtistTopAlbumsByName,
@@ -191,7 +191,7 @@ const parseArtistPopularityQuery = (
 };
 
 /**
- * Shared last.fm lookup error mapping for the artist-popularity routes:
+ * Shared discovery lookup error mapping for the artist-popularity routes:
  * NotFound becomes 404, everything else is a 503 upstream-unavailable.
  */
 const sendArtistPopularityError = (
@@ -202,7 +202,7 @@ const sendArtistPopularityError = (
     ? reply.code(404).send({ message: error.message, code: "NOT_FOUND" })
     : reply
         .code(503)
-        .send({ message: "last.fm not reachable", code: "UNAVAILABLE" });
+        .send({ message: "Discovery not reachable", code: "UNAVAILABLE" });
 };
 
 /**
@@ -269,7 +269,7 @@ export const createMetadataRoute = (
   fastify: FastifyInstance,
   lmsClient: LmsClient,
   config: LmsConfig,
-  lastFmClient: LastFmClient,
+  discoveryClient: DiscoveryClient,
 ): void => {
   fastify.get<{ readonly Params: unknown }>(
     "/api/album/:albumId",
@@ -320,7 +320,7 @@ export const createMetadataRoute = (
         getArtistTopTracksByName(
           query.name,
           lmsClient,
-          lastFmClient,
+          discoveryClient,
           query.limit,
         ),
       );
@@ -334,7 +334,7 @@ export const createMetadataRoute = (
       reply: FastifyReply,
     ) => {
       return respondWithArtistPopularity(request, reply, (query) =>
-        getArtistTopAlbumsByName(query.name, lastFmClient, query.limit),
+        getArtistTopAlbumsByName(query.name, discoveryClient, query.limit),
       );
     },
   );

@@ -10,7 +10,7 @@ import {
   NOT_FOUND_CODE,
   pickRecording,
   recordingKey,
-  toLastFmError,
+  toDiscoveryError,
 } from "./results.js";
 
 const OPEN: Miss = { kind: "open" };
@@ -38,9 +38,11 @@ describe("isTransient", () => {
   });
 });
 
-describe("toLastFmError", () => {
+describe("toDiscoveryError", () => {
   it("adds code 6 to a NotFoundError", () => {
-    expect(toLastFmError({ type: "NotFoundError", message: "gone" })).toEqual({
+    expect(
+      toDiscoveryError({ type: "NotFoundError", message: "gone" }),
+    ).toEqual({
       type: "NotFoundError",
       code: 6,
       message: "gone",
@@ -54,7 +56,7 @@ describe("toLastFmError", () => {
       code: 502,
       message: "bad gateway",
     };
-    expect(toLastFmError(error)).toBe(error);
+    expect(toDiscoveryError(error)).toBe(error);
   });
 });
 

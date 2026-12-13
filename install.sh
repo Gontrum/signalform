@@ -81,7 +81,7 @@ OPTIONS:
   --help                 Show this help message and exit
 
 DESCRIPTION:
-  Downloads and installs Signalform (a Last.fm-enhanced LMS music player) on
+  Downloads and installs Signalform (a web player for Lyrion Music Server) on
   Linux (x64/arm64) or macOS (x64/arm64).
 
   After installation, open http://localhost:${DEFAULT_PORT} in your browser.
@@ -275,7 +275,7 @@ write_service_systemd() {
 
   cat > "${unit_path}" <<SYSTEMD_UNIT
 [Unit]
-Description=Signalform — Last.fm-enhanced LMS music player
+Description=Signalform — web player for Lyrion Music Server
 After=network.target
 
 [Service]
@@ -774,7 +774,6 @@ WRAPPER
   "lmsHost": "${ARG_LMS_HOST}",
   "lmsPort": ${ARG_LMS_PORT},
   "playerId": "${ARG_PLAYER_ID}",
-  "lastFmApiKey": "",
   "fanartApiKey": ""
 }
 CONFIG

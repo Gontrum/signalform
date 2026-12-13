@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { shouldScrobble } from "./scrobble-decider.js";
+import { isScrobblingActive, shouldScrobble } from "./scrobble-decider.js";
 
 describe("shouldScrobble", () => {
   it("returns false when elapsed < 30 seconds", () => {
@@ -54,4 +54,27 @@ describe("shouldScrobble", () => {
       true,
     );
   });
+});
+
+describe("isScrobblingActive", () => {
+  it("is active when enabled and a token is present", () => {
+    expect(
+      isScrobblingActive({ scrobblingEnabled: true, listenBrainzToken: "t" }),
+    ).toBe(true);
+  });
+
+  it("is inactive when disabled even with a token", () => {
+    expect(
+      isScrobblingActive({ scrobblingEnabled: false, listenBrainzToken: "t" }),
+    ).toBe(false);
+  });
+
+  it.each([undefined, "", "   "])(
+    "is inactive when enabled but the token is %j",
+    (listenBrainzToken) => {
+      expect(
+        isScrobblingActive({ scrobblingEnabled: true, listenBrainzToken }),
+      ).toBe(false);
+    },
+  );
 });

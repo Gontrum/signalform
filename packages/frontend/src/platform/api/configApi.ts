@@ -8,10 +8,6 @@ const MaskedConfigSchema = z.object({
   lmsPort: z.number(),
   lmsMacAddress: z.string().optional(),
   playerId: z.string(),
-  hasLastFmKey: z.boolean(),
-  // Tolerate a backend that predates this field (rollback + cached frontend
-  // bundle): a missing flag degrades to `false` instead of failing the parse.
-  hasLastFmSharedSecret: z.boolean().optional().default(false),
   hasFanartKey: z.boolean(),
   // Tolerate a backend that predates this field (rollback + cached frontend
   // bundle): a missing flag degrades to `false` instead of failing the parse.
@@ -67,10 +63,23 @@ export const getConfig = async (): Promise<Result<MaskedConfig, ConfigApiError>>
   )
 }
 
+type ConfigUpdatedListener = (config: MaskedConfig) => void
+
+const configUpdatedListeners = { current: [] as readonly ConfigUpdatedListener[] }
+
+export const onConfigUpdated = (listener: ConfigUpdatedListener): (() => void) => {
+  configUpdatedListeners.current = [...configUpdatedListeners.current, listener]
+  return () => {
+    configUpdatedListeners.current = configUpdatedListeners.current.filter(
+      (registered) => registered !== listener,
+    )
+  }
+}
+
 export const updateConfig = async (
   updates: ConfigUpdate,
 ): Promise<Result<MaskedConfig, ConfigApiError>> => {
-  return await fetchJsonResult(
+  const result = await fetchJsonResult(
     getApiUrl('/api/config'),
     {
       method: 'PUT',
@@ -85,4 +94,10 @@ export const updateConfig = async (
       mapParseError: mapConfigParseError,
     },
   )
+  if (result.ok) {
+    configUpdatedListeners.current.forEach((listener) => {
+      listener(result.value)
+    })
+  }
+  return result
 }

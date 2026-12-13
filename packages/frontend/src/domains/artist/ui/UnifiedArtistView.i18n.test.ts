@@ -251,7 +251,7 @@ const enrichmentWith = (listeners: number, playcount: number): ArtistEnrichment 
   bio: '',
 })
 
-describe('UnifiedArtistView — Last.fm stat line in both languages', () => {
+describe('UnifiedArtistView — listener stat line in both languages', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     clearArtistImageCache()

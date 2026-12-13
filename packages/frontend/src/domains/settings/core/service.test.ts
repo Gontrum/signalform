@@ -9,8 +9,6 @@ const makeInput = (
   lmsMacAddress: '',
   playerId: 'aa:bb:cc:dd:ee:ff',
   language: 'en',
-  lastFmApiKey: '',
-  lastFmSharedSecret: '',
   fanartApiKey: '',
   discogsToken: '',
   listenBrainzUsername: '',

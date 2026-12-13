@@ -24,8 +24,6 @@ export const createSettingsConfigUpdate = (input: {
   readonly lmsMacAddress: string
   readonly playerId: string
   readonly language: Language
-  readonly lastFmApiKey: string
-  readonly lastFmSharedSecret: string
   readonly fanartApiKey: string
   readonly discogsToken: string
   readonly listenBrainzUsername: string
@@ -40,8 +38,6 @@ export const createSettingsConfigUpdate = (input: {
     lmsMacAddress: trimmedMacAddress === '' ? null : trimmedMacAddress,
     playerId: input.playerId.trim(),
     language: input.language,
-    ...(input.lastFmApiKey ? { lastFmApiKey: input.lastFmApiKey } : {}),
-    ...(input.lastFmSharedSecret ? { lastFmSharedSecret: input.lastFmSharedSecret } : {}),
     ...(input.fanartApiKey ? { fanartApiKey: input.fanartApiKey } : {}),
     ...(input.discogsToken ? { discogsToken: input.discogsToken } : {}),
     ...(input.listenBrainzUsername.trim()

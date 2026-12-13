@@ -1,11 +1,11 @@
 import type {
-  LastFmPeriod,
+  DiscoveryPeriod,
   RecommendedTrack,
   UserLovedTrack,
   UserRecentTrack,
   UserTopArtist,
   UserTopTrack,
-} from "../../lastfm-client/index.js";
+} from "../types.js";
 import type {
   LbCfRecommendation,
   LbListen,
@@ -18,7 +18,7 @@ import type {
 import { byScoreDesc } from "./mappers.js";
 import { recordingKey } from "./results.js";
 
-const RANGE_BY_PERIOD: Readonly<Record<LastFmPeriod, LbStatsRange>> = {
+const RANGE_BY_PERIOD: Readonly<Record<DiscoveryPeriod, LbStatsRange>> = {
   "7day": "week",
   "1month": "month",
   "3month": "quarter",
@@ -27,7 +27,7 @@ const RANGE_BY_PERIOD: Readonly<Record<LastFmPeriod, LbStatsRange>> = {
   overall: "all_time",
 };
 
-export const periodToLbRange = (period?: LastFmPeriod): LbStatsRange =>
+export const periodToLbRange = (period?: DiscoveryPeriod): LbStatsRange =>
   period === undefined ? "all_time" : RANGE_BY_PERIOD[period];
 
 const lbSearchUrl = (term: string, type: "artist" | "track"): string =>

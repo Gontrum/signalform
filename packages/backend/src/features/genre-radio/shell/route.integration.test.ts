@@ -3,16 +3,16 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { ok, err } from "@signalform/shared";
 import { createGenreRadioRoute } from "./route.js";
 import { createLmsClient } from "../../../adapters/lms-client/index.js";
-import { createLastFmClient } from "../../../adapters/lastfm-client/index.js";
+import { createFakes } from "../../../adapters/discovery-client/test-fakes.js";
 import type {
   LmsClient,
   LmsConfig,
   SearchResult,
 } from "../../../adapters/lms-client/index.js";
 import type {
-  LastFmClient,
+  DiscoveryClient,
   TagTopTrack,
-} from "../../../adapters/lastfm-client/index.js";
+} from "../../../adapters/discovery-client/index.js";
 
 vi.mock("../../radio-mode/index.js", async () => {
   const actual = await vi.importActual<
@@ -37,24 +37,17 @@ const defaultLmsConfig: LmsConfig = {
   timeout: 5000,
 };
 
-const defaultLastFmConfig = {
-  apiKey: "test-key",
-  timeout: 5000,
-  baseUrl: "https://ws.audioscrobbler.com/2.0/",
-  language: "en" as const,
-};
-
 type MockLmsClient = LmsClient & {
   readonly search: ReturnType<typeof vi.fn<LmsClient["search"]>>;
   readonly play: ReturnType<typeof vi.fn<LmsClient["play"]>>;
   readonly addToQueue: ReturnType<typeof vi.fn<LmsClient["addToQueue"]>>;
 };
 
-type MockLastFmClient = LastFmClient & {
+type MockDiscoveryClient = DiscoveryClient & {
   readonly getTagTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getTagTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getTagTopTracks"]>
   >;
-  readonly searchTags: ReturnType<typeof vi.fn<LastFmClient["searchTags"]>>;
+  readonly searchTags: ReturnType<typeof vi.fn<DiscoveryClient["searchTags"]>>;
 };
 
 const createMockLmsClient = (): MockLmsClient => ({
@@ -66,12 +59,12 @@ const createMockLmsClient = (): MockLmsClient => ({
   addToQueue: vi.fn<LmsClient["addToQueue"]>().mockResolvedValue(ok(undefined)),
 });
 
-const createMockLastFmClient = (): MockLastFmClient => ({
-  ...createLastFmClient(defaultLastFmConfig),
+const createMockDiscoveryClient = (): MockDiscoveryClient => ({
+  ...createFakes().client,
   getTagTopTracks: vi
-    .fn<LastFmClient["getTagTopTracks"]>()
+    .fn<DiscoveryClient["getTagTopTracks"]>()
     .mockResolvedValue(ok([])),
-  searchTags: vi.fn<LastFmClient["searchTags"]>().mockResolvedValue(ok([])),
+  searchTags: vi.fn<DiscoveryClient["searchTags"]>().mockResolvedValue(ok([])),
 });
 
 const parseJson = (body: string): unknown => JSON.parse(body);
@@ -82,7 +75,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const makeTagTrack = (name: string, artist: string): TagTopTrack => ({
   name,
   artist,
-  url: `https://last.fm/${artist}/${name}`,
+  url: `https://example.com/${artist}/${name}`,
 });
 
 const makeSearchResult = (url: string, artist: string): SearchResult => ({
@@ -98,14 +91,14 @@ const makeSearchResult = (url: string, artist: string): SearchResult => ({
 describe("POST /api/genre-radio/start", () => {
   let server: FastifyInstance;
   let mockLmsClient: MockLmsClient;
-  let mockLastFmClient: MockLastFmClient;
+  let mockDiscoveryClient: MockDiscoveryClient;
 
   beforeEach(async () => {
     vi.clearAllMocks();
     mockLmsClient = createMockLmsClient();
-    mockLastFmClient = createMockLastFmClient();
+    mockDiscoveryClient = createMockDiscoveryClient();
     server = Fastify({ logger: false });
-    createGenreRadioRoute(server, mockLmsClient, mockLastFmClient);
+    createGenreRadioRoute(server, mockLmsClient, mockDiscoveryClient);
     await server.ready();
   });
 
@@ -135,8 +128,8 @@ describe("POST /api/genre-radio/start", () => {
     expect(response.statusCode).toBe(400);
   });
 
-  it("returns 503 when Last.fm getTagTopTracks fails", async () => {
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+  it("returns 503 when discovery getTagTopTracks fails", async () => {
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       err({ type: "NetworkError", message: "Connection refused" }),
     );
 
@@ -148,11 +141,11 @@ describe("POST /api/genre-radio/start", () => {
 
     expect(response.statusCode).toBe(503);
     const parsed = parseJson(response.body);
-    expect(isRecord(parsed) && parsed["error"]).toBe("Last.fm unavailable");
+    expect(isRecord(parsed) && parsed["error"]).toBe("Discovery unavailable");
   });
 
   it("returns 404 when getTagTopTracks returns empty array", async () => {
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(ok([]));
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(ok([]));
 
     const response = await server.inject({
       method: "POST",
@@ -168,7 +161,7 @@ describe("POST /api/genre-radio/start", () => {
   });
 
   it("returns 404 when LMS search finds nothing for any track", async () => {
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([
         makeTagTrack("Take Five", "Dave Brubeck"),
         makeTagTrack("So What", "Miles Davis"),
@@ -193,7 +186,7 @@ describe("POST /api/genre-radio/start", () => {
 
   // Use a single track so shuffle has no effect on search mock ordering.
   it("returns 200 with genreName and tracksAdded when tracks found and LMS search succeeds", async () => {
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([makeTagTrack("Take Five", "Dave Brubeck")]),
     );
     mockLmsClient.search.mockResolvedValue(
@@ -216,7 +209,7 @@ describe("POST /api/genre-radio/start", () => {
   });
 
   it("calls setGenreRadioContext with genreName and page 2 on success", async () => {
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([makeTagTrack("Take Five", "Dave Brubeck")]),
     );
     mockLmsClient.search.mockResolvedValue(
@@ -239,7 +232,7 @@ describe("POST /api/genre-radio/start", () => {
   });
 
   it("calls setRadioModeEnabledState(true) on success", async () => {
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([makeTagTrack("Take Five", "Dave Brubeck")]),
     );
     mockLmsClient.search.mockResolvedValue(
@@ -264,7 +257,7 @@ describe("POST /api/genre-radio/start", () => {
   it("calls lmsClient.play with first URL and addToQueue with remaining", async () => {
     // All three tracks are by "Dave Brubeck" — the search mock always returns a matching
     // result for "Dave Brubeck", making the test shuffle-invariant.
-    mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([
         makeTagTrack("Take Five", "Dave Brubeck"),
         makeTagTrack("Blue Rondo", "Dave Brubeck"),

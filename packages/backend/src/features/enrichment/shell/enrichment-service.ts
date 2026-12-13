@@ -1,13 +1,13 @@
 import { ok, err, type Result } from "@signalform/shared";
 import type { Language } from "../../../infrastructure/config/index.js";
-import { mapLastFmError } from "../core/service.js";
+import { mapDiscoveryError } from "../core/service.js";
 import type {
   ArtistEnrichment,
   AlbumEnrichment,
   EnrichmentError,
-  LastFmAlbumInfo,
-  LastFmArtistInfo,
-  LastFmServiceError,
+  DiscoveryAlbumInfo,
+  DiscoveryArtistInfo,
+  DiscoveryServiceError,
   SimilarArtist,
 } from "../core/types.js";
 
@@ -15,7 +15,7 @@ export type ArtistInfoClient = {
   readonly getArtistInfo: (
     name: string,
     language: Language,
-  ) => Promise<Result<LastFmArtistInfo, LastFmServiceError>>;
+  ) => Promise<Result<DiscoveryArtistInfo, DiscoveryServiceError>>;
 };
 
 export type AlbumInfoClient = {
@@ -23,27 +23,27 @@ export type AlbumInfoClient = {
     artist: string,
     album: string,
     language: Language,
-  ) => Promise<Result<LastFmAlbumInfo, LastFmServiceError>>;
+  ) => Promise<Result<DiscoveryAlbumInfo, DiscoveryServiceError>>;
 };
 
 export type SimilarArtistsClient = {
   readonly getSimilarArtists: (
     name: string,
     limit: number,
-  ) => Promise<Result<readonly SimilarArtist[], LastFmServiceError>>;
+  ) => Promise<Result<readonly SimilarArtist[], DiscoveryServiceError>>;
 };
 
 /**
- * Maps a Last.fm client result onto the enrichment error type, applying
+ * Maps a discovery client result onto the enrichment error type, applying
  * `mapValue` to the success payload. Shared by the three enrichment lookups
  * below, which only differ in the upstream call and success shape.
  */
 const mapEnrichmentResult = <T, U>(
-  result: Result<T, LastFmServiceError>,
+  result: Result<T, DiscoveryServiceError>,
   mapValue: (value: T) => U,
 ): Result<U, EnrichmentError> => {
   if (!result.ok) {
-    return err(mapLastFmError(result.error));
+    return err(mapDiscoveryError(result.error));
   }
   return ok(mapValue(result.value));
 };

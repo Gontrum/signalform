@@ -1,7 +1,4 @@
-import type {
-  TagSearchResult,
-  TagTopTrack,
-} from "../../lastfm-client/index.js";
+import type { TagSearchResult, TagTopTrack } from "../types.js";
 import { normalizeName } from "./normalize.js";
 
 type RankedGenre = {

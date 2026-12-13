@@ -188,15 +188,12 @@ test.describe('Recovery live smoke', () => {
       readonly status: string
       readonly dependencies?: {
         readonly lms?: string
-        readonly lastfm?: string
       }
     }
 
-    expect(['healthy', 'degraded']).toContain(healthBody.status)
+    expect(healthBody.status).toBe('healthy')
     expect(healthBody.dependencies?.lms).toBe('connected')
-    expect(['available', 'circuit open', 'degraded']).toContain(
-      healthBody.dependencies?.lastfm ?? '',
-    )
+    expect(Object.keys(healthBody.dependencies ?? {})).toEqual(['lms'])
 
     const configResponse = await request.get('http://127.0.0.1:3001/api/config')
     expect(configResponse.ok()).toBe(true)
@@ -205,12 +202,12 @@ test.describe('Recovery live smoke', () => {
       readonly lmsHost: string
       readonly lmsPort: number
       readonly playerId: string
-      readonly hasLastFmKey: boolean
+      readonly hasListenBrainzToken: boolean
       readonly hasFanartKey: boolean
       readonly isConfigured: boolean
       readonly configuredAt?: string
       readonly language?: string
-      readonly lastFmApiKey?: unknown
+      readonly listenBrainzToken?: unknown
       readonly fanartApiKey?: unknown
     }
 
@@ -218,10 +215,10 @@ test.describe('Recovery live smoke', () => {
     expect(configBody.lmsHost.length).toBeGreaterThan(0)
     expect(configBody.lmsPort).toBeGreaterThan(0)
     expect(configBody.playerId.length).toBeGreaterThan(0)
-    expect(typeof configBody.hasLastFmKey).toBe('boolean')
+    expect(typeof configBody.hasListenBrainzToken).toBe('boolean')
     expect(typeof configBody.hasFanartKey).toBe('boolean')
     expect(['en', 'de']).toContain(configBody.language)
-    expect(configBody).not.toHaveProperty('lastFmApiKey')
+    expect(configBody).not.toHaveProperty('listenBrainzToken')
     expect(configBody).not.toHaveProperty('fanartApiKey')
 
     const discoverResponse = await request.get('http://127.0.0.1:3001/api/setup/discover')

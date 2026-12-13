@@ -7,10 +7,8 @@ type ConfigUpdate = {
   /** `null` clears the stored MAC address; absent leaves it unchanged. */
   readonly lmsMacAddress?: string | null;
   readonly playerId?: string;
-  readonly lastFmApiKey?: string;
   readonly fanartApiKey?: string;
   readonly language?: AppConfig["language"];
-  readonly lastFmSharedSecret?: string;
   readonly discogsToken?: string;
   readonly listenBrainzUsername?: string;
   readonly listenBrainzToken?: string;
@@ -24,9 +22,7 @@ type PublicConfig = {
   readonly lmsPort: number;
   readonly lmsMacAddress?: string;
   readonly playerId: string;
-  readonly hasLastFmKey: boolean;
   readonly hasFanartKey: boolean;
-  readonly hasLastFmSharedSecret: boolean;
   readonly hasDiscogsToken: boolean;
   readonly listenBrainzUsername?: string;
   readonly hasListenBrainzToken: boolean;
@@ -67,11 +63,7 @@ export const maskConfig = (config: AppConfig): PublicConfig => ({
     ? { lmsMacAddress: config.lmsMacAddress }
     : {}),
   playerId: config.playerId,
-  hasLastFmKey: config.lastFmApiKey.trim().length > 0,
   hasFanartKey: config.fanartApiKey.trim().length > 0,
-  hasLastFmSharedSecret:
-    config.lastFmSharedSecret !== undefined &&
-    config.lastFmSharedSecret.trim().length > 0,
   hasDiscogsToken:
     config.discogsToken !== undefined && config.discogsToken.trim().length > 0,
   ...(config.listenBrainzUsername !== undefined
@@ -109,24 +101,15 @@ export const mergeConfigUpdate = (
     existingConfig.lmsMacAddress,
   ),
   playerId: updates.playerId ?? existingConfig.playerId,
-  lastFmApiKey:
-    updates.lastFmApiKey !== undefined
-      ? updates.lastFmApiKey
-      : existingConfig.lastFmApiKey,
   fanartApiKey:
     updates.fanartApiKey !== undefined
       ? updates.fanartApiKey
       : existingConfig.fanartApiKey,
   language: updates.language ?? existingConfig.language,
-  lastFmSharedSecret:
-    updates.lastFmSharedSecret !== undefined
-      ? updates.lastFmSharedSecret
-      : existingConfig.lastFmSharedSecret,
   discogsToken:
     updates.discogsToken !== undefined
       ? updates.discogsToken
       : existingConfig.discogsToken,
-  users: existingConfig.users,
   listenBrainzUsername:
     updates.listenBrainzUsername !== undefined
       ? updates.listenBrainzUsername

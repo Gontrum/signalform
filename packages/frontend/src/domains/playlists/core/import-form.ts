@@ -1,21 +1,21 @@
 import { parseTrackList } from '@signalform/shared'
 
-export type LastFmPeriod = '7day' | '1month' | '12month' | 'overall'
+export type DiscoveryPeriod = '7day' | '1month' | '12month' | 'overall'
 
-export type LastFmImportSource =
-  | { readonly kind: 'top-tracks'; readonly period: LastFmPeriod }
+export type DiscoveryImportSource =
+  | { readonly kind: 'top-tracks'; readonly period: DiscoveryPeriod }
   | { readonly kind: 'loved' }
   | { readonly kind: 'tag'; readonly tag: string }
   | { readonly kind: 'artist'; readonly artist: string }
   | { readonly kind: 'recommended' }
 
-export type LastFmKind = LastFmImportSource['kind']
+export type DiscoveryKind = DiscoveryImportSource['kind']
 
 export type ImportFormState = {
-  readonly sourceMode: 'paste' | 'lastfm'
+  readonly sourceMode: 'paste' | 'discovery'
   readonly text: string
-  readonly lastFmKind: LastFmKind
-  readonly period: LastFmPeriod
+  readonly discoveryKind: DiscoveryKind
+  readonly period: DiscoveryPeriod
   readonly tag: string
   readonly artist: string
   readonly limit: number
@@ -54,15 +54,15 @@ export const planImport = (state: ImportFormState): ImportPlan =>
 
 const isBlank = (value: string): boolean => value.trim() === ''
 
-const hasLastFmInput = (state: ImportFormState): boolean => {
-  if (state.lastFmKind === 'tag') {
+const hasDiscoveryInput = (state: ImportFormState): boolean => {
+  if (state.discoveryKind === 'tag') {
     return !isBlank(state.tag)
   }
-  return state.lastFmKind !== 'artist' || !isBlank(state.artist)
+  return state.discoveryKind !== 'artist' || !isBlank(state.artist)
 }
 
 const hasSourceInput = (state: ImportFormState): boolean =>
-  state.sourceMode === 'paste' ? planImport(state).candidateCount > 0 : hasLastFmInput(state)
+  state.sourceMode === 'paste' ? planImport(state).candidateCount > 0 : hasDiscoveryInput(state)
 
 const hasSaveName = (state: ImportFormState): boolean =>
   !state.saveEnabled || !isBlank(state.saveName)
@@ -72,8 +72,8 @@ export const isImportSubmittable = (state: ImportFormState): boolean =>
 
 // The route's body schema is a discriminatedUnion of `.strict()` members, so any
 // key that does not belong to the chosen kind is a 400.
-export const toLastFmSource = (state: ImportFormState): LastFmImportSource => {
-  const kind = state.lastFmKind
+export const toDiscoverySource = (state: ImportFormState): DiscoveryImportSource => {
+  const kind = state.discoveryKind
   if (kind === 'top-tracks') {
     return { kind, period: state.period }
   }

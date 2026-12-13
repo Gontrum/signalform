@@ -4,10 +4,10 @@
  * Pins the INTENDED behaviour of `replenishGenreQueue` and
  * `replenishPersonalRadioQueue` (comfort + discovery sub-flows).
  *
- * Error-handling contract (all modes): last.fm failures never surface as
+ * Error-handling contract (all modes): discovery failures never surface as
  * "queue-fetch-failed". A CircuitOpenError emits PLAYER_RADIO_UNAVAILABLE and
- * skips with "lastfm-unavailable" (unavailableEmitted: true); any other
- * last.fm error logs a warning and skips with "lastfm-unavailable". The
+ * skips with "discovery-unavailable" (unavailableEmitted: true); any other
+ * discovery error logs a warning and skips with "discovery-unavailable". The
  * discovery→comfort fall-through is intended graceful degradation and is
  * made observable via the "radio.discovery_fell_back_to_comfort" info log.
  *
@@ -23,14 +23,13 @@ import {
   type SearchResult,
 } from "../../../adapters/lms-client/index.js";
 import type {
-  LastFmClient,
+  DiscoveryClient,
   TagTopTrack,
   SimilarArtist,
   ArtistTopTrack,
-  UserTopTrack,
   UserRecentTrack,
   UserLovedTrack,
-} from "../../../adapters/lastfm-client/index.js";
+} from "../../../adapters/discovery-client/index.js";
 import type { TypedSocketIOServer } from "../../../infrastructure/websocket/index.js";
 import {
   PLAYER_UPDATES_ROOM,
@@ -64,13 +63,13 @@ import { loadConfig } from "../../../infrastructure/config/index.js";
 const makeTagTopTrack = (artist: string, name: string): TagTopTrack => ({
   name,
   artist,
-  url: `https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
+  url: `https://example.com/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
 });
 
 const makeSimilarArtist = (name: string, match = 0.8): SimilarArtist => ({
   name,
   match,
-  url: `https://www.last.fm/music/${encodeURIComponent(name)}`,
+  url: `https://example.com/music/${encodeURIComponent(name)}`,
 });
 
 const makeArtistTopTrack = (artist: string, name: string): ArtistTopTrack => ({
@@ -78,14 +77,7 @@ const makeArtistTopTrack = (artist: string, name: string): ArtistTopTrack => ({
   artist,
   playcount: 1000,
   listeners: 500,
-  url: `https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
-});
-
-const makeUserTopTrack = (artist: string, name: string): UserTopTrack => ({
-  name,
-  artist,
-  playcount: 42,
-  url: `https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
+  url: `https://example.com/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
 });
 
 const makeUserRecentTrack = (
@@ -94,13 +86,13 @@ const makeUserRecentTrack = (
 ): UserRecentTrack => ({
   name,
   artist,
-  url: `https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
+  url: `https://example.com/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
 });
 
 const makeUserLovedTrack = (artist: string, name: string): UserLovedTrack => ({
   name,
   artist,
-  url: `https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
+  url: `https://example.com/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(name)}`,
 });
 
 const makeLmsSearchResult = (
@@ -143,12 +135,10 @@ const TEST_APP_CONFIG: AppConfig = {
   lmsHost: "localhost",
   lmsPort: 9000,
   playerId: "player-1",
-  lastFmApiKey: "test-api-key",
   fanartApiKey: "",
   language: "en",
   personalRadioEnabled: true,
   scrobblingEnabled: false,
-  users: [{ id: "u1", name: "David", lastFmUsername: "david" }],
   personalRadioDiscovery: 0,
 };
 
@@ -174,24 +164,24 @@ const TEST_LMS_CONFIG = {
   retryBaseDelayMs: 0,
 } as const;
 
-type MockLastFmClient = LastFmClient & {
+type MockDiscoveryClient = DiscoveryClient & {
   readonly getTagTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getTagTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getTagTopTracks"]>
   >;
   readonly getSimilarArtists: ReturnType<
-    typeof vi.fn<LastFmClient["getSimilarArtists"]>
+    typeof vi.fn<DiscoveryClient["getSimilarArtists"]>
   >;
   readonly getArtistTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getArtistTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getArtistTopTracks"]>
   >;
   readonly getUserTopTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getUserTopTracks"]>
+    typeof vi.fn<DiscoveryClient["getUserTopTracks"]>
   >;
   readonly getUserRecentTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getUserRecentTracks"]>
+    typeof vi.fn<DiscoveryClient["getUserRecentTracks"]>
   >;
   readonly getUserLovedTracks: ReturnType<
-    typeof vi.fn<LastFmClient["getUserLovedTracks"]>
+    typeof vi.fn<DiscoveryClient["getUserLovedTracks"]>
   >;
 };
 
@@ -216,28 +206,24 @@ const isQueueUpdatedCall = (
   return call[0] === "player.queue.updated";
 };
 
-const createMockLastFmClient = (): MockLastFmClient => ({
-  getSimilarTracks: vi.fn<LastFmClient["getSimilarTracks"]>(),
-  getSimilarArtists: vi.fn<LastFmClient["getSimilarArtists"]>(),
-  getArtistInfo: vi.fn<LastFmClient["getArtistInfo"]>(),
-  getAlbumInfo: vi.fn<LastFmClient["getAlbumInfo"]>(),
-  getArtistTopTracks: vi.fn<LastFmClient["getArtistTopTracks"]>(),
-  getArtistTopAlbums: vi.fn<LastFmClient["getArtistTopAlbums"]>(),
-  getTagTopTracks: vi.fn<LastFmClient["getTagTopTracks"]>(),
-  searchTags: vi.fn<LastFmClient["searchTags"]>(),
-  getUserTopArtists: vi.fn<LastFmClient["getUserTopArtists"]>(),
-  getUserTopTracks: vi.fn<LastFmClient["getUserTopTracks"]>(),
-  getUserLovedTracks: vi.fn<LastFmClient["getUserLovedTracks"]>(),
-  getUserRecentTracks: vi.fn<LastFmClient["getUserRecentTracks"]>(),
-  getUserNeighbours: vi.fn<LastFmClient["getUserNeighbours"]>(),
-  getRecommendedTracks: vi.fn<LastFmClient["getRecommendedTracks"]>(),
-  nowPlaying: vi.fn<LastFmClient["nowPlaying"]>(),
-  scrobble: vi.fn<LastFmClient["scrobble"]>(),
+const createMockDiscoveryClient = (): MockDiscoveryClient => ({
+  getSimilarTracks: vi.fn<DiscoveryClient["getSimilarTracks"]>(),
+  getSimilarArtists: vi.fn<DiscoveryClient["getSimilarArtists"]>(),
+  getArtistInfo: vi.fn<DiscoveryClient["getArtistInfo"]>(),
+  getAlbumInfo: vi.fn<DiscoveryClient["getAlbumInfo"]>(),
+  getArtistTopTracks: vi.fn<DiscoveryClient["getArtistTopTracks"]>(),
+  getArtistTopAlbums: vi.fn<DiscoveryClient["getArtistTopAlbums"]>(),
+  getTagTopTracks: vi.fn<DiscoveryClient["getTagTopTracks"]>(),
+  searchTags: vi.fn<DiscoveryClient["searchTags"]>(),
+  getUserTopArtists: vi.fn<DiscoveryClient["getUserTopArtists"]>(),
+  getUserTopTracks: vi.fn<DiscoveryClient["getUserTopTracks"]>(),
+  getUserLovedTracks: vi.fn<DiscoveryClient["getUserLovedTracks"]>(),
+  getUserRecentTracks: vi.fn<DiscoveryClient["getUserRecentTracks"]>(),
+  getRecommendedTracks: vi.fn<DiscoveryClient["getRecommendedTracks"]>(),
+  nowPlaying: vi.fn<DiscoveryClient["nowPlaying"]>(),
+  scrobble: vi.fn<DiscoveryClient["scrobble"]>(),
   love: vi.fn(),
   unlove: vi.fn(),
-  getCircuitState: vi
-    .fn<LastFmClient["getCircuitState"]>()
-    .mockReturnValue("CLOSED"),
 });
 
 const createMockLmsClient = (): MockLmsClient => ({
@@ -303,13 +289,15 @@ const resetMockLmsClient = (mockLmsClient: MockLmsClient): void => {
   mockLmsClient.nextTrack.mockReset().mockResolvedValue(ok(undefined));
 };
 
-const resetMockLastFmClient = (mockLastFmClient: MockLastFmClient): void => {
-  mockLastFmClient.getTagTopTracks.mockReset();
-  mockLastFmClient.getSimilarArtists.mockReset();
-  mockLastFmClient.getArtistTopTracks.mockReset();
-  mockLastFmClient.getUserTopTracks.mockReset();
-  mockLastFmClient.getUserRecentTracks.mockReset();
-  mockLastFmClient.getUserLovedTracks.mockReset();
+const resetMockDiscoveryClient = (
+  mockDiscoveryClient: MockDiscoveryClient,
+): void => {
+  mockDiscoveryClient.getTagTopTracks.mockReset();
+  mockDiscoveryClient.getSimilarArtists.mockReset();
+  mockDiscoveryClient.getArtistTopTracks.mockReset();
+  mockDiscoveryClient.getUserTopTracks.mockReset();
+  mockDiscoveryClient.getUserRecentTracks.mockReset();
+  mockDiscoveryClient.getUserLovedTracks.mockReset();
 };
 
 const resetMockIo = (mockIo: MockIo): void => {
@@ -320,7 +308,7 @@ const resetMockIo = (mockIo: MockIo): void => {
 type TestFixtures = {
   readonly mockEmit: MockIo["emit"];
   readonly mockIo: MockIo;
-  readonly mockLastFmClient: MockLastFmClient;
+  readonly mockDiscoveryClient: MockDiscoveryClient;
   readonly mockLmsClient: MockLmsClient;
 };
 
@@ -329,7 +317,7 @@ const createFixtures = (): TestFixtures => {
   return {
     mockEmit: mockIo.emit,
     mockIo,
-    mockLastFmClient: createMockLastFmClient(),
+    mockDiscoveryClient: createMockDiscoveryClient(),
     mockLmsClient: createMockLmsClient(),
   };
 };
@@ -339,7 +327,7 @@ const fixtures = createFixtures();
 const createEngine = (): RadioEngine =>
   createRadioEngine(
     fixtures.mockLmsClient,
-    fixtures.mockLastFmClient,
+    fixtures.mockDiscoveryClient,
     fixtures.mockIo.io,
     "player-1",
     mockLogger,
@@ -366,7 +354,7 @@ const stubSearchResults = (results: readonly SearchResult[]): void => {
 beforeEach(() => {
   vi.clearAllMocks();
   resetMockIo(fixtures.mockIo);
-  resetMockLastFmClient(fixtures.mockLastFmClient);
+  resetMockDiscoveryClient(fixtures.mockDiscoveryClient);
   resetMockLmsClient(fixtures.mockLmsClient);
   resetRadioRuntimeState();
   stubDiscoveryRatio(0);
@@ -377,7 +365,7 @@ describe("replenishGenreQueue", () => {
     const engine = createEngine();
     setGenreRadioContext({ genreName: "jazz", page: 3 });
 
-    fixtures.mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([makeTagTopTrack("Herbie Hancock", "Chameleon")]),
     );
     const searchResult = makeLmsSearchResult("Herbie Hancock", "Chameleon");
@@ -390,7 +378,7 @@ describe("replenishGenreQueue", () => {
 
     await engine.handleQueueEnd("Seed Artist", "Seed Title");
 
-    expect(fixtures.mockLastFmClient.getTagTopTracks).toHaveBeenCalledWith(
+    expect(fixtures.mockDiscoveryClient.getTagTopTracks).toHaveBeenCalledWith(
       "jazz",
       3,
       50,
@@ -423,11 +411,11 @@ describe("replenishGenreQueue", () => {
     });
   });
 
-  test("last.fm CircuitOpenError: emits player.radio.unavailable, skips with lastfm-unavailable, no LMS search", async () => {
+  test("discovery CircuitOpenError: emits player.radio.unavailable, skips with discovery-unavailable, no LMS search", async () => {
     const engine = createEngine();
     setGenreRadioContext({ genreName: "jazz", page: 1 });
 
-    fixtures.mockLastFmClient.getTagTopTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getTagTopTracks.mockResolvedValue({
       ok: false,
       error: { type: "CircuitOpenError", message: "circuit open" },
     });
@@ -436,7 +424,7 @@ describe("replenishGenreQueue", () => {
 
     expect(outcome).toEqual({
       status: "skipped",
-      reason: "lastfm-unavailable",
+      reason: "discovery-unavailable",
       unavailableEmitted: true,
     });
     expect(fixtures.mockEmit).toHaveBeenCalledWith(
@@ -450,11 +438,11 @@ describe("replenishGenreQueue", () => {
     expect(fixtures.mockLmsClient.addToQueue).not.toHaveBeenCalled();
   });
 
-  test("other last.fm error: skips with lastfm-unavailable, does NOT emit player.radio.unavailable", async () => {
+  test("other discovery error: skips with discovery-unavailable, does NOT emit player.radio.unavailable", async () => {
     const engine = createEngine();
     setGenreRadioContext({ genreName: "jazz", page: 1 });
 
-    fixtures.mockLastFmClient.getTagTopTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getTagTopTracks.mockResolvedValue({
       ok: false,
       error: { type: "NetworkError", message: "connection refused" },
     });
@@ -463,7 +451,7 @@ describe("replenishGenreQueue", () => {
 
     expect(outcome).toEqual({
       status: "skipped",
-      reason: "lastfm-unavailable",
+      reason: "discovery-unavailable",
     });
     expect(fixtures.mockEmit).not.toHaveBeenCalledWith(
       PLAYER_RADIO_UNAVAILABLE,
@@ -471,7 +459,7 @@ describe("replenishGenreQueue", () => {
     );
     expect(mockLogger.warn).toHaveBeenCalledWith(
       "Genre Radio: tag.getTopTracks failed",
-      expect.objectContaining({ event: "radio.genre_lastfm_failed" }),
+      expect.objectContaining({ event: "radio.genre_discovery_failed" }),
     );
     expect(fixtures.mockLmsClient.addToQueue).not.toHaveBeenCalled();
   });
@@ -480,7 +468,7 @@ describe("replenishGenreQueue", () => {
     const engine = createEngine();
     setGenreRadioContext({ genreName: "obscuregenre", page: 99 });
 
-    fixtures.mockLastFmClient.getTagTopTracks.mockResolvedValue(ok([]));
+    fixtures.mockDiscoveryClient.getTagTopTracks.mockResolvedValue(ok([]));
 
     const outcome = await engine.replenishAfterRemoval("Seed", "Title");
 
@@ -501,7 +489,7 @@ describe("replenishGenreQueue", () => {
     const alreadyQueued = makeQueueTrack("Herbie Hancock", "Chameleon", 1);
     fixtures.mockLmsClient.getQueue.mockResolvedValue(ok([alreadyQueued]));
 
-    fixtures.mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([
         makeTagTopTrack("Herbie Hancock", "Chameleon"),
         makeTagTopTrack("Wayne Shorter", "Footprints"),
@@ -522,7 +510,7 @@ describe("replenishGenreQueue", () => {
     const engine = createEngine();
     setGenreRadioContext({ genreName: "jazz", page: 1 });
 
-    fixtures.mockLastFmClient.getTagTopTracks.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getTagTopTracks.mockResolvedValue(
       ok([makeTagTopTrack("Herbie Hancock", "Chameleon")]),
     );
     fixtures.mockLmsClient.getQueue.mockResolvedValue({
@@ -542,7 +530,7 @@ describe("replenishGenreQueue", () => {
   });
 });
 
-// Personal radio: comfort channel (discoveryRatio = 0)
+// Personal radio
 
 describe("replenishPersonalRadioQueue — comfort channel", () => {
   test("happy path: rotates seed by cycle, fetches similar artists + top tracks, filters by recent, adds and increments cycle", async () => {
@@ -550,17 +538,16 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
     setPersonalRadioContext({
       username: "david",
       seedArtists: ["Miles Davis", "John Coltrane"],
-      neighbours: [],
       cycle: 0,
     });
 
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Kamasi Washington")]),
     );
-    fixtures.mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([makeArtistTopTrack("Kamasi Washington", "Truth")]),
     );
-    fixtures.mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
+    fixtures.mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(ok([]));
     const searchResult = makeLmsSearchResult("Kamasi Washington", "Truth");
     stubSearchResults([searchResult]);
     fixtures.mockLmsClient.getQueue
@@ -572,18 +559,16 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
     await engine.handleQueueEnd("Seed", "Title");
 
     // cycle 0 % 2 seeds → first seed
-    expect(fixtures.mockLastFmClient.getSimilarArtists).toHaveBeenCalledWith(
+    expect(fixtures.mockDiscoveryClient.getSimilarArtists).toHaveBeenCalledWith(
       "Miles Davis",
       20,
     );
-    expect(fixtures.mockLastFmClient.getArtistTopTracks).toHaveBeenCalledWith(
-      "Kamasi Washington",
-      8,
-    );
-    expect(fixtures.mockLastFmClient.getUserRecentTracks).toHaveBeenCalledWith(
-      "david",
-      30,
-    );
+    expect(
+      fixtures.mockDiscoveryClient.getArtistTopTracks,
+    ).toHaveBeenCalledWith("Kamasi Washington", 8);
+    expect(
+      fixtures.mockDiscoveryClient.getUserRecentTracks,
+    ).toHaveBeenCalledWith("david", 30);
     expect(fixtures.mockLmsClient.addToQueue).toHaveBeenCalledExactlyOnceWith(
       searchResult.url,
     );
@@ -607,20 +592,19 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
     setPersonalRadioContext({
       username: "david",
       seedArtists: ["Miles Davis"],
-      neighbours: [],
       cycle: 0,
     });
 
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Kamasi Washington")]),
     );
-    fixtures.mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([
         makeArtistTopTrack("Kenny Garrett", "Sing a Song of Song"),
         makeArtistTopTrack("Wayne Shorter", "Footprints"),
       ]),
     );
-    fixtures.mockLastFmClient.getUserRecentTracks.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(
       ok([makeUserRecentTrack("Kenny Garrett", "Sing a Song of Song")]),
     );
     const excludedResult = makeLmsSearchResult(
@@ -637,27 +621,26 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
     );
   });
 
-  test("getSimilarArtists non-circuit error: skips with lastfm-unavailable, logs warn, does NOT emit player.radio.unavailable", async () => {
+  test("getSimilarArtists non-circuit error: skips with discovery-unavailable, logs warn, does NOT emit player.radio.unavailable", async () => {
     const engine = createEngine();
     setPersonalRadioContext({
       username: "david",
       seedArtists: ["Miles Davis"],
-      neighbours: [],
       cycle: 0,
     });
 
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue({
       ok: false,
       error: { type: "NetworkError", message: "artist lookup failed" },
     });
 
     const outcome = await engine.replenishAfterRemoval("Seed", "Title");
 
-    // A last.fm failure must NOT surface as queue-fetch-failed — it mirrors
-    // the genre path: skipped/lastfm-unavailable without an emit.
+    // A discovery failure must NOT surface as queue-fetch-failed — it mirrors
+    // the genre path: skipped/discovery-unavailable without an emit.
     expect(outcome).toEqual({
       status: "skipped",
-      reason: "lastfm-unavailable",
+      reason: "discovery-unavailable",
     });
     expect(fixtures.mockEmit).not.toHaveBeenCalledWith(
       PLAYER_RADIO_UNAVAILABLE,
@@ -666,23 +649,22 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
     expect(mockLogger.warn).toHaveBeenCalledWith(
       "Personal Radio: artist.getSimilar failed",
       expect.objectContaining({
-        event: "radio.personal_lastfm_failed",
+        event: "radio.personal_discovery_failed",
         seedArtist: "Miles Davis",
       }),
     );
     expect(fixtures.mockLmsClient.addToQueue).not.toHaveBeenCalled();
   });
 
-  test("getSimilarArtists CircuitOpenError: emits player.radio.unavailable once, skips with lastfm-unavailable", async () => {
+  test("getSimilarArtists CircuitOpenError: emits player.radio.unavailable once, skips with discovery-unavailable", async () => {
     const engine = createEngine();
     setPersonalRadioContext({
       username: "david",
       seedArtists: ["Miles Davis"],
-      neighbours: [],
       cycle: 0,
     });
 
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue({
       ok: false,
       error: { type: "CircuitOpenError", message: "circuit open" },
     });
@@ -691,7 +673,7 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
 
     expect(outcome).toEqual({
       status: "skipped",
-      reason: "lastfm-unavailable",
+      reason: "discovery-unavailable",
       unavailableEmitted: true,
     });
     const unavailableCalls = fixtures.mockEmit.mock.calls.filter(
@@ -706,22 +688,21 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
     expect(fixtures.mockLmsClient.addToQueue).not.toHaveBeenCalled();
   });
 
-  test("ALL getArtistTopTracks fetches fail with CircuitOpenError: emits player.radio.unavailable, skips with lastfm-unavailable", async () => {
+  test("ALL getArtistTopTracks fetches fail with CircuitOpenError: emits player.radio.unavailable, skips with discovery-unavailable", async () => {
     const engine = createEngine();
     setPersonalRadioContext({
       username: "david",
       seedArtists: ["Miles Davis"],
-      neighbours: [],
       cycle: 0,
     });
 
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([
         makeSimilarArtist("Kamasi Washington"),
         makeSimilarArtist("Wayne Shorter"),
       ]),
     );
-    fixtures.mockLastFmClient.getArtistTopTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getArtistTopTracks.mockResolvedValue({
       ok: false,
       error: { type: "CircuitOpenError", message: "circuit open" },
     });
@@ -730,7 +711,7 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
 
     expect(outcome).toEqual({
       status: "skipped",
-      reason: "lastfm-unavailable",
+      reason: "discovery-unavailable",
       unavailableEmitted: true,
     });
     expect(fixtures.mockEmit).toHaveBeenCalledWith(
@@ -745,17 +726,16 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
     setPersonalRadioContext({
       username: "david",
       seedArtists: ["Miles Davis"],
-      neighbours: [],
       cycle: 0,
     });
 
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([
         makeSimilarArtist("Kamasi Washington"),
         makeSimilarArtist("Wayne Shorter"),
       ]),
     );
-    fixtures.mockLastFmClient.getArtistTopTracks
+    fixtures.mockDiscoveryClient.getArtistTopTracks
       .mockResolvedValueOnce({
         ok: false,
         error: { type: "CircuitOpenError", message: "circuit open" },
@@ -763,7 +743,7 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
       .mockResolvedValueOnce(
         ok([makeArtistTopTrack("Wayne Shorter", "Footprints")]),
       );
-    fixtures.mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
+    fixtures.mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(ok([]));
     const searchResult = makeLmsSearchResult("Wayne Shorter", "Footprints");
     stubSearchResults([searchResult]);
 
@@ -783,20 +763,19 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
     setPersonalRadioContext({
       username: "david",
       seedArtists: ["Miles Davis"],
-      neighbours: [],
       cycle: 0,
     });
 
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Kamasi Washington")]),
     );
-    fixtures.mockLastFmClient.getArtistTopTracks.mockResolvedValue(ok([]));
+    fixtures.mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(ok([]));
 
     const outcome = await engine.replenishAfterRemoval("Seed", "Title");
 
     expect(outcome).toEqual({ status: "skipped", reason: "no-candidates" });
     expect(
-      fixtures.mockLastFmClient.getUserRecentTracks,
+      fixtures.mockDiscoveryClient.getUserRecentTracks,
     ).not.toHaveBeenCalled();
     expect(fixtures.mockLmsClient.addToQueue).not.toHaveBeenCalled();
     // Cycle is NOT incremented on skip
@@ -810,286 +789,72 @@ describe("replenishPersonalRadioQueue — comfort channel", () => {
     setPersonalRadioContext({
       username: "david",
       seedArtists: ["Miles Davis", "John Coltrane"],
-      neighbours: [],
       cycle: 1,
     });
 
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue(ok([]));
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue(ok([]));
 
     const outcome = await engine.replenishAfterRemoval("Seed", "Title");
 
     expect(
-      fixtures.mockLastFmClient.getSimilarArtists,
+      fixtures.mockDiscoveryClient.getSimilarArtists,
     ).toHaveBeenCalledExactlyOnceWith("John Coltrane", 20);
     // Empty similar-artist list → no candidates
     expect(outcome).toEqual({ status: "skipped", reason: "no-candidates" });
   });
 });
 
-// Personal radio: discovery channel (discoveryRatio = 100)
-
-describe("replenishPersonalRadioQueue — discovery channel", () => {
-  test("happy path: fetches neighbour top tracks, filters by recent, adds and increments cycle", async () => {
-    const engine = createEngine();
-    setPersonalRadioContext({
-      username: "david",
-      seedArtists: ["Miles Davis"],
-      neighbours: ["jazzfan42"],
-      cycle: 0,
-    });
-    stubDiscoveryRatio(100);
-
-    fixtures.mockLastFmClient.getUserTopTracks.mockResolvedValue(
-      ok([makeUserTopTrack("Alice Coltrane", "Journey in Satchidananda")]),
-    );
-    fixtures.mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
-    const searchResult = makeLmsSearchResult(
-      "Alice Coltrane",
-      "Journey in Satchidananda",
-    );
-    stubSearchResults([searchResult]);
-    fixtures.mockLmsClient.getQueue
-      .mockResolvedValueOnce(ok([]))
-      .mockResolvedValueOnce(
-        ok([makeQueueTrack("Alice Coltrane", "Journey in Satchidananda", 1)]),
-      );
-
-    await engine.handleQueueEnd("Seed", "Title");
-
-    expect(fixtures.mockLastFmClient.getUserTopTracks).toHaveBeenCalledWith(
-      "jazzfan42",
-      "overall",
-      15,
-    );
-    expect(fixtures.mockLastFmClient.getUserRecentTracks).toHaveBeenCalledWith(
-      "david",
-      30,
-    );
-    // Comfort channel is never consulted on the discovery happy path
-    expect(fixtures.mockLastFmClient.getSimilarArtists).not.toHaveBeenCalled();
-    expect(fixtures.mockLmsClient.addToQueue).toHaveBeenCalledExactlyOnceWith(
-      searchResult.url,
-    );
-
-    const queueUpdatedCall =
-      fixtures.mockEmit.mock.calls.find(isQueueUpdatedCall);
-    expect(queueUpdatedCall).toBeDefined();
-    expect(queueUpdatedCall?.[1]).toMatchObject({
-      playerId: "player-1",
-      radioModeActive: true,
-    });
-
-    expect(getRadioQueueState().personalRadioContext).toMatchObject({
-      cycle: 1,
-    });
-  });
-
-  test("recent-track exclusion: candidate present in getUserRecentTracks is skipped", async () => {
-    const engine = createEngine();
-    setPersonalRadioContext({
-      username: "david",
-      seedArtists: ["Miles Davis"],
-      neighbours: ["jazzfan42"],
-      cycle: 0,
-    });
-    stubDiscoveryRatio(100);
-
-    fixtures.mockLastFmClient.getUserTopTracks.mockResolvedValue(
-      ok([
-        makeUserTopTrack("Pharoah Sanders", "The Creator Has a Master Plan"),
-        makeUserTopTrack("Alice Coltrane", "Blue Nile"),
-      ]),
-    );
-    fixtures.mockLastFmClient.getUserRecentTracks.mockResolvedValue(
-      ok([
-        makeUserRecentTrack("Pharoah Sanders", "The Creator Has a Master Plan"),
-      ]),
-    );
-    const excludedResult = makeLmsSearchResult(
-      "Pharoah Sanders",
-      "The Creator Has a Master Plan",
-    );
-    const remainingResult = makeLmsSearchResult("Alice Coltrane", "Blue Nile");
-    stubSearchResults([excludedResult, remainingResult]);
-
-    await engine.handleQueueEnd("Seed", "Title");
-
-    expect(fixtures.mockLmsClient.addToQueue).toHaveBeenCalledExactlyOnceWith(
-      remainingResult.url,
-    );
-  });
-
-  test("empty seedArtists: skips with no-candidates before loading config or calling last.fm", async () => {
+describe("replenishPersonalRadioQueue — seed guard and ratio", () => {
+  test("empty seedArtists: skips with no-candidates before any discovery call", async () => {
     const engine = createEngine();
     setPersonalRadioContext({
       username: "david",
       seedArtists: [],
-      neighbours: ["jazzfan42"],
       cycle: 0,
     });
 
     const outcome = await engine.replenishAfterRemoval("Seed", "Title");
 
     expect(outcome).toEqual({ status: "skipped", reason: "no-candidates" });
-    // Guard sits above the config load and every last.fm call
-    expect(loadConfig).not.toHaveBeenCalled();
-    expect(fixtures.mockLastFmClient.getUserTopTracks).not.toHaveBeenCalled();
-    expect(fixtures.mockLastFmClient.getSimilarArtists).not.toHaveBeenCalled();
     expect(
-      fixtures.mockLastFmClient.getUserRecentTracks,
+      fixtures.mockDiscoveryClient.getSimilarArtists,
+    ).not.toHaveBeenCalled();
+    expect(
+      fixtures.mockDiscoveryClient.getUserRecentTracks,
     ).not.toHaveBeenCalled();
   });
 
-  test("neighbour top tracks empty: falls through to the comfort channel and logs radio.discovery_fell_back_to_comfort", async () => {
+  test("a discovery ratio of 100 still replenishes from similar artists, never from other users' top tracks", async () => {
     const engine = createEngine();
     setPersonalRadioContext({
       username: "david",
       seedArtists: ["Miles Davis"],
-      neighbours: ["jazzfan42"],
       cycle: 0,
     });
     stubDiscoveryRatio(100);
 
-    fixtures.mockLastFmClient.getUserTopTracks.mockResolvedValue(ok([]));
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue(ok([]));
-
-    const outcome = await engine.replenishAfterRemoval("Seed", "Title");
-
-    // Intended graceful degradation: discovery yields nothing → comfort runs
-    expect(fixtures.mockLastFmClient.getUserTopTracks).toHaveBeenCalledWith(
-      "jazzfan42",
-      "overall",
-      15,
-    );
-    expect(fixtures.mockLastFmClient.getSimilarArtists).toHaveBeenCalledWith(
-      "Miles Davis",
-      20,
-    );
-    expect(outcome).toEqual({ status: "skipped", reason: "no-candidates" });
-    // ...and the fall-back is observable in logs
-    expect(mockLogger.info).toHaveBeenCalledWith(
-      "Personal Radio: discovery fell back to comfort",
-      expect.objectContaining({
-        event: "radio.discovery_fell_back_to_comfort",
-        channel: "discovery",
-        reason: "no-candidates",
-        username: "david",
-        neighbourUsername: "jazzfan42",
-        cycle: 0,
-      }),
-    );
-  });
-
-  test("getUserTopTracks CircuitOpenError: falls through to comfort (logged as lastfm-error); comfort circuit branch emits player.radio.unavailable once", async () => {
-    const engine = createEngine();
-    setPersonalRadioContext({
-      username: "david",
-      seedArtists: ["Miles Davis"],
-      neighbours: ["jazzfan42"],
-      cycle: 0,
-    });
-    stubDiscoveryRatio(100);
-
-    // Circuit is open: both the discovery and the comfort fetch fail fast
-    fixtures.mockLastFmClient.getUserTopTracks.mockResolvedValue({
-      ok: false,
-      error: { type: "CircuitOpenError", message: "circuit open" },
-    });
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue({
-      ok: false,
-      error: { type: "CircuitOpenError", message: "circuit open" },
-    });
-
-    const outcome = await engine.replenishAfterRemoval("Seed", "Title");
-
-    // Implemented semantics: a discovery last.fm failure is never terminal —
-    // it degrades to comfort, which owns the terminal error contract.
-    expect(mockLogger.info).toHaveBeenCalledWith(
-      "Personal Radio: discovery fell back to comfort",
-      expect.objectContaining({
-        event: "radio.discovery_fell_back_to_comfort",
-        channel: "discovery",
-        reason: "lastfm-error",
-        neighbourUsername: "jazzfan42",
-      }),
-    );
-    expect(outcome).toEqual({
-      status: "skipped",
-      reason: "lastfm-unavailable",
-      unavailableEmitted: true,
-    });
-    const unavailableCalls = fixtures.mockEmit.mock.calls.filter(
-      (call) => call[0] === PLAYER_RADIO_UNAVAILABLE,
-    );
-    expect(unavailableCalls).toHaveLength(1);
-    expect(unavailableCalls[0]?.[1]).toMatchObject({
-      playerId: "player-1",
-      message: "Radio mode temporarily unavailable",
-    });
-    expect(fixtures.mockLmsClient.addToQueue).not.toHaveBeenCalled();
-  });
-
-  test("getUserTopTracks non-circuit error: falls through to comfort, which can still succeed", async () => {
-    const engine = createEngine();
-    setPersonalRadioContext({
-      username: "david",
-      seedArtists: ["Miles Davis"],
-      neighbours: ["jazzfan42"],
-      cycle: 0,
-    });
-    stubDiscoveryRatio(100);
-
-    fixtures.mockLastFmClient.getUserTopTracks.mockResolvedValue({
-      ok: false,
-      error: { type: "NetworkError", message: "neighbour lookup failed" },
-    });
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
       ok([makeSimilarArtist("Kamasi Washington")]),
     );
-    fixtures.mockLastFmClient.getArtistTopTracks.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getArtistTopTracks.mockResolvedValue(
       ok([makeArtistTopTrack("Kamasi Washington", "Truth")]),
     );
-    fixtures.mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
+    fixtures.mockDiscoveryClient.getUserRecentTracks.mockResolvedValue(ok([]));
     const searchResult = makeLmsSearchResult("Kamasi Washington", "Truth");
     stubSearchResults([searchResult]);
 
     await engine.handleQueueEnd("Seed", "Title");
 
-    expect(mockLogger.info).toHaveBeenCalledWith(
-      "Personal Radio: discovery fell back to comfort",
-      expect.objectContaining({
-        event: "radio.discovery_fell_back_to_comfort",
-        reason: "lastfm-error",
-      }),
-    );
-    expect(fixtures.mockEmit).not.toHaveBeenCalledWith(
-      PLAYER_RADIO_UNAVAILABLE,
-      expect.anything(),
+    expect(
+      fixtures.mockDiscoveryClient.getUserTopTracks,
+    ).not.toHaveBeenCalled();
+    expect(fixtures.mockDiscoveryClient.getSimilarArtists).toHaveBeenCalledWith(
+      "Miles Davis",
+      20,
     );
     expect(fixtures.mockLmsClient.addToQueue).toHaveBeenCalledExactlyOnceWith(
       searchResult.url,
     );
-  });
-
-  test("loadConfig ratio drives channel choice: ratio 0 forces comfort even with neighbours available", async () => {
-    const engine = createEngine();
-    setPersonalRadioContext({
-      username: "david",
-      seedArtists: ["Miles Davis"],
-      neighbours: ["jazzfan42"],
-      cycle: 0,
-    });
-    stubDiscoveryRatio(0);
-
-    fixtures.mockLastFmClient.getSimilarArtists.mockResolvedValue(ok([]));
-
-    const outcome = await engine.replenishAfterRemoval("Seed", "Title");
-
-    expect(fixtures.mockLastFmClient.getUserTopTracks).not.toHaveBeenCalled();
-    expect(
-      fixtures.mockLastFmClient.getSimilarArtists,
-    ).toHaveBeenCalledExactlyOnceWith("Miles Davis", 20);
-    expect(outcome).toEqual({ status: "skipped", reason: "no-candidates" });
   });
 });
 
@@ -1098,7 +863,7 @@ describe("replenishLovedRadioQueue", () => {
     const engine = createEngine();
     setLovedRadioContext({ username: "david" });
 
-    fixtures.mockLastFmClient.getUserLovedTracks.mockResolvedValue(
+    fixtures.mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(
       ok([makeUserLovedTrack("Radiohead", "Creep")]),
     );
     const searchResult = makeLmsSearchResult("Radiohead", "Creep");
@@ -1109,10 +874,9 @@ describe("replenishLovedRadioQueue", () => {
 
     await engine.handleQueueEnd("Seed Artist", "Seed Title");
 
-    expect(fixtures.mockLastFmClient.getUserLovedTracks).toHaveBeenCalledWith(
-      "david",
-      200,
-    );
+    expect(
+      fixtures.mockDiscoveryClient.getUserLovedTracks,
+    ).toHaveBeenCalledWith("david", 200);
     expect(fixtures.mockLmsClient.addToQueue).toHaveBeenCalledExactlyOnceWith(
       searchResult.url,
     );
@@ -1135,11 +899,11 @@ describe("replenishLovedRadioQueue", () => {
     ]);
   });
 
-  test("last.fm CircuitOpenError: emits player.radio.unavailable, skips with lastfm-unavailable, no LMS search", async () => {
+  test("discovery CircuitOpenError: emits player.radio.unavailable, skips with discovery-unavailable, no LMS search", async () => {
     const engine = createEngine();
     setLovedRadioContext({ username: "david" });
 
-    fixtures.mockLastFmClient.getUserLovedTracks.mockResolvedValue({
+    fixtures.mockDiscoveryClient.getUserLovedTracks.mockResolvedValue({
       ok: false,
       error: { type: "CircuitOpenError", message: "circuit open" },
     });
@@ -1148,7 +912,7 @@ describe("replenishLovedRadioQueue", () => {
 
     expect(outcome).toEqual({
       status: "skipped",
-      reason: "lastfm-unavailable",
+      reason: "discovery-unavailable",
       unavailableEmitted: true,
     });
     expect(fixtures.mockEmit).toHaveBeenCalledWith(
@@ -1166,7 +930,7 @@ describe("replenishLovedRadioQueue", () => {
     const engine = createEngine();
     setLovedRadioContext({ username: "david" });
 
-    fixtures.mockLastFmClient.getUserLovedTracks.mockResolvedValue(ok([]));
+    fixtures.mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(ok([]));
 
     const outcome = await engine.replenishAfterRemoval("Seed", "Title");
 

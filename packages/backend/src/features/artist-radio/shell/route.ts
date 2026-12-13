@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import type { LmsClient } from "../../../adapters/lms-client/index.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import { buildArtistRadioSeeds } from "../core/service.js";
 import { normalizeArtist } from "../../../infrastructure/normalizeArtist.js";
 import { recordUserTransportCommand } from "../../../infrastructure/transport-commands.js";
@@ -14,7 +14,7 @@ const StartArtistRadioBodySchema = z.object({
 export const createArtistRadioRoute = (
   fastify: FastifyInstance,
   lmsClient: LmsClient,
-  lastFmClient: LastFmClient,
+  discoveryClient: DiscoveryClient,
 ): void => {
   fastify.post<{ readonly Body: unknown }>(
     "/api/artist-radio/start",
@@ -32,14 +32,14 @@ export const createArtistRadioRoute = (
       const { artistName } = bodyValidation.data;
 
       const [artistTopTracksResult, similarArtistsResult] = await Promise.all([
-        lastFmClient.getArtistTopTracks(artistName, 4),
-        lastFmClient.getSimilarArtists(artistName, 8),
+        discoveryClient.getArtistTopTracks(artistName, 4),
+        discoveryClient.getSimilarArtists(artistName, 8),
       ]);
 
       if (!artistTopTracksResult.ok && !similarArtistsResult.ok) {
         return reply.code(503).send({
-          message: "last.fm not reachable",
-          code: "LASTFM_UNAVAILABLE",
+          message: "Discovery not reachable",
+          code: "DISCOVERY_UNAVAILABLE",
         });
       }
 
@@ -52,7 +52,7 @@ export const createArtistRadioRoute = (
 
       const similarArtistTopTracksEntries = await Promise.all(
         similarArtists.map(async (a) => {
-          const r = await lastFmClient.getArtistTopTracks(a.name, 2);
+          const r = await discoveryClient.getArtistTopTracks(a.name, 2);
           return [a.name, r.ok ? r.value : []] as const;
         }),
       );

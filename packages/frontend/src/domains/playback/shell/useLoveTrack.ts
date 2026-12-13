@@ -1,8 +1,8 @@
-import { ref, watch } from 'vue'
+import { onScopeDispose, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { usePlaybackStore } from './usePlaybackStore'
-import { getConfig } from '@/platform/api/configApi'
-import { loveTrack, unloveTrack } from '@/platform/api/lastFmLoveApi'
+import { getConfig, onConfigUpdated } from '@/platform/api/configApi'
+import { loveTrack, unloveTrack } from '@/platform/api/loveApi'
 
 type UseLoveTrackResult = {
   readonly canLove: Ref<boolean>
@@ -17,8 +17,18 @@ export const useLoveTrack = (): UseLoveTrackResult => {
   const isLoved = ref(false)
   const isLoving = ref(false)
 
+  const hasSavedConfig = { current: false }
+  const unsubscribe = onConfigUpdated((config) => {
+    hasSavedConfig.current = true
+    canLove.value = config.hasListenBrainzToken
+  })
+  onScopeDispose(unsubscribe, true)
+
   void getConfig().then((result) => {
-    canLove.value = result.ok && result.value.hasListenBrainzToken
+    // A save that landed first is newer than this initial read.
+    if (!hasSavedConfig.current) {
+      canLove.value = result.ok && result.value.hasListenBrainzToken
+    }
   })
 
   watch(

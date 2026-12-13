@@ -1,5 +1,5 @@
 /**
- * Determines whether a track should be scrobbled based on Last.fm rules:
+ * Determines whether a track should be scrobbled based on the standard scrobble rules:
  * - Track must have played for at least 240 seconds, OR
  * - Track must have played for at least half its duration
  * - Minimum: 30 seconds must have elapsed
@@ -19,3 +19,14 @@ export const shouldScrobble = ({
   }
   return elapsedSeconds >= 240 || elapsedSeconds >= durationSeconds / 2;
 };
+
+export const isScrobblingActive = ({
+  scrobblingEnabled,
+  listenBrainzToken,
+}: {
+  readonly scrobblingEnabled: boolean;
+  readonly listenBrainzToken?: string;
+}): boolean =>
+  scrobblingEnabled &&
+  listenBrainzToken !== undefined &&
+  listenBrainzToken.trim().length > 0;

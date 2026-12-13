@@ -1,9 +1,11 @@
 import { loadConfig } from "../../../infrastructure/config/index.js";
 import { listenBrainzCredentials } from "../../config/core/service.js";
-import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
+import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type { LmsPlayerStatus } from "../../../infrastructure/websocket/handlers.js";
-import { resolveActiveUser } from "../../users/index.js";
-import { shouldScrobble } from "../core/scrobble-decider.js";
+import {
+  isScrobblingActive,
+  shouldScrobble,
+} from "../core/scrobble-decider.js";
 
 type ScrobbleState = {
   readonly trackId: string;
@@ -16,8 +18,7 @@ type ScrobbleState = {
 };
 
 export const createScrobbler = (
-  lastFmClient: LastFmClient,
-  getActiveListenerId: () => string | undefined,
+  discoveryClient: DiscoveryClient,
 ): {
   readonly onStatusUpdate: (
     previousStatus: LmsPlayerStatus | null,
@@ -37,14 +38,13 @@ export const createScrobbler = (
     }
     const config = configResult.value;
     if (
-      !config.scrobblingEnabled ||
-      listenBrainzCredentials(config).token === undefined
+      !isScrobblingActive({
+        scrobblingEnabled: config.scrobblingEnabled,
+        listenBrainzToken: listenBrainzCredentials(config).token,
+      })
     ) {
       return;
     }
-    const user = resolveActiveUser(config.users, getActiveListenerId());
-    const sessionKey = user?.lastFmSessionKey ?? "";
-    const sharedSecret = config.lastFmSharedSecret ?? "";
 
     const track = currentStatus.currentTrack;
     if (currentStatus.mode !== "play" || track === undefined) {
@@ -73,13 +73,11 @@ export const createScrobbler = (
 
     if (!s.nowPlayingSent) {
       stateRef.current = { ...s, nowPlayingSent: true };
-      void lastFmClient
+      void discoveryClient
         .nowPlaying({
           artist: s.artist,
           track: s.title,
           duration: s.duration > 0 ? s.duration : undefined,
-          sessionKey,
-          sharedSecret,
         })
         .catch(() => undefined);
     }
@@ -93,14 +91,12 @@ export const createScrobbler = (
         if (updated !== null) {
           stateRef.current = { ...updated, scrobbled: true };
         }
-        void lastFmClient
+        void discoveryClient
           .scrobble({
             artist: s.artist,
             track: s.title,
             timestamp: s.startedAt,
             duration: s.duration > 0 ? s.duration : undefined,
-            sessionKey,
-            sharedSecret,
           })
           .catch(() => undefined);
       }

@@ -216,7 +216,6 @@ describe("playAndQueue", () => {
     setPersonalRadioContext({
       username: "testuser",
       seedArtists: ["Misfits"],
-      neighbours: [],
       cycle: 1,
     });
     setLovedRadioContext({ username: "testuser" });

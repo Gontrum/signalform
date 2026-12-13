@@ -25,7 +25,7 @@ describe('GenreRadioPanel', () => {
   it('input triggers debounced tag search after typing', async () => {
     const { searchTags } = await import('@/platform/api/genreRadioApi')
     vi.mocked(searchTags).mockResolvedValue([
-      { name: 'Jazz', count: 100, url: 'https://last.fm/tag/jazz' },
+      { name: 'Jazz', count: 100, url: 'https://example.org/tag/jazz' },
     ])
 
     vi.useFakeTimers()
@@ -49,8 +49,8 @@ describe('GenreRadioPanel', () => {
   it('shows suggestions after searchTags returns results', async () => {
     const { searchTags } = await import('@/platform/api/genreRadioApi')
     vi.mocked(searchTags).mockResolvedValue([
-      { name: 'Jazz', count: 50, url: 'https://last.fm/tag/jazz' },
-      { name: 'Punk', count: 30, url: 'https://last.fm/tag/punk' },
+      { name: 'Jazz', count: 50, url: 'https://example.org/tag/jazz' },
+      { name: 'Punk', count: 30, url: 'https://example.org/tag/punk' },
     ])
 
     vi.useFakeTimers()
@@ -73,7 +73,7 @@ describe('GenreRadioPanel', () => {
   it('selecting a suggestion fills input and hides dropdown', async () => {
     const { searchTags } = await import('@/platform/api/genreRadioApi')
     vi.mocked(searchTags).mockResolvedValue([
-      { name: 'Jazz', count: 50, url: 'https://last.fm/tag/jazz' },
+      { name: 'Jazz', count: 50, url: 'https://example.org/tag/jazz' },
     ])
 
     vi.useFakeTimers()
@@ -169,8 +169,8 @@ describe('GenreRadioPanel', () => {
     ): Promise<ReturnType<ReturnType<typeof mount>['find']>> => {
       const { searchTags } = await import('@/platform/api/genreRadioApi')
       vi.mocked(searchTags).mockResolvedValue([
-        { name: 'Jazz', count: 50, url: 'https://last.fm/tag/jazz' },
-        { name: 'Punk', count: 30, url: 'https://last.fm/tag/punk' },
+        { name: 'Jazz', count: 50, url: 'https://example.org/tag/jazz' },
+        { name: 'Punk', count: 30, url: 'https://example.org/tag/punk' },
       ])
 
       const input = wrapper.find('[data-testid="genre-radio-input"]')
