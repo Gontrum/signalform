@@ -65,10 +65,10 @@ const parseJson = (text: string): Result<unknown, HttpSourceError> =>
     }),
   );
 
-export const readJson = async (
+export const readText = (
   response: Response,
-): Promise<Result<unknown, HttpSourceError>> => {
-  const textResult = await response
+): Promise<Result<string, HttpSourceError>> =>
+  response
     .text()
     .then<Result<string, HttpSourceError>>((text) => ok(text))
     .catch<Result<string, HttpSourceError>>((cause: unknown) =>
@@ -78,6 +78,11 @@ export const readJson = async (
           cause instanceof Error ? cause.message : "Failed to read response",
       }),
     );
+
+export const readJson = async (
+  response: Response,
+): Promise<Result<unknown, HttpSourceError>> => {
+  const textResult = await readText(response);
   if (!textResult.ok) {
     return textResult;
   }

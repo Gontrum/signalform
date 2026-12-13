@@ -29,6 +29,13 @@ export type DeezerAlbum = {
   readonly releaseDate?: string;
 };
 
+export type DeezerPlaylist = {
+  readonly id: number;
+  readonly title: string;
+  readonly nbTracks: number;
+  readonly link: string;
+};
+
 export type DeezerClient = {
   readonly searchArtists: (
     name: string,
@@ -50,4 +57,13 @@ export type DeezerClient = {
     artistId: number,
     limit: number,
   ) => Promise<Result<readonly DeezerAlbum[], DeezerError>>;
+  readonly searchPlaylists: (
+    query: string,
+    limit: number,
+  ) => Promise<Result<readonly DeezerPlaylist[], DeezerError>>;
+  readonly getPlaylistTracks: (
+    playlistId: number,
+    limit: number,
+    index?: number,
+  ) => Promise<Result<readonly DeezerTrack[], DeezerError>>;
 };

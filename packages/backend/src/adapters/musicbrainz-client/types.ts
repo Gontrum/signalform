@@ -20,6 +20,9 @@ export type MusicBrainzRecording = {
 };
 
 export type MusicBrainzClient = {
+  readonly getGenreNames: () => Promise<
+    Result<readonly string[], MusicBrainzError>
+  >;
   readonly searchArtist: (
     name: string,
     limit?: number,

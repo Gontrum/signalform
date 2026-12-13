@@ -5,6 +5,7 @@ import {
   fetchResponse,
   isOkStatus,
   readJson,
+  readText,
   shapeError,
   statusError,
 } from "../http-source.js";
@@ -90,6 +91,18 @@ const parseRecording = (entry: JsonRecord): readonly MusicBrainzRecording[] => {
   ];
 };
 
+// A text endpoint that answers with markup or JSON has failed upstream.
+const looksStructured = (text: string): boolean => /^\s*[<{[]/.test(text);
+
+const parseGenreNames = (text: string): readonly string[] => [
+  ...new Set(
+    text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line !== ""),
+  ),
+];
+
 const toStatusError = (status: number): MusicBrainzError =>
   status === 503
     ? { type: "RateLimitError", message: "MusicBrainz server is busy" }
@@ -101,24 +114,16 @@ export const createMusicBrainzClient = (
   const baseUrl = config.baseUrl ?? DEFAULT_BASE_URL;
   const throttle = createThrottle(MIN_INTERVAL_MS);
 
-  const search = async <T>(
-    entity: "artist" | "recording",
-    listKey: "artists" | "recordings",
-    query: string,
-    limit: number,
-    parseEntry: (entry: JsonRecord) => readonly T[],
-  ): Promise<Result<readonly T[], MusicBrainzError>> => {
-    const url = buildUrl(baseUrl, `/${entity}`, {
-      query,
-      limit,
-      fmt: "json",
-    });
+  const fetchOk = async (
+    url: string,
+    accept: string,
+  ): Promise<Result<Response, MusicBrainzError>> => {
     const request = (): Promise<Result<Response, MusicBrainzError>> =>
       throttle(() =>
         fetchResponse(url, {
           service: SERVICE,
           timeout: config.timeout,
-          headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+          headers: { "User-Agent": USER_AGENT, Accept: accept },
         }),
       );
     const firstResult = await request();
@@ -134,7 +139,24 @@ export const createMusicBrainzClient = (
     if (!isOkStatus(response.status)) {
       return err(toStatusError(response.status));
     }
-    const jsonResult = await readJson(response);
+    return ok(response);
+  };
+
+  const search = async <T>(
+    entity: "artist" | "recording",
+    listKey: "artists" | "recordings",
+    query: string,
+    limit: number,
+    parseEntry: (entry: JsonRecord) => readonly T[],
+  ): Promise<Result<readonly T[], MusicBrainzError>> => {
+    const responseResult = await fetchOk(
+      buildUrl(baseUrl, `/${entity}`, { query, limit, fmt: "json" }),
+      "application/json",
+    );
+    if (!responseResult.ok) {
+      return responseResult;
+    }
+    const jsonResult = await readJson(responseResult.value);
     if (!jsonResult.ok) {
       return jsonResult;
     }
@@ -148,7 +170,29 @@ export const createMusicBrainzClient = (
     );
   };
 
+  const getGenreNames = async (): Promise<
+    Result<readonly string[], MusicBrainzError>
+  > => {
+    const responseResult = await fetchOk(
+      buildUrl(baseUrl, "/genre/all", { fmt: "txt" }),
+      "text/plain",
+    );
+    if (!responseResult.ok) {
+      return responseResult;
+    }
+    const textResult = await readText(responseResult.value);
+    if (!textResult.ok) {
+      return textResult;
+    }
+    if (looksStructured(textResult.value)) {
+      return err(shapeError(SERVICE));
+    }
+    const names = parseGenreNames(textResult.value);
+    return names.length > 0 ? ok(names) : err(shapeError(SERVICE));
+  };
+
   return {
+    getGenreNames,
     searchArtist: (name, limit = DEFAULT_LIMIT) =>
       name.trim() === ""
         ? Promise.resolve(ok([]))

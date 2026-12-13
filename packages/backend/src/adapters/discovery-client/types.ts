@@ -10,7 +10,9 @@ export type DiscoveryMethod =
   | "getSimilarTracks"
   | "getSimilarArtists"
   | "getArtistTopTracks"
-  | "getArtistTopAlbums";
+  | "getArtistTopAlbums"
+  | "getTagTopTracks"
+  | "searchTags";
 
 export type DiscoveryClient = Pick<LastFmClient, DiscoveryMethod>;
 

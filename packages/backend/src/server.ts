@@ -284,7 +284,7 @@ export const createServer = async (): Promise<FastifyInstance> => {
     },
     (message) => {
       logger.warn(
-        `last.fm read calls now require Pro (error 33: ${message}) — tag, user and info reads fail; similar and top lookups use ListenBrainz/Deezer`,
+        `last.fm read calls now require Pro (error 33: ${message}) — user and artist/album info reads fail; similar, top and tag lookups use ListenBrainz/Deezer/MusicBrainz`,
         { event: "lastfm.pro_required" },
       );
     },

@@ -15,6 +15,7 @@ import type {
   DeezerClient,
   DeezerConfig,
   DeezerError,
+  DeezerPlaylist,
   DeezerTrack,
 } from "./types.js";
 
@@ -24,6 +25,7 @@ const SERVICE = "Deezer";
 const MIN_INTERVAL_MS = 100;
 const NO_DATA_CODE = 800;
 const QUOTA_EXCEEDED_CODE = 4;
+const MAX_QUERY_LENGTH = 100;
 
 type JsonRecord = Readonly<Record<string, unknown>>;
 
@@ -114,12 +116,23 @@ const parseAlbum = (entry: JsonRecord): readonly DeezerAlbum[] => {
   ];
 };
 
-const isValidArtistId = (artistId: number): boolean =>
-  Number.isSafeInteger(artistId) && artistId > 0;
+const parsePlaylist = (entry: JsonRecord): readonly DeezerPlaylist[] => {
+  const id = finiteNumber(entry["id"]);
+  const title = nonEmptyString(entry["title"]);
+  const nbTracks = finiteNumber(entry["nb_tracks"]);
+  if (id === undefined || title === undefined || nbTracks === undefined) {
+    return [];
+  }
+  const link =
+    nonEmptyString(entry["link"]) ?? `https://www.deezer.com/playlist/${id}`;
+  return [{ id, title, nbTracks, link }];
+};
 
-const invalidArtistId = (artistId: number): DeezerError => ({
+const isValidId = (id: number): boolean => Number.isSafeInteger(id) && id > 0;
+
+const invalidId = (kind: string, id: number): DeezerError => ({
   type: "NotFoundError",
-  message: `Invalid Deezer artist id: ${String(artistId)}`,
+  message: `Invalid Deezer ${kind} id: ${String(id)}`,
 });
 
 export const createDeezerClient = (config: DeezerConfig): DeezerClient => {
@@ -166,9 +179,9 @@ export const createDeezerClient = (config: DeezerConfig): DeezerClient => {
     limit: number,
     parseEntry: (entry: JsonRecord) => readonly T[],
   ): Promise<Result<readonly T[], DeezerError>> =>
-    isValidArtistId(artistId)
+    isValidId(artistId)
       ? fetchList(`/artist/${artistId}/${suffix}`, { limit }, parseEntry)
-      : Promise.resolve(err(invalidArtistId(artistId)));
+      : Promise.resolve(err(invalidId("artist", artistId)));
 
   return {
     searchArtists: (name, limit) =>
@@ -181,5 +194,24 @@ export const createDeezerClient = (config: DeezerConfig): DeezerClient => {
       fetchArtistList(artistId, "radio", limit, parseTrack),
     getArtistAlbums: (artistId, limit) =>
       fetchArtistList(artistId, "albums", limit, parseAlbum),
+    searchPlaylists: (
+      query,
+      limit,
+    ): Promise<Result<readonly DeezerPlaylist[], DeezerError>> => {
+      const trimmed = query.trim();
+      return trimmed === "" || trimmed.length > MAX_QUERY_LENGTH
+        ? Promise.resolve(
+            err({ type: "NotFoundError", message: "Invalid playlist query" }),
+          )
+        : fetchList("/search/playlist", { q: trimmed, limit }, parsePlaylist);
+    },
+    getPlaylistTracks: (playlistId, limit, index = 0) =>
+      isValidId(playlistId)
+        ? fetchList(
+            `/playlist/${playlistId}/tracks`,
+            { limit, index },
+            parseTrack,
+          )
+        : Promise.resolve(err(invalidId("playlist", playlistId))),
   };
 };

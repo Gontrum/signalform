@@ -4,6 +4,7 @@ export {
   SIMILAR_RECORDINGS_ALGORITHM,
 } from "./algorithms.js";
 export type {
+  LbRecordingMetadata,
   LbSimilarArtist,
   LbSimilarRecording,
   LbTopRecording,

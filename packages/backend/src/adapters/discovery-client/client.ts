@@ -7,6 +7,7 @@ import type {
   LastFmError,
   SimilarArtist,
   SimilarTrack,
+  TagTopTrack,
 } from "../lastfm-client/index.js";
 import {
   toDeezerRadioTracks,
@@ -31,6 +32,12 @@ import {
   createResolutionCache,
   type ResolutionCache,
 } from "./resolution-cache.js";
+import {
+  pickTagPlaylist,
+  rankGenreMatches,
+  toDeezerTagTracks,
+  toLbTagTracks,
+} from "./core/tags.js";
 import { createSourceBreaker, type SourceBreaker } from "./source-breaker.js";
 import type {
   DiscoveryClient,
@@ -40,6 +47,7 @@ import type {
 } from "./types.js";
 
 const DEFAULT_LIMIT = 50;
+const DEFAULT_TAG_SEARCH_LIMIT = 10;
 const DEEZER_SEARCH_LIMIT = 10;
 const DEEZER_ALBUM_FETCH_LIMIT = 100;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -48,6 +56,8 @@ const CACHE_OPTIONS = {
   positiveTtlMs: 7 * DAY_MS,
   negativeTtlMs: DAY_MS,
 };
+const GENRE_LIST_TTL_MS = 7 * DAY_MS;
+const GENRE_LIST_KEY = "all";
 const DEFAULT_BREAKER = { failureThreshold: 5, resetTimeoutMs: 60_000 };
 
 type Attempt<T> = Promise<Result<T, Miss>>;
@@ -67,6 +77,12 @@ export const createDiscoveryClient = (
   const mbArtistCache = createResolutionCache<string>(CACHE_OPTIONS);
   const mbRecordingCache = createResolutionCache<string>(CACHE_OPTIONS);
   const deezerArtistCache = createResolutionCache<DeezerArtist>(CACHE_OPTIONS);
+  const deezerTagPlaylistCache = createResolutionCache<number>(CACHE_OPTIONS);
+  const genreListCache = createResolutionCache<readonly string[]>({
+    maxEntries: 1,
+    positiveTtlMs: GENRE_LIST_TTL_MS,
+    negativeTtlMs: 0,
+  });
 
   const call = async <T>(
     source: DiscoverySource,
@@ -174,6 +190,40 @@ export const createDiscoveryClient = (
         return result.ok ? ok(pickBestMatch(artist, result.value)) : result;
       },
     );
+
+  const resolveDeezerTagPlaylist = (
+    tag: string,
+    method: DiscoveryMethod,
+  ): Attempt<number> =>
+    resolve(
+      deezerTagPlaylistCache,
+      normalizeName(tag),
+      "deezer",
+      method,
+      async () => {
+        const result = await deps.deezer.searchPlaylists(
+          tag,
+          DEEZER_SEARCH_LIMIT,
+        );
+        return result.ok ? ok(pickTagPlaylist(tag, result.value)?.id) : result;
+      },
+    );
+
+  const loadGenreNames = async (
+    method: DiscoveryMethod,
+  ): Attempt<readonly string[]> => {
+    const cached = genreListCache.get(GENRE_LIST_KEY);
+    if (cached.hit && cached.value !== undefined) {
+      return ok(cached.value);
+    }
+    const result = await call("musicbrainz", method, () =>
+      deps.musicBrainz.getGenreNames(),
+    );
+    if (result.ok) {
+      genreListCache.set(GENRE_LIST_KEY, result.value);
+    }
+    return result;
+  };
 
   const withFallback = async <T>(
     primary: () => Attempt<readonly T[]>,
@@ -336,10 +386,73 @@ export const createDiscoveryClient = (
     );
   };
 
+  const getTagTopTracks: DiscoveryClient["getTagTopTracks"] = async (
+    tag,
+    page = 1,
+    limit = DEFAULT_LIMIT,
+  ) => {
+    const method = "getTagTopTracks";
+    const result = await withFallback<TagTopTrack>(
+      // LB radio is randomized per call, so `page` has no meaning on this path.
+      async () => {
+        const radio = await call("listenbrainz", method, () =>
+          deps.listenBrainz.getTagRadioRecordings(tag, limit * 2),
+        );
+        if (!radio.ok) {
+          return radio;
+        }
+        if (radio.value.length === 0) {
+          return err(NONE);
+        }
+        const metadata = await call("listenbrainz", method, () =>
+          deps.listenBrainz.getRecordingMetadata(radio.value),
+        );
+        if (!metadata.ok) {
+          return metadata;
+        }
+        return nonEmpty(toLbTagTracks(radio.value, metadata.value, limit));
+      },
+      async () => {
+        const playlistId = await resolveDeezerTagPlaylist(tag, method);
+        if (!playlistId.ok) {
+          return playlistId;
+        }
+        const tracks = await call("deezer", method, () =>
+          deps.deezer.getPlaylistTracks(
+            playlistId.value,
+            limit,
+            Math.max(0, page - 1) * limit,
+          ),
+        );
+        if (!tracks.ok) {
+          return tracks;
+        }
+        return nonEmpty(toDeezerTagTracks(tracks.value, limit));
+      },
+    );
+    // Callers treat an empty list as "unknown tag", as last.fm reported it.
+    return !result.ok && result.error.type === "NotFoundError"
+      ? ok([])
+      : result;
+  };
+
+  const searchTags: DiscoveryClient["searchTags"] = async (
+    query,
+    limit = DEFAULT_TAG_SEARCH_LIMIT,
+  ) => {
+    const genres = await loadGenreNames("searchTags");
+    if (!genres.ok) {
+      return err(combineMisses(genres.error, genres.error));
+    }
+    return ok(rankGenreMatches(query, genres.value, limit));
+  };
+
   return {
     getSimilarTracks,
     getSimilarArtists,
     getArtistTopTracks,
     getArtistTopAlbums,
+    getTagTopTracks,
+    searchTags,
   };
 };

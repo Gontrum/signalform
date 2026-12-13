@@ -36,6 +36,12 @@ export type LbTopReleaseGroup = {
   readonly listenCount: number;
 };
 
+export type LbRecordingMetadata = {
+  readonly name: string;
+  readonly artist: string;
+  readonly lengthMs?: number;
+};
+
 export type ListenBrainzClient = {
   readonly getSimilarArtists: (
     artistMbid: string,
@@ -49,4 +55,13 @@ export type ListenBrainzClient = {
   readonly getTopReleaseGroupsForArtist: (
     artistMbid: string,
   ) => Promise<Result<readonly LbTopReleaseGroup[], ListenBrainzError>>;
+  readonly getTagRadioRecordings: (
+    tag: string,
+    count: number,
+  ) => Promise<Result<readonly string[], ListenBrainzError>>;
+  readonly getRecordingMetadata: (
+    mbids: readonly string[],
+  ) => Promise<
+    Result<ReadonlyMap<string, LbRecordingMetadata>, ListenBrainzError>
+  >;
 };

@@ -53,8 +53,15 @@ export const createFakes = (): Fakes => {
     ),
     getArtistRadio: vi.fn<DeezerClient["getArtistRadio"]>(async () => ok([])),
     getArtistAlbums: vi.fn<DeezerClient["getArtistAlbums"]>(async () => ok([])),
+    searchPlaylists: vi.fn<DeezerClient["searchPlaylists"]>(async () => ok([])),
+    getPlaylistTracks: vi.fn<DeezerClient["getPlaylistTracks"]>(async () =>
+      ok([]),
+    ),
   };
   const musicBrainz = {
+    getGenreNames: vi.fn<MusicBrainzClient["getGenreNames"]>(async () =>
+      ok([]),
+    ),
     searchArtist: vi.fn<MusicBrainzClient["searchArtist"]>(async () =>
       ok([{ mbid: RADIOHEAD_MBID, name: "Radiohead", score: 100 }]),
     ),
@@ -75,6 +82,12 @@ export const createFakes = (): Fakes => {
     getTopReleaseGroupsForArtist: vi.fn<
       ListenBrainzClient["getTopReleaseGroupsForArtist"]
     >(async () => ok([])),
+    getTagRadioRecordings: vi.fn<ListenBrainzClient["getTagRadioRecordings"]>(
+      async () => ok([]),
+    ),
+    getRecordingMetadata: vi.fn<ListenBrainzClient["getRecordingMetadata"]>(
+      async () => ok(new Map()),
+    ),
   };
   const onSourceError =
     vi.fn<NonNullable<DiscoveryClientDeps["onSourceError"]>>();

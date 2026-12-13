@@ -13,6 +13,7 @@ import {
   SIMILAR_RECORDINGS_ALGORITHM,
 } from "./algorithms.js";
 import type {
+  LbRecordingMetadata,
   LbSimilarArtist,
   LbSimilarRecording,
   LbTopRecording,
@@ -27,6 +28,8 @@ const DEFAULT_LABS_BASE_URL = "https://labs.api.listenbrainz.org";
 const SERVICE = "ListenBrainz";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_TAG_LENGTH = 100;
+const METADATA_BATCH_SIZE = 50;
 
 type JsonRecord = Readonly<Record<string, unknown>>;
 
@@ -114,6 +117,54 @@ const parseTopReleaseGroup = (
   return [{ mbid, name, artist, listenCount }];
 };
 
+const parseTagRadioRecording = (entry: JsonRecord): readonly string[] => {
+  const mbid = nonEmptyString(entry["recording_mbid"]);
+  return mbid !== undefined && UUID_PATTERN.test(mbid)
+    ? [mbid.toLowerCase()]
+    : [];
+};
+
+const parseRecordingMetadata = (
+  value: unknown,
+): LbRecordingMetadata | undefined => {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const recording = value["recording"];
+  const name = nestedName(recording);
+  const artist = nestedName(value["artist"]);
+  if (name === undefined || artist === undefined) {
+    return undefined;
+  }
+  const lengthMs = isRecord(recording)
+    ? finiteNumber(recording["length"])
+    : undefined;
+  return { name, artist, ...(lengthMs !== undefined ? { lengthMs } : {}) };
+};
+
+const parseMetadataEntries = (
+  body: JsonRecord,
+): readonly (readonly [string, LbRecordingMetadata])[] =>
+  Object.entries(body).flatMap(([mbid, value]) => {
+    const metadata = parseRecordingMetadata(value);
+    return UUID_PATTERN.test(mbid) && metadata !== undefined
+      ? [[mbid.toLowerCase(), metadata] as const]
+      : [];
+  });
+
+const toBatches = (
+  items: readonly string[],
+  size: number,
+): readonly (readonly string[])[] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size),
+  );
+
+const invalidTag = (): ListenBrainzError => ({
+  type: "NotFoundError",
+  message: "Invalid tag",
+});
+
 const invalidMbid = (mbid: string): ListenBrainzError => ({
   type: "NotFoundError",
   message: `Invalid MBID: ${mbid.slice(0, 64)}`,
@@ -125,10 +176,9 @@ export const createListenBrainzClient = (
   const baseUrl = config.baseUrl ?? DEFAULT_BASE_URL;
   const labsBaseUrl = config.labsBaseUrl ?? DEFAULT_LABS_BASE_URL;
 
-  const fetchArray = async <T>(
+  const fetchBody = async (
     url: string,
-    parseEntry: (entry: JsonRecord) => readonly T[],
-  ): Promise<Result<readonly T[], ListenBrainzError>> => {
+  ): Promise<Result<unknown, ListenBrainzError>> => {
     const responseResult = await fetchResponse(url, {
       service: SERVICE,
       timeout: config.timeout,
@@ -141,11 +191,18 @@ export const createListenBrainzClient = (
     if (!isOkStatus(response.status)) {
       return err(statusError(SERVICE, response.status));
     }
-    const jsonResult = await readJson(response);
-    if (!jsonResult.ok) {
-      return jsonResult;
+    return readJson(response);
+  };
+
+  const fetchArray = async <T>(
+    url: string,
+    parseEntry: (entry: JsonRecord) => readonly T[],
+  ): Promise<Result<readonly T[], ListenBrainzError>> => {
+    const bodyResult = await fetchBody(url);
+    if (!bodyResult.ok) {
+      return bodyResult;
     }
-    const body = jsonResult.value;
+    const body = bodyResult.value;
     if (!Array.isArray(body)) {
       return err(shapeError(SERVICE));
     }
@@ -163,6 +220,47 @@ export const createListenBrainzClient = (
     UUID_PATTERN.test(mbid)
       ? fetchArray(buildRequestUrl(mbid.toLowerCase()), parseEntry)
       : Promise.resolve(err(invalidMbid(mbid)));
+
+  const fetchMetadataBatch = async (
+    mbids: readonly string[],
+  ): Promise<
+    Result<
+      readonly (readonly [string, LbRecordingMetadata])[],
+      ListenBrainzError
+    >
+  > => {
+    const bodyResult = await fetchBody(
+      buildUrl(baseUrl, "/metadata/recording/", {
+        recording_mbids: mbids.join(","),
+        inc: "artist",
+      }),
+    );
+    if (!bodyResult.ok) {
+      return bodyResult;
+    }
+    const body = bodyResult.value;
+    if (!isRecord(body)) {
+      return err(shapeError(SERVICE));
+    }
+    return ok(parseMetadataEntries(body));
+  };
+
+  const fetchMetadataBatches = async (
+    batches: readonly (readonly string[])[],
+    collected: readonly (readonly [string, LbRecordingMetadata])[],
+  ): Promise<
+    Result<ReadonlyMap<string, LbRecordingMetadata>, ListenBrainzError>
+  > => {
+    const [batch, ...rest] = batches;
+    if (batch === undefined) {
+      return ok(new Map(collected));
+    }
+    const batchResult = await fetchMetadataBatch(batch);
+    if (!batchResult.ok) {
+      return batchResult;
+    }
+    return fetchMetadataBatches(rest, [...collected, ...batchResult.value]);
+  };
 
   return {
     getSimilarArtists: (artistMbid) =>
@@ -207,5 +305,37 @@ export const createListenBrainzClient = (
           ),
         parseTopReleaseGroup,
       ),
+    getTagRadioRecordings: (
+      tag,
+      count,
+    ): Promise<Result<readonly string[], ListenBrainzError>> => {
+      const trimmed = tag.trim();
+      return trimmed === "" || trimmed.length > MAX_TAG_LENGTH
+        ? Promise.resolve(err(invalidTag()))
+        : fetchArray(
+            buildUrl(baseUrl, "/lb-radio/tags", {
+              tag: trimmed,
+              operator: "OR",
+              pop_begin: 0,
+              pop_end: 100,
+              count,
+            }),
+            parseTagRadioRecording,
+          );
+    },
+    getRecordingMetadata: (
+      mbids,
+    ): Promise<
+      Result<ReadonlyMap<string, LbRecordingMetadata>, ListenBrainzError>
+    > => {
+      const valid = [
+        ...new Set(
+          mbids
+            .filter((mbid) => UUID_PATTERN.test(mbid))
+            .map((mbid) => mbid.toLowerCase()),
+        ),
+      ];
+      return fetchMetadataBatches(toBatches(valid, METADATA_BATCH_SIZE), []);
+    },
   };
 };

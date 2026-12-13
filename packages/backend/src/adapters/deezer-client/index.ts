@@ -5,5 +5,6 @@ export type {
   DeezerClient,
   DeezerConfig,
   DeezerError,
+  DeezerPlaylist,
   DeezerTrack,
 } from "./types.js";
