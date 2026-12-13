@@ -159,7 +159,10 @@ export default [
   // mechanism — equivalent to a functional lens over a single mutable cell.
   {
     files: [
+      "src/adapters/discovery-client/resolution-cache.ts",
+      "src/adapters/discovery-client/source-breaker.ts",
       "src/adapters/lastfm-client/circuit-breaker-client.ts",
+      "src/adapters/throttle.ts",
       "src/features/album-tags/shell/local-albums.ts",
       "src/features/album-tags/shell/tag-lookup.ts",
       "src/features/enrichment/shell/cache.ts",

@@ -26,6 +26,10 @@ import {
 import { createRadioEngine } from "./features/radio-mode/index.js";
 import { createEnrichmentRoute } from "./features/enrichment/index.js";
 import { createFanartClient } from "./adapters/fanart-client/index.js";
+import { createDeezerClient } from "./adapters/deezer-client/index.js";
+import { createMusicBrainzClient } from "./adapters/musicbrainz-client/index.js";
+import { createListenBrainzClient } from "./adapters/listenbrainz-client/index.js";
+import { createDiscoveryClient } from "./adapters/discovery-client/index.js";
 import { createDiscogsClient } from "./adapters/discogs-client/index.js";
 import { createSetupRoute } from "./features/setup/index.js";
 import { createConfigRoute } from "./features/config/index.js";
@@ -153,6 +157,8 @@ const createLmsConfigProxy = (): LmsConfig => {
   };
 };
 
+const DISCOVERY_TIMEOUT_MS = 5000;
+
 const createLastFmConfig = (
   appConfig: AppConfig,
 ): {
@@ -270,7 +276,7 @@ export const createServer = async (): Promise<FastifyInstance> => {
     : fallbackConfigFromEnv();
 
   const io = setupWebSocket(server);
-  const lastFmClient = createCircuitBreakerLastFmClient(
+  const circuitBreakerLastFmClient = createCircuitBreakerLastFmClient(
     createLastFmClient(createLastFmConfig(appConfig)),
     {
       failureThreshold: 5,
@@ -278,11 +284,25 @@ export const createServer = async (): Promise<FastifyInstance> => {
     },
     (message) => {
       logger.warn(
-        `last.fm read calls now require Pro (error 33: ${message}) — discovery features will fail until replaced`,
+        `last.fm read calls now require Pro (error 33: ${message}) — tag, user and info reads fail; similar and top lookups use ListenBrainz/Deezer`,
         { event: "lastfm.pro_required" },
       );
     },
   );
+  const discoveryClient = createDiscoveryClient({
+    deezer: createDeezerClient({ timeout: DISCOVERY_TIMEOUT_MS }),
+    musicBrainz: createMusicBrainzClient({ timeout: DISCOVERY_TIMEOUT_MS }),
+    listenBrainz: createListenBrainzClient({ timeout: DISCOVERY_TIMEOUT_MS }),
+    onSourceError: (source, method, error) => {
+      logger.warn(`Discovery source ${source} failed in ${method}`, {
+        event: "discovery.source_error",
+        source,
+        method,
+        errorType: error.type,
+      });
+    },
+  });
+  const lastFmClient = { ...circuitBreakerLastFmClient, ...discoveryClient };
   const fanartClient = createFanartClient(appConfig.fanartApiKey);
   const discogsClient = createDiscogsClient(appConfig.discogsToken);
   warnForMissingOptionalApiKeys(logger, appConfig);
