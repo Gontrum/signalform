@@ -30,6 +30,7 @@ import { createDeezerClient } from "./adapters/deezer-client/index.js";
 import { createMusicBrainzClient } from "./adapters/musicbrainz-client/index.js";
 import { createListenBrainzClient } from "./adapters/listenbrainz-client/index.js";
 import { createDiscoveryClient } from "./adapters/discovery-client/index.js";
+import { createWikimediaClient } from "./adapters/wikimedia-client/index.js";
 import { createDiscogsClient } from "./adapters/discogs-client/index.js";
 import { createSetupRoute } from "./features/setup/index.js";
 import { createConfigRoute } from "./features/config/index.js";
@@ -285,7 +286,7 @@ export const createServer = async (): Promise<FastifyInstance> => {
     },
     (message) => {
       logger.warn(
-        `last.fm read calls now require Pro (error 33: ${message}) — user and artist/album info reads fail; similar, top and tag lookups use ListenBrainz/Deezer/MusicBrainz`,
+        `last.fm read calls now require Pro (error 33: ${message}) — similar, top, tag, user and artist/album info lookups use ListenBrainz/Deezer/MusicBrainz/Wikipedia instead`,
         { event: "lastfm.pro_required" },
       );
     },
@@ -294,6 +295,7 @@ export const createServer = async (): Promise<FastifyInstance> => {
     deezer: createDeezerClient({ timeout: DISCOVERY_TIMEOUT_MS }),
     musicBrainz: createMusicBrainzClient({ timeout: DISCOVERY_TIMEOUT_MS }),
     listenBrainz: createListenBrainzClient({ timeout: DISCOVERY_TIMEOUT_MS }),
+    wikimedia: createWikimediaClient({ timeout: DISCOVERY_TIMEOUT_MS }),
     getListenBrainzCredentials: () => {
       const current = loadConfig();
       const config = current.ok ? current.value : appConfig;

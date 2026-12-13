@@ -4,6 +4,7 @@ import type { DeezerClient } from "../deezer-client/index.js";
 import type { HttpSourceError } from "../http-source.js";
 import type { ListenBrainzClient } from "../listenbrainz-client/index.js";
 import type { MusicBrainzClient } from "../musicbrainz-client/index.js";
+import type { WikimediaClient } from "../wikimedia-client/index.js";
 import { createDiscoveryClient } from "./client.js";
 import type {
   DiscoveryClient,
@@ -30,6 +31,7 @@ export type Fakes = {
   readonly deezer: Mocked<DeezerClient>;
   readonly musicBrainz: Mocked<MusicBrainzClient>;
   readonly listenBrainz: Mocked<ListenBrainzClient>;
+  readonly wikimedia: Mocked<WikimediaClient>;
   readonly onSourceError: Mock<
     NonNullable<DiscoveryClientDeps["onSourceError"]>
   >;
@@ -80,6 +82,20 @@ export const createFakes = (
     searchRecording: vi.fn<MusicBrainzClient["searchRecording"]>(async () =>
       ok([]),
     ),
+    searchReleaseGroup: vi.fn<MusicBrainzClient["searchReleaseGroup"]>(
+      async () => ok([]),
+    ),
+    getArtistDetails: vi.fn<MusicBrainzClient["getArtistDetails"]>(async () =>
+      ok({ mbid: RADIOHEAD_MBID, name: "Radiohead", genres: [] }),
+    ),
+    getReleaseGroupDetails: vi.fn<MusicBrainzClient["getReleaseGroupDetails"]>(
+      async () =>
+        ok({
+          mbid: "b1392450-e666-3926-a536-22c65f834433",
+          name: "OK Computer",
+          genres: [],
+        }),
+    ),
   };
   const listenBrainz = {
     getSimilarArtists: vi.fn<ListenBrainzClient["getSimilarArtists"]>(
@@ -125,14 +141,28 @@ export const createFakes = (
       ListenBrainzClient["submitRecordingFeedback"]
     >(async () => ok(undefined)),
   };
+  const wikimedia = {
+    getSitelinks: vi.fn<WikimediaClient["getSitelinks"]>(async () => ok({})),
+    getIntroExtract: vi.fn<WikimediaClient["getIntroExtract"]>(async () =>
+      err({ type: "NotFoundError", message: "no article" }),
+    ),
+  };
   const onSourceError =
     vi.fn<NonNullable<DiscoveryClientDeps["onSourceError"]>>();
   const client = createDiscoveryClient({
     deezer,
     musicBrainz,
     listenBrainz,
+    wikimedia,
     getListenBrainzCredentials: () => credentials,
     onSourceError,
   });
-  return { deezer, musicBrainz, listenBrainz, onSourceError, client };
+  return {
+    deezer,
+    musicBrainz,
+    listenBrainz,
+    wikimedia,
+    onSourceError,
+    client,
+  };
 };

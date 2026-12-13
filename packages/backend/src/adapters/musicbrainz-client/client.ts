@@ -14,8 +14,11 @@ import type {
   MusicBrainzArtist,
   MusicBrainzClient,
   MusicBrainzConfig,
+  MusicBrainzEntityDetails,
   MusicBrainzError,
+  MusicBrainzGenre,
   MusicBrainzRecording,
+  MusicBrainzReleaseGroup,
 } from "./types.js";
 
 const DEFAULT_BASE_URL = "https://musicbrainz.org/ws/2";
@@ -91,6 +94,76 @@ const parseRecording = (entry: JsonRecord): readonly MusicBrainzRecording[] => {
   ];
 };
 
+const parseReleaseGroup = (
+  entry: JsonRecord,
+): readonly MusicBrainzReleaseGroup[] => {
+  const mbid = nonEmptyString(entry["id"]);
+  const title = nonEmptyString(entry["title"]);
+  const artist = firstCreditName(entry["artist-credit"]);
+  const score = parseScore(entry["score"]);
+  if (
+    mbid === undefined ||
+    title === undefined ||
+    artist === undefined ||
+    score === undefined
+  ) {
+    return [];
+  }
+  return [{ mbid, title, artist, score }];
+};
+
+const WIKIDATA_URL = /^https?:\/\/(?:www\.)?wikidata\.org\/wiki\/(Q\d+)$/;
+
+const wikidataIdOf = (relation: unknown): readonly string[] => {
+  if (!isRecord(relation) || relation["type"] !== "wikidata") {
+    return [];
+  }
+  const url = relation["url"];
+  const resource = isRecord(url) ? url["resource"] : undefined;
+  const match =
+    typeof resource === "string" ? WIKIDATA_URL.exec(resource) : null;
+  return match?.[1] !== undefined ? [match[1]] : [];
+};
+
+const findWikidataId = (relations: unknown): string | undefined =>
+  Array.isArray(relations) ? relations.flatMap(wikidataIdOf)[0] : undefined;
+
+const parseGenre = (entry: unknown): readonly MusicBrainzGenre[] => {
+  if (!isRecord(entry)) {
+    return [];
+  }
+  const name = nonEmptyString(entry["name"]);
+  const count = entry["count"];
+  return name !== undefined &&
+    typeof count === "number" &&
+    Number.isFinite(count)
+    ? [{ name, count }]
+    : [];
+};
+
+const parseGenres = (value: unknown): readonly MusicBrainzGenre[] =>
+  Array.isArray(value) ? value.flatMap(parseGenre) : [];
+
+const parseDetails =
+  (nameKey: "name" | "title") =>
+  (body: JsonRecord): MusicBrainzEntityDetails | undefined => {
+    const mbid = nonEmptyString(body["id"]);
+    const name = nonEmptyString(body[nameKey]);
+    if (mbid === undefined || name === undefined) {
+      return undefined;
+    }
+    const wikidataId = findWikidataId(body["relations"]);
+    return {
+      mbid,
+      name,
+      ...(wikidataId !== undefined ? { wikidataId } : {}),
+      genres: parseGenres(body["genres"]),
+    };
+  };
+
+const parseArtistDetails = parseDetails("name");
+const parseReleaseGroupDetails = parseDetails("title");
+
 // A text endpoint that answers with markup or JSON has failed upstream.
 const looksStructured = (text: string): boolean => /^\s*[<{[]/.test(text);
 
@@ -143,8 +216,8 @@ export const createMusicBrainzClient = (
   };
 
   const search = async <T>(
-    entity: "artist" | "recording",
-    listKey: "artists" | "recordings",
+    entity: "artist" | "recording" | "release-group",
+    listKey: "artists" | "recordings" | "release-groups",
     query: string,
     limit: number,
     parseEntry: (entry: JsonRecord) => readonly T[],
@@ -168,6 +241,37 @@ export const createMusicBrainzClient = (
     return ok(
       list.flatMap((entry) => (isRecord(entry) ? parseEntry(entry) : [])),
     );
+  };
+
+  const lookup = async (
+    entity: "artist" | "release-group",
+    mbid: string,
+    parse: (body: JsonRecord) => MusicBrainzEntityDetails | undefined,
+  ): Promise<Result<MusicBrainzEntityDetails, MusicBrainzError>> => {
+    const responseResult = await fetchOk(
+      buildUrl(baseUrl, `/${entity}/${encodeURIComponent(mbid)}`, {
+        inc: "url-rels+genres",
+        fmt: "json",
+      }),
+      "application/json",
+    );
+    if (!responseResult.ok) {
+      return responseResult.error.type === "ApiError" &&
+        responseResult.error.code === 404
+        ? err({
+            type: "NotFoundError",
+            message: `MusicBrainz ${entity} ${mbid} not found`,
+          })
+        : responseResult;
+    }
+    const jsonResult = await readJson(responseResult.value);
+    if (!jsonResult.ok) {
+      return jsonResult;
+    }
+    const details = isRecord(jsonResult.value)
+      ? parse(jsonResult.value)
+      : undefined;
+    return details !== undefined ? ok(details) : err(shapeError(SERVICE));
   };
 
   const getGenreNames = async (): Promise<
@@ -213,5 +317,18 @@ export const createMusicBrainzClient = (
             limit,
             parseRecording,
           ),
+    searchReleaseGroup: (artist, album, limit = DEFAULT_LIMIT) =>
+      artist.trim() === "" || album.trim() === ""
+        ? Promise.resolve(ok([]))
+        : search(
+            "release-group",
+            "release-groups",
+            `${quoted("releasegroup", album)} AND ${quoted("artist", artist)}`,
+            limit,
+            parseReleaseGroup,
+          ),
+    getArtistDetails: (mbid) => lookup("artist", mbid, parseArtistDetails),
+    getReleaseGroupDetails: (mbid) =>
+      lookup("release-group", mbid, parseReleaseGroupDetails),
   };
 };

@@ -3,14 +3,18 @@ import type { HttpSourceError } from "../http-source.js";
 import type { LastFmClient } from "../lastfm-client/index.js";
 import type { ListenBrainzClient } from "../listenbrainz-client/index.js";
 import type { MusicBrainzClient } from "../musicbrainz-client/index.js";
+import type { WikimediaClient } from "../wikimedia-client/index.js";
 
-export type DiscoverySource = "deezer" | "musicbrainz" | "listenbrainz";
+export type DiscoverySource =
+  "deezer" | "musicbrainz" | "listenbrainz" | "wikimedia";
 
 export type DiscoveryMethod =
   | "getSimilarTracks"
   | "getSimilarArtists"
   | "getArtistTopTracks"
   | "getArtistTopAlbums"
+  | "getArtistInfo"
+  | "getAlbumInfo"
   | "getTagTopTracks"
   | "searchTags"
   | "getUserTopArtists"
@@ -41,6 +45,7 @@ export type DiscoveryClientDeps = {
   readonly deezer: DeezerClient;
   readonly musicBrainz: MusicBrainzClient;
   readonly listenBrainz: ListenBrainzClient;
+  readonly wikimedia: WikimediaClient;
   readonly getListenBrainzCredentials: () => ListenBrainzCredentials;
   readonly breaker?: DiscoveryBreakerConfig;
   readonly onSourceError?: (

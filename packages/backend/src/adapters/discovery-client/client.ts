@@ -1,4 +1,5 @@
 import { ok, err, type Result } from "@signalform/shared";
+import type { Language } from "../../infrastructure/config/index.js";
 import type { DeezerArtist } from "../deezer-client/index.js";
 import type { HttpSourceError } from "../http-source.js";
 import type {
@@ -9,6 +10,12 @@ import type {
   SimilarTrack,
   TagTopTrack,
 } from "../lastfm-client/index.js";
+import {
+  pickReleaseGroup,
+  pickSitelink,
+  toAlbumInfo,
+  toArtistInfo,
+} from "./core/info.js";
 import {
   toDeezerRadioTracks,
   toDeezerRelatedArtists,
@@ -74,6 +81,7 @@ export const createDiscoveryClient = (
     deezer: createSourceBreaker(breakerConfig),
     musicbrainz: createSourceBreaker(breakerConfig),
     listenbrainz: createSourceBreaker(breakerConfig),
+    wikimedia: createSourceBreaker(breakerConfig),
   };
   const mbArtistCache = createResolutionCache<string>(CACHE_OPTIONS);
   const mbRecordingCache = createResolutionCache<string>(CACHE_OPTIONS);
@@ -448,8 +456,101 @@ export const createDiscoveryClient = (
     return ok(rankGenreMatches(query, genres.value, limit));
   };
 
+  const fetchExtract = async (
+    wikidataId: string | undefined,
+    language: Language,
+    method: DiscoveryMethod,
+  ): Promise<string | undefined> => {
+    if (wikidataId === undefined) {
+      return undefined;
+    }
+    const sitelinks = await call("wikimedia", method, () =>
+      deps.wikimedia.getSitelinks(wikidataId, [language, "en"]),
+    );
+    if (!sitelinks.ok) {
+      return undefined;
+    }
+    const sitelink = pickSitelink(sitelinks.value, language);
+    if (sitelink === undefined) {
+      return undefined;
+    }
+    const extract = await call("wikimedia", method, () =>
+      deps.wikimedia.getIntroExtract(sitelink.language, sitelink.title),
+    );
+    return extract.ok ? extract.value.extract : undefined;
+  };
+
+  const getArtistInfo: DiscoveryClient["getArtistInfo"] = async (
+    artist,
+    language = "en",
+  ) => {
+    const method = "getArtistInfo";
+    const mbid = await resolveMbArtist(artist, method);
+    if (!mbid.ok) {
+      return err(combineMisses(mbid.error, mbid.error));
+    }
+    const details = await call("musicbrainz", method, () =>
+      deps.musicBrainz.getArtistDetails(mbid.value),
+    );
+    if (!details.ok) {
+      return err(combineMisses(details.error, details.error));
+    }
+    const extract = await fetchExtract(
+      details.value.wikidataId,
+      language,
+      method,
+    );
+    return ok(
+      toArtistInfo({
+        name: details.value.name,
+        mbid: details.value.mbid,
+        genres: details.value.genres,
+        extract,
+      }),
+    );
+  };
+
+  const getAlbumInfo: DiscoveryClient["getAlbumInfo"] = async (
+    artist,
+    album,
+    language = "en",
+  ) => {
+    const method = "getAlbumInfo";
+    const groups = await call("musicbrainz", method, () =>
+      deps.musicBrainz.searchReleaseGroup(artist, album),
+    );
+    if (!groups.ok) {
+      return err(combineMisses(groups.error, groups.error));
+    }
+    const group = pickReleaseGroup(artist, album, groups.value);
+    if (group === undefined) {
+      return err(combineMisses(NONE, NONE));
+    }
+    const details = await call("musicbrainz", method, () =>
+      deps.musicBrainz.getReleaseGroupDetails(group.mbid),
+    );
+    if (!details.ok) {
+      return err(combineMisses(details.error, details.error));
+    }
+    const extract = await fetchExtract(
+      details.value.wikidataId,
+      language,
+      method,
+    );
+    return ok(
+      toAlbumInfo({
+        name: details.value.name,
+        mbid: details.value.mbid,
+        genres: details.value.genres,
+        extract,
+      }),
+    );
+  };
+
   return {
     getSimilarTracks,
+    getArtistInfo,
+    getAlbumInfo,
     getSimilarArtists,
     getArtistTopTracks,
     getArtistTopAlbums,
