@@ -26,7 +26,7 @@ type PlaybackStore = ReturnType<
 const isPhone = ref(false)
 const mockSleepRemaining = ref(0)
 const mockSleepIsActive = ref(false)
-const mockHasLastFmSession = ref(false)
+const mockCanLove = ref(false)
 const mockIsLoved = ref(false)
 
 vi.mock('@/platform/api/playbackApi', async () => {
@@ -57,12 +57,12 @@ vi.mock('@/app/useResponsiveLayout', () => ({
 
 vi.mock('@/domains/playback/shell/useLoveTrack', () => ({
   useLoveTrack: (): {
-    readonly hasLastFmSession: typeof mockHasLastFmSession
+    readonly canLove: typeof mockCanLove
     readonly isLoved: typeof mockIsLoved
     readonly isLoving: ReturnType<typeof ref<boolean>>
     readonly toggleLove: ReturnType<typeof vi.fn>
   } => ({
-    hasLastFmSession: mockHasLastFmSession,
+    canLove: mockCanLove,
     isLoved: mockIsLoved,
     isLoving: ref(false),
     toggleLove: vi.fn().mockResolvedValue(undefined),
@@ -225,7 +225,7 @@ describe('NowPlayingPanel — translated accessible names', () => {
     isPhone.value = false
     mockSleepRemaining.value = 0
     mockSleepIsActive.value = false
-    mockHasLastFmSession.value = false
+    mockCanLove.value = false
     mockIsLoved.value = false
   })
 
@@ -257,7 +257,7 @@ describe('NowPlayingPanel — translated accessible names', () => {
   })
 
   it('offers the opposite action per love state in English', async () => {
-    mockHasLastFmSession.value = true
+    mockCanLove.value = true
 
     const wrapper = await mountPlaying()
     expect(ariaLabelOf(wrapper, 'love-button')).toBe('Love track on Last.fm')
@@ -269,7 +269,7 @@ describe('NowPlayingPanel — translated accessible names', () => {
   })
 
   it('offers the opposite action per love state in German, keeping the service name', async () => {
-    mockHasLastFmSession.value = true
+    mockCanLove.value = true
 
     const wrapper = await mountPlaying()
 

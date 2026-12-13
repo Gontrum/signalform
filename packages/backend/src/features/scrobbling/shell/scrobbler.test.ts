@@ -45,6 +45,8 @@ const makeConfig = (
       },
     ],
     lastFmSharedSecret: "shared-secret",
+    listenBrainzUsername: "lb-user",
+    listenBrainzToken: "lb-token",
     personalRadioDiscovery: 50,
     ...overrides,
   },
@@ -125,29 +127,59 @@ describe("createScrobbler", () => {
       expect(client.nowPlaying).not.toHaveBeenCalled();
     });
 
-    it("does nothing when there are no users", async () => {
+    it("does nothing without a ListenBrainz token even with a Last.fm session", async () => {
+      vi.mocked(loadConfig).mockReturnValue(
+        makeConfig({ listenBrainzToken: undefined }),
+      );
+      vi.mocked(shouldScrobble).mockReturnValue(true);
+      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      await onStatusUpdate(null, makeStatus({ time: 200 }));
+      await Promise.resolve();
+      expect(client.nowPlaying).not.toHaveBeenCalled();
+      expect(client.scrobble).not.toHaveBeenCalled();
+    });
+
+    it("does nothing when the ListenBrainz token is blank", async () => {
+      vi.mocked(loadConfig).mockReturnValue(
+        makeConfig({ listenBrainzToken: "   " }),
+      );
+      vi.mocked(shouldScrobble).mockReturnValue(true);
+      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      await onStatusUpdate(null, makeStatus({ time: 200 }));
+      await Promise.resolve();
+      expect(client.nowPlaying).not.toHaveBeenCalled();
+      expect(client.scrobble).not.toHaveBeenCalled();
+    });
+
+    it("scrobbles with a ListenBrainz token and no Last.fm session", async () => {
+      vi.mocked(loadConfig).mockReturnValue(
+        makeConfig({
+          users: [{ id: "u1", name: "One" }],
+          lastFmSharedSecret: undefined,
+        }),
+      );
+      vi.mocked(shouldScrobble).mockReturnValue(true);
+      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
+      await onStatusUpdate(null, makeStatus({ time: 200 }));
+      await Promise.resolve();
+      expect(client.nowPlaying).toHaveBeenCalledOnce();
+      expect(client.scrobble).toHaveBeenCalledOnce();
+      expect(client.scrobble).toHaveBeenCalledWith(
+        expect.objectContaining({
+          artist: "Test Artist",
+          track: "Test Track",
+          sessionKey: "",
+          sharedSecret: "",
+        }),
+      );
+    });
+
+    it("scrobbles with a ListenBrainz token when there are no users", async () => {
       vi.mocked(loadConfig).mockReturnValue(makeConfig({ users: [] }));
       const { onStatusUpdate } = createScrobbler(client, noActiveListener);
       await onStatusUpdate(null, makeStatus());
-      expect(client.nowPlaying).not.toHaveBeenCalled();
-    });
-
-    it("does nothing when the resolved user has no session key", async () => {
-      vi.mocked(loadConfig).mockReturnValue(
-        makeConfig({ users: [{ id: "u1", name: "One" }] }),
-      );
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
-      await onStatusUpdate(null, makeStatus());
-      expect(client.nowPlaying).not.toHaveBeenCalled();
-    });
-
-    it("does nothing when lastFmSharedSecret is missing", async () => {
-      vi.mocked(loadConfig).mockReturnValue(
-        makeConfig({ lastFmSharedSecret: undefined }),
-      );
-      const { onStatusUpdate } = createScrobbler(client, noActiveListener);
-      await onStatusUpdate(null, makeStatus());
-      expect(client.nowPlaying).not.toHaveBeenCalled();
+      await Promise.resolve();
+      expect(client.nowPlaying).toHaveBeenCalledOnce();
     });
   });
 
@@ -186,7 +218,7 @@ describe("createScrobbler", () => {
       );
     });
 
-    it("skips when the active listener's user has no session key", async () => {
+    it("still sends for an active listener without a Last.fm session", async () => {
       vi.mocked(loadConfig).mockReturnValue(
         makeConfig({
           users: [
@@ -203,7 +235,9 @@ describe("createScrobbler", () => {
       const { onStatusUpdate } = createScrobbler(client, () => "u2");
       await onStatusUpdate(null, makeStatus());
       await Promise.resolve();
-      expect(client.nowPlaying).not.toHaveBeenCalled();
+      expect(client.nowPlaying).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionKey: "" }),
+      );
     });
   });
 

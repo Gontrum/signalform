@@ -5,4 +5,6 @@ export type {
   DiscoveryClientDeps,
   DiscoveryMethod,
   DiscoverySource,
+  ListenBrainzCredentials,
+  ListenBrainzWriteMethod,
 } from "./types.js";

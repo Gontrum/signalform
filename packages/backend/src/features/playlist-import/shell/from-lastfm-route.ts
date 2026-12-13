@@ -5,6 +5,7 @@ import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
 import { loadConfig } from "../../../infrastructure/config/index.js";
 import type { AppConfig } from "../../../infrastructure/config/service.js";
 import { resolveRequestUser } from "../../users/index.js";
+import { listenBrainzCredentials } from "../../config/core/service.js";
 import { parsePlaylistName } from "../../playlists/core/service.js";
 import type { ParsedTrack } from "@signalform/shared";
 import { resolveWithMissing } from "./resolve-with-missing.js";
@@ -87,48 +88,25 @@ const fetchCandidates = async (
     return { ok: false, status: 400, error: "No user resolvable for request" };
   }
 
-  if (body.source === "top-tracks" || body.source === "loved") {
-    if (user.lastFmUsername === undefined) {
-      return {
-        ok: false,
-        status: 400,
-        error: "No Last.fm username configured",
-      };
-    }
-
-    const result =
-      body.source === "top-tracks"
-        ? await lastFmClient.getUserTopTracks(
-            user.lastFmUsername,
-            body.period,
-            body.limit,
-          )
-        : await lastFmClient.getUserLovedTracks(
-            user.lastFmUsername,
-            body.limit,
-          );
-    if (!result.ok) {
-      return { ok: false, status: 503, error: "Last.fm unavailable" };
-    }
-    return { ok: true, value: result.value };
-  }
-
-  if (
-    user.lastFmSessionKey === undefined ||
-    config.lastFmSharedSecret === undefined
-  ) {
+  const { username } = listenBrainzCredentials(config);
+  if (username === undefined) {
     return {
       ok: false,
       status: 400,
-      error: "No Last.fm session configured for this user",
+      error: "No ListenBrainz username configured",
     };
   }
 
-  const result = await lastFmClient.getRecommendedTracks(
-    user.lastFmSessionKey,
-    config.lastFmSharedSecret,
-    body.limit,
-  );
+  const result =
+    body.source === "top-tracks"
+      ? await lastFmClient.getUserTopTracks(username, body.period, body.limit)
+      : body.source === "loved"
+        ? await lastFmClient.getUserLovedTracks(username, body.limit)
+        : await lastFmClient.getRecommendedTracks(
+            user.lastFmSessionKey ?? "",
+            config.lastFmSharedSecret ?? "",
+            body.limit,
+          );
   if (!result.ok) {
     return { ok: false, status: 503, error: "Last.fm unavailable" };
   }

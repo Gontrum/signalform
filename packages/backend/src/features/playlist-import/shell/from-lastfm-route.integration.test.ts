@@ -123,6 +123,7 @@ const makeConfig = (
     scrobblingEnabled: false,
     personalRadioDiscovery: 50,
     lastFmSharedSecret,
+    listenBrainzUsername: "lb-user",
   },
 });
 
@@ -237,7 +238,7 @@ describe("POST /api/playlists/from-lastfm", () => {
     expect(fieldOf(parsed, "missing")).toEqual(["Pearl – Alive"]);
     expect(fieldOf(parsed, "totalCandidates")).toBe(3);
     expect(mockLastFmClient.getUserTopTracks).toHaveBeenCalledWith(
-      "testuser",
+      "lb-user",
       "overall",
       50,
     );
@@ -260,7 +261,7 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     expect(response.statusCode).toBe(200);
     expect(mockLastFmClient.getUserTopTracks).toHaveBeenCalledWith(
-      "testuser",
+      "lb-user",
       "7day",
       25,
     );
@@ -290,7 +291,7 @@ describe("POST /api/playlists/from-lastfm", () => {
     expect(fieldOf(parsed, "missing")).toEqual(["Radiohead – Creep"]);
     expect(fieldOf(parsed, "totalCandidates")).toBe(2);
     expect(mockLastFmClient.getUserLovedTracks).toHaveBeenCalledWith(
-      "testuser",
+      "lb-user",
       50,
     );
   });
@@ -518,61 +519,6 @@ describe("POST /api/playlists/from-lastfm", () => {
 
     expect(response.statusCode).toBe(400);
     expect(mockLastFmClient.getUserTopTracks).not.toHaveBeenCalled();
-  });
-
-  it("returns 400 for source: loved when the resolved user has no lastFmUsername", async () => {
-    vi.mocked(loadConfig).mockReturnValue(
-      makeConfig([{ id: "u1", name: "Tester" }]),
-    );
-
-    const response = await server.inject({
-      method: "POST",
-      url: "/api/playlists/from-lastfm",
-      payload: { source: "loved" },
-    });
-
-    expect(response.statusCode).toBe(400);
-    expect(mockLastFmClient.getUserLovedTracks).not.toHaveBeenCalled();
-  });
-
-  it("returns 400 for source: recommended when the resolved user has no lastFmSessionKey", async () => {
-    vi.mocked(loadConfig).mockReturnValue(
-      makeConfig(
-        [{ id: "u1", name: "Tester", lastFmUsername: "testuser" }],
-        "shared-secret",
-      ),
-    );
-
-    const response = await server.inject({
-      method: "POST",
-      url: "/api/playlists/from-lastfm",
-      payload: { source: "recommended" },
-    });
-
-    expect(response.statusCode).toBe(400);
-    expect(mockLastFmClient.getRecommendedTracks).not.toHaveBeenCalled();
-  });
-
-  it("returns 400 for source: recommended when lastFmSessionKey is present but no app-level shared secret is configured", async () => {
-    vi.mocked(loadConfig).mockReturnValue(
-      makeConfig([
-        {
-          id: "u1",
-          name: "Tester",
-          lastFmUsername: "testuser",
-          lastFmSessionKey: "sess-123",
-        },
-      ]),
-    );
-
-    const response = await server.inject({
-      method: "POST",
-      url: "/api/playlists/from-lastfm",
-      payload: { source: "recommended" },
-    });
-
-    expect(response.statusCode).toBe(400);
-    expect(mockLastFmClient.getRecommendedTracks).not.toHaveBeenCalled();
   });
 
   it("calls savePlaylist with the given name on a happy path", async () => {

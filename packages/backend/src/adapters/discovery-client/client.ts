@@ -38,6 +38,7 @@ import {
   toDeezerTagTracks,
   toLbTagTracks,
 } from "./core/tags.js";
+import { createListenBrainzUserMethods } from "./listenbrainz-user.js";
 import { createSourceBreaker, type SourceBreaker } from "./source-breaker.js";
 import type {
   DiscoveryClient,
@@ -454,5 +455,10 @@ export const createDiscoveryClient = (
     getArtistTopAlbums,
     getTagTopTracks,
     searchTags,
+    ...createListenBrainzUserMethods({
+      listenBrainz: deps.listenBrainz,
+      getCredentials: deps.getListenBrainzCredentials,
+      call,
+    }),
   };
 };

@@ -70,6 +70,8 @@ const makeBaseConfig = (): AppConfig => ({
     },
   ],
   lastFmSharedSecret: "sec",
+  listenBrainzUsername: "lb-user",
+  listenBrainzToken: "lb-token",
 });
 
 const makeTwoUserConfig = (): AppConfig => ({
@@ -151,11 +153,39 @@ describe("POST /api/lastfm/love", () => {
     });
   });
 
-  it("returns 400 when the resolved user has no session", async () => {
+  it("returns 204 with a ListenBrainz token and no Last.fm session", async () => {
     const configModule = await getConfigModule();
     configModule.loadConfig.mockReturnValue({
       ok: true,
-      value: { ...makeBaseConfig(), users: [{ id: "u1", name: "Alice" }] },
+      value: {
+        ...makeBaseConfig(),
+        users: [{ id: "u1", name: "Alice" }],
+        lastFmSharedSecret: undefined,
+      },
+    });
+    const client = makeMockClient();
+    const server = makeServer(client);
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/api/lastfm/love",
+      payload: { artist: "Madonna", track: "Like a Prayer" },
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(client.love).toHaveBeenCalledWith({
+      artist: "Madonna",
+      track: "Like a Prayer",
+      sessionKey: "",
+      sharedSecret: "",
+    });
+  });
+
+  it("returns 400 without a ListenBrainz token even with a Last.fm session", async () => {
+    const configModule = await getConfigModule();
+    configModule.loadConfig.mockReturnValue({
+      ok: true,
+      value: { ...makeBaseConfig(), listenBrainzToken: undefined },
     });
     const client = makeMockClient();
     const server = makeServer(client);
@@ -167,6 +197,9 @@ describe("POST /api/lastfm/love", () => {
     });
 
     expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: "No ListenBrainz token configured",
+    });
     expect(client.love).not.toHaveBeenCalled();
   });
 
@@ -327,11 +360,39 @@ describe("DELETE /api/lastfm/love", () => {
     expect(response.statusCode).toBe(400);
   });
 
-  it("returns 400 when the resolved user has no session", async () => {
+  it("returns 204 with a ListenBrainz token and no Last.fm session", async () => {
     const configModule = await getConfigModule();
     configModule.loadConfig.mockReturnValue({
       ok: true,
-      value: { ...makeBaseConfig(), users: [{ id: "u1", name: "Alice" }] },
+      value: {
+        ...makeBaseConfig(),
+        users: [{ id: "u1", name: "Alice" }],
+        lastFmSharedSecret: undefined,
+      },
+    });
+    const client = makeMockClient();
+    const server = makeServer(client);
+
+    const response = await server.inject({
+      method: "DELETE",
+      url: "/api/lastfm/love",
+      payload: { artist: "Madonna", track: "Like a Prayer" },
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(client.unlove).toHaveBeenCalledWith({
+      artist: "Madonna",
+      track: "Like a Prayer",
+      sessionKey: "",
+      sharedSecret: "",
+    });
+  });
+
+  it("returns 400 without a ListenBrainz token even with a Last.fm session", async () => {
+    const configModule = await getConfigModule();
+    configModule.loadConfig.mockReturnValue({
+      ok: true,
+      value: { ...makeBaseConfig(), listenBrainzToken: undefined },
     });
     const client = makeMockClient();
     const server = makeServer(client);
@@ -343,6 +404,9 @@ describe("DELETE /api/lastfm/love", () => {
     });
 
     expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: "No ListenBrainz token configured",
+    });
     expect(client.unlove).not.toHaveBeenCalled();
   });
 

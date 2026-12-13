@@ -12,9 +12,25 @@ export type DiscoveryMethod =
   | "getArtistTopTracks"
   | "getArtistTopAlbums"
   | "getTagTopTracks"
-  | "searchTags";
+  | "searchTags"
+  | "getUserTopArtists"
+  | "getUserTopTracks"
+  | "getUserLovedTracks"
+  | "getUserRecentTracks"
+  | "getRecommendedTracks";
 
-export type DiscoveryClient = Pick<LastFmClient, DiscoveryMethod>;
+export type ListenBrainzWriteMethod =
+  "scrobble" | "nowPlaying" | "love" | "unlove";
+
+export type DiscoveryClient = Pick<
+  LastFmClient,
+  DiscoveryMethod | ListenBrainzWriteMethod | "getUserNeighbours"
+>;
+
+export type ListenBrainzCredentials = {
+  readonly username?: string;
+  readonly token?: string;
+};
 
 export type DiscoveryBreakerConfig = {
   readonly failureThreshold: number;
@@ -25,6 +41,7 @@ export type DiscoveryClientDeps = {
   readonly deezer: DeezerClient;
   readonly musicBrainz: MusicBrainzClient;
   readonly listenBrainz: ListenBrainzClient;
+  readonly getListenBrainzCredentials: () => ListenBrainzCredentials;
   readonly breaker?: DiscoveryBreakerConfig;
   readonly onSourceError?: (
     source: DiscoverySource,

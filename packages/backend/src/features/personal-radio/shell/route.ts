@@ -3,6 +3,7 @@ import type { LmsClient } from "../../../adapters/lms-client/index.js";
 import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
 import { loadConfig } from "../../../infrastructure/config/index.js";
 import { resolveRequestUser } from "../../users/index.js";
+import { listenBrainzCredentials } from "../../config/core/service.js";
 import { mergeTrackPools, spreadSample } from "../core/seed-merger.js";
 import { scoreArtistsFromHistory } from "../core/artist-scorer.js";
 import {
@@ -43,11 +44,11 @@ export const createPersonalRadioRoute = (
         .send({ error: "No user resolvable for request" });
     }
 
-    const username = user.lastFmUsername;
+    const { username } = listenBrainzCredentials(config);
     if (username === undefined) {
       return reply
         .status(400)
-        .send({ error: "No Last.fm username configured" });
+        .send({ error: "No ListenBrainz username configured" });
     }
 
     // Step 1: Fetch user listening history in parallel
@@ -56,6 +57,10 @@ export const createPersonalRadioRoute = (
       lastFmClient.getUserTopArtists(username, "overall", 10),
       lastFmClient.getUserTopArtists(username, "7day", 5),
     ]);
+
+    if (!lovedResult.ok && !topOverallResult.ok && !topRecentResult.ok) {
+      return reply.status(503).send({ error: "Listening history unavailable" });
+    }
 
     // Step 2: Score artists from listening history using immutable reduce
     const lovedArtists = lovedResult.ok ? lovedResult.value : [];
@@ -72,20 +77,18 @@ export const createPersonalRadioRoute = (
       return reply.status(404).send({ error: "No listening history found" });
     }
 
-    // Steps 3+B: Similar artists for comfort + neighbours for discovery, in parallel
+    // Step 3: Similar artists for comfort, recommendations for discovery
     const top3Seeds = seedArtists.slice(0, 3);
-    const [similarResults, neighboursResult] = await Promise.all([
+    const [similarResults, recommendedResult] = await Promise.all([
       Promise.all(
         top3Seeds.map((seed) => lastFmClient.getSimilarArtists(seed, 15)),
       ),
-      lastFmClient.getUserNeighbours(username, 5),
+      lastFmClient.getRecommendedTracks(
+        user.lastFmSessionKey ?? "",
+        config.lastFmSharedSecret ?? "",
+        15,
+      ),
     ]);
-
-    const neighbourUsernames = (
-      neighboursResult.ok ? neighboursResult.value : []
-    )
-      .slice(0, 3)
-      .map((n) => n.username);
 
     // Step 4: Pick 5 similar artists spread across the list from each seed
     const pickedSimilarArtists: readonly string[] = similarResults.flatMap(
@@ -100,31 +103,7 @@ export const createPersonalRadioRoute = (
 
     const allTracks = trackResults.flatMap((r) => (r.ok ? r.value : []));
 
-    // Kanal B: fetch neighbours' top tracks (+ optional recommendations if session key)
-    const [neighbourTrackResults, maybeRecommended] = await Promise.all([
-      Promise.all(
-        neighbourUsernames.map((n) =>
-          lastFmClient.getUserTopTracks(n, "overall", 10),
-        ),
-      ),
-      user.lastFmSessionKey !== undefined &&
-      config.lastFmSharedSecret !== undefined
-        ? lastFmClient.getRecommendedTracks(
-            user.lastFmSessionKey,
-            config.lastFmSharedSecret,
-            15,
-          )
-        : Promise.resolve({ ok: true as const, value: [] as const }),
-    ]);
-
-    const discoveryTracks = [
-      ...neighbourTrackResults.flatMap((r) =>
-        r.ok
-          ? r.value.map((t) => ({ name: t.name, artist: t.artist, url: t.url }))
-          : [],
-      ),
-      ...(maybeRecommended.ok ? maybeRecommended.value : []),
-    ];
+    const discoveryTracks = recommendedResult.ok ? recommendedResult.value : [];
 
     // Step 6: Exclude recently played tracks
     const recentResult = await lastFmClient.getUserRecentTracks(username, 30);
@@ -176,7 +155,7 @@ export const createPersonalRadioRoute = (
     setPersonalRadioContext({
       username,
       seedArtists: [...seedArtists],
-      neighbours: neighbourUsernames,
+      neighbours: [],
       cycle: 1,
     });
     setRadioModeEnabledState(true);

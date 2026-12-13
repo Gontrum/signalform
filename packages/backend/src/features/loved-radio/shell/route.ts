@@ -6,6 +6,7 @@ import type {
 } from "../../../adapters/lastfm-client/index.js";
 import { loadConfig } from "../../../infrastructure/config/index.js";
 import { resolveRequestUser } from "../../users/index.js";
+import { listenBrainzCredentials } from "../../config/core/service.js";
 import {
   setLovedRadioContext,
   setRadioModeEnabledState,
@@ -39,11 +40,11 @@ export const createLovedRadioRoute = (
         .send({ error: "No user resolvable for request" });
     }
 
-    const username = user.lastFmUsername;
+    const { username } = listenBrainzCredentials(config);
     if (username === undefined) {
       return reply
         .status(400)
-        .send({ error: "No Last.fm username configured" });
+        .send({ error: "No ListenBrainz username configured" });
     }
 
     const lovedTracksResult = await lastFmClient.getUserLovedTracks(

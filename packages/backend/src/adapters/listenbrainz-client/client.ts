@@ -1,17 +1,21 @@
 import { ok, err, type Result } from "@signalform/shared";
 import { isRecord } from "../lms-client/execute.js";
-import {
-  buildUrl,
-  fetchResponse,
-  isOkStatus,
-  readJson,
-  shapeError,
-  statusError,
-} from "../http-source.js";
+import { buildUrl, shapeError } from "../http-source.js";
 import {
   SIMILAR_ARTISTS_ALGORITHM,
   SIMILAR_RECORDINGS_ALGORITHM,
 } from "./algorithms.js";
+import { createAuthenticatedMethods } from "./authenticated.js";
+import {
+  UUID_PATTERN,
+  finiteNumber,
+  nestedName,
+  nonEmptyString,
+  parseRecords,
+  type JsonRecord,
+} from "./parse.js";
+import { SERVICE, fetchBody as fetchLbBody } from "./request.js";
+import { createUserMethods } from "./user.js";
 import type {
   LbRecordingMetadata,
   LbSimilarArtist,
@@ -25,22 +29,8 @@ import type {
 
 const DEFAULT_BASE_URL = "https://api.listenbrainz.org/1";
 const DEFAULT_LABS_BASE_URL = "https://labs.api.listenbrainz.org";
-const SERVICE = "ListenBrainz";
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_TAG_LENGTH = 100;
 const METADATA_BATCH_SIZE = 50;
-
-type JsonRecord = Readonly<Record<string, unknown>>;
-
-const nonEmptyString = (value: unknown): string | undefined =>
-  typeof value === "string" && value !== "" ? value : undefined;
-
-const finiteNumber = (value: unknown): number | undefined =>
-  typeof value === "number" && Number.isFinite(value) ? value : undefined;
-
-const nestedName = (value: unknown): string | undefined =>
-  isRecord(value) ? nonEmptyString(value["name"]) : undefined;
 
 const parseSimilarArtist = (entry: JsonRecord): readonly LbSimilarArtist[] => {
   const mbid = nonEmptyString(entry["artist_mbid"]);
@@ -176,23 +166,10 @@ export const createListenBrainzClient = (
   const baseUrl = config.baseUrl ?? DEFAULT_BASE_URL;
   const labsBaseUrl = config.labsBaseUrl ?? DEFAULT_LABS_BASE_URL;
 
-  const fetchBody = async (
+  const fetchBody = (
     url: string,
-  ): Promise<Result<unknown, ListenBrainzError>> => {
-    const responseResult = await fetchResponse(url, {
-      service: SERVICE,
-      timeout: config.timeout,
-    });
-    if (!responseResult.ok) {
-      return responseResult;
-    }
-    const response = responseResult.value;
-    // Labs answers errors with an HTML page — never parse non-2xx bodies.
-    if (!isOkStatus(response.status)) {
-      return err(statusError(SERVICE, response.status));
-    }
-    return readJson(response);
-  };
+  ): Promise<Result<unknown, ListenBrainzError>> =>
+    fetchLbBody(url, { timeout: config.timeout });
 
   const fetchArray = async <T>(
     url: string,
@@ -207,9 +184,7 @@ export const createListenBrainzClient = (
       return err(shapeError(SERVICE));
     }
     const list: readonly unknown[] = body;
-    return ok(
-      list.flatMap((entry) => (isRecord(entry) ? parseEntry(entry) : [])),
-    );
+    return ok(parseRecords(list, parseEntry));
   };
 
   const withMbid = <T>(
@@ -263,6 +238,8 @@ export const createListenBrainzClient = (
   };
 
   return {
+    ...createUserMethods(baseUrl, config.timeout),
+    ...createAuthenticatedMethods(baseUrl, config.timeout),
     getSimilarArtists: (artistMbid) =>
       withMbid(
         artistMbid,

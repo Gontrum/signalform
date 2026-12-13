@@ -8,6 +8,7 @@ import type {
 } from "../../../infrastructure/config/index.js";
 import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
 import { resolveRequestUser } from "../../users/index.js";
+import { listenBrainzCredentials } from "../../config/core/service.js";
 
 const LoveBodySchema = z.object({
   artist: z.string().min(1),
@@ -33,8 +34,8 @@ type LoveRequestContext = {
 };
 
 /**
- * Validates the request body and resolves the requesting user's Last.fm
- * session. Sends the appropriate error response itself and returns
+ * Validates the request body, resolves the requesting user and checks the
+ * ListenBrainz token. Sends the appropriate error response itself and returns
  * `undefined` when any step fails — shared by the love/unlove routes below.
  */
 const resolveLoveRequestContext = (
@@ -59,19 +60,16 @@ const resolveLoveRequestContext = (
     reply.code(400).send({ error: "No user resolvable for request" });
     return undefined;
   }
-  if (
-    user.lastFmSessionKey === undefined ||
-    config.lastFmSharedSecret === undefined
-  ) {
-    reply.code(400).send({ error: "No Last.fm session configured for user" });
+  if (listenBrainzCredentials(config).token === undefined) {
+    reply.code(400).send({ error: "No ListenBrainz token configured" });
     return undefined;
   }
 
   return {
     artist: validation.data.artist,
     track: validation.data.track,
-    sessionKey: user.lastFmSessionKey,
-    sharedSecret: config.lastFmSharedSecret,
+    sessionKey: user.lastFmSessionKey ?? "",
+    sharedSecret: config.lastFmSharedSecret ?? "",
   };
 };
 

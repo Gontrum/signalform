@@ -5,7 +5,11 @@ import type { HttpSourceError } from "../http-source.js";
 import type { ListenBrainzClient } from "../listenbrainz-client/index.js";
 import type { MusicBrainzClient } from "../musicbrainz-client/index.js";
 import { createDiscoveryClient } from "./client.js";
-import type { DiscoveryClient, DiscoveryClientDeps } from "./types.js";
+import type {
+  DiscoveryClient,
+  DiscoveryClientDeps,
+  ListenBrainzCredentials,
+} from "./types.js";
 
 export const networkError: HttpSourceError = {
   type: "NetworkError",
@@ -34,7 +38,15 @@ export type Fakes = {
 
 export const RADIOHEAD_MBID = "a74b1b7f-71a5-4011-9441-d0b5e4122711";
 
-export const createFakes = (): Fakes => {
+export const LB_USERNAME = "lb-user";
+export const LB_TOKEN = "lb-secret-token-0123";
+
+export const createFakes = (
+  credentials: ListenBrainzCredentials = {
+    username: LB_USERNAME,
+    token: LB_TOKEN,
+  },
+): Fakes => {
   const deezer = {
     searchArtists: vi.fn<DeezerClient["searchArtists"]>(async () =>
       ok([
@@ -88,6 +100,30 @@ export const createFakes = (): Fakes => {
     getRecordingMetadata: vi.fn<ListenBrainzClient["getRecordingMetadata"]>(
       async () => ok(new Map()),
     ),
+    getUserTopArtists: vi.fn<ListenBrainzClient["getUserTopArtists"]>(
+      async () => ok([]),
+    ),
+    getUserTopRecordings: vi.fn<ListenBrainzClient["getUserTopRecordings"]>(
+      async () => ok([]),
+    ),
+    getUserListens: vi.fn<ListenBrainzClient["getUserListens"]>(async () =>
+      ok([]),
+    ),
+    getUserLovedFeedback: vi.fn<ListenBrainzClient["getUserLovedFeedback"]>(
+      async () => ok([]),
+    ),
+    getCfRecommendations: vi.fn<ListenBrainzClient["getCfRecommendations"]>(
+      async () => ok([]),
+    ),
+    lookupRecordingMbid: vi.fn<ListenBrainzClient["lookupRecordingMbid"]>(
+      async () => ok(undefined),
+    ),
+    submitListen: vi.fn<ListenBrainzClient["submitListen"]>(async () =>
+      ok(undefined),
+    ),
+    submitRecordingFeedback: vi.fn<
+      ListenBrainzClient["submitRecordingFeedback"]
+    >(async () => ok(undefined)),
   };
   const onSourceError =
     vi.fn<NonNullable<DiscoveryClientDeps["onSourceError"]>>();
@@ -95,6 +131,7 @@ export const createFakes = (): Fakes => {
     deezer,
     musicBrainz,
     listenBrainz,
+    getListenBrainzCredentials: () => credentials,
     onSourceError,
   });
   return { deezer, musicBrainz, listenBrainz, onSourceError, client };

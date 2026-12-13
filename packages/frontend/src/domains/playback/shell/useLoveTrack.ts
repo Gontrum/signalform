@@ -1,11 +1,11 @@
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { usePlaybackStore } from './usePlaybackStore'
-import { useUserStore } from '@/domains/user/shell/useUserStore'
+import { getConfig } from '@/platform/api/configApi'
 import { loveTrack, unloveTrack } from '@/platform/api/lastFmLoveApi'
 
 type UseLoveTrackResult = {
-  readonly hasLastFmSession: Ref<boolean>
+  readonly canLove: Ref<boolean>
   readonly isLoved: Ref<boolean>
   readonly isLoving: Ref<boolean>
   readonly toggleLove: () => Promise<void>
@@ -13,10 +13,13 @@ type UseLoveTrackResult = {
 
 export const useLoveTrack = (): UseLoveTrackResult => {
   const playbackStore = usePlaybackStore()
-  const userStore = useUserStore()
+  const canLove = ref(false)
   const isLoved = ref(false)
   const isLoving = ref(false)
-  const hasLastFmSession = computed(() => userStore.hasLastFmSession)
+
+  void getConfig().then((result) => {
+    canLove.value = result.ok && result.value.hasListenBrainzToken
+  })
 
   watch(
     () => playbackStore.currentTrack?.id,
@@ -47,7 +50,7 @@ export const useLoveTrack = (): UseLoveTrackResult => {
   }
 
   return {
-    hasLastFmSession,
+    canLove,
     isLoved,
     isLoving,
     toggleLove,

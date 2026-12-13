@@ -22,7 +22,7 @@ type PlaybackStore = ReturnType<
 >
 
 const isPhone = ref(false)
-const mockHasLastFmSession = ref(false)
+const mockCanLove = ref(false)
 const mockIsLoved = ref(false)
 const mockToggleLove = vi.fn().mockResolvedValue(undefined)
 
@@ -61,12 +61,12 @@ vi.mock('@/app/useResponsiveLayout', () => ({
 
 vi.mock('@/domains/playback/shell/useLoveTrack', () => ({
   useLoveTrack: (): {
-    readonly hasLastFmSession: typeof mockHasLastFmSession
+    readonly canLove: typeof mockCanLove
     readonly isLoved: typeof mockIsLoved
     readonly isLoving: ReturnType<typeof ref<boolean>>
     readonly toggleLove: typeof mockToggleLove
   } => ({
-    hasLastFmSession: mockHasLastFmSession,
+    canLove: mockCanLove,
     isLoved: mockIsLoved,
     isLoving: ref(false),
     toggleLove: mockToggleLove,
@@ -104,7 +104,7 @@ describe('NowPlayingPanel — transport connection banner', () => {
     // set it to instead of starting fresh at 'connecting'.
     __resetWebSocketForTests()
     isPhone.value = false
-    mockHasLastFmSession.value = false
+    mockCanLove.value = false
     mockIsLoved.value = false
     mockSleepRemaining.value = 0
     mockSleepIsActive.value = false

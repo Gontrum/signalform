@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { ok } from '@signalform/shared'
+import { err, ok } from '@signalform/shared'
 
 const { mockSubscribe, mockOn, mockOnReconnect } = vi.hoisted(() => ({
   mockSubscribe: vi.fn(),
@@ -51,16 +51,51 @@ vi.mock('@/platform/api/usersApi', () => ({
   getUsers: vi.fn(),
 }))
 
+vi.mock('@/platform/api/configApi', () => ({
+  getConfig: vi.fn(),
+}))
+
 // Import AFTER mocks
 import { useLoveTrack } from '@/domains/playback/shell/useLoveTrack'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 import { useUserStore } from '@/domains/user/shell/useUserStore'
 import { loveTrack, unloveTrack } from '@/platform/api/lastFmLoveApi'
 import { getUsers } from '@/platform/api/usersApi'
+import { getConfig } from '@/platform/api/configApi'
+import type { MaskedConfig } from '@/platform/api/configApi'
 
 const mockLoveTrack = vi.mocked(loveTrack)
 const mockUnloveTrack = vi.mocked(unloveTrack)
 const mockGetUsers = vi.mocked(getUsers)
+const mockGetConfig = vi.mocked(getConfig)
+
+const makeConfig = (overrides: Partial<MaskedConfig> = {}): MaskedConfig => ({
+  lmsHost: 'lms.local',
+  lmsPort: 9000,
+  playerId: 'aa:bb:cc:dd:ee:ff',
+  hasLastFmKey: false,
+  hasLastFmSharedSecret: false,
+  hasFanartKey: false,
+  hasDiscogsToken: false,
+  hasListenBrainzToken: false,
+  isConfigured: true,
+  language: 'en',
+  ...overrides,
+})
+
+const loadUsersAndSelect = async (userId: string): Promise<void> => {
+  mockGetUsers.mockResolvedValue(
+    ok({
+      users: [
+        { id: 'u1', name: 'Ada', hasLastFmSession: true, lastFmUsername: 'ada_fm' },
+        { id: 'u2', name: 'Ben', hasLastFmSession: false },
+      ],
+    }),
+  )
+  const userStore = useUserStore()
+  await userStore.load()
+  userStore.selectUser(userId)
+}
 
 const setCurrentTrack = async (id: string): Promise<void> => {
   const playbackStore = usePlaybackStore()
@@ -82,28 +117,37 @@ describe('useLoveTrack', () => {
     setActivePinia(createPinia())
     localStorage.clear()
     vi.clearAllMocks()
+    mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: true })))
   })
 
-  it('hasLastFmSession reflects the selected user in the user store', async () => {
-    mockGetUsers.mockResolvedValue(
-      ok({
-        users: [
-          { id: 'u1', name: 'Ada', hasLastFmSession: true, lastFmUsername: 'ada_fm' },
-          { id: 'u2', name: 'Ben', hasLastFmSession: false },
-        ],
-      }),
-    )
-    const userStore = useUserStore()
-    await userStore.load()
+  it('canLove is true with a ListenBrainz token even without a Last.fm session', async () => {
+    mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: true })))
+    await loadUsersAndSelect('u2')
 
-    const { hasLastFmSession } = useLoveTrack()
-    expect(hasLastFmSession.value).toBe(false)
+    const { canLove } = useLoveTrack()
+    expect(canLove.value).toBe(false)
+    await flushPromises()
 
-    userStore.selectUser('u1')
-    expect(hasLastFmSession.value).toBe(true)
+    expect(canLove.value).toBe(true)
+  })
 
-    userStore.selectUser('u2')
-    expect(hasLastFmSession.value).toBe(false)
+  it('canLove is false without a ListenBrainz token even with a Last.fm session', async () => {
+    mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: false })))
+    await loadUsersAndSelect('u1')
+
+    const { canLove } = useLoveTrack()
+    await flushPromises()
+
+    expect(canLove.value).toBe(false)
+  })
+
+  it('canLove stays false when the config cannot be loaded', async () => {
+    mockGetConfig.mockResolvedValue(err({ type: 'NETWORK_ERROR', message: 'offline' }))
+
+    const { canLove } = useLoveTrack()
+    await flushPromises()
+
+    expect(canLove.value).toBe(false)
   })
 
   it('toggleLove loves the current track and sets isLoved', async () => {

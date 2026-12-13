@@ -88,6 +88,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 const makeConfig = (
   users: AppConfig["users"],
+  listenBrainzUsername: string | undefined = "lb-user",
 ): { readonly ok: true; readonly value: AppConfig } => ({
   ok: true as const,
   value: {
@@ -99,6 +100,7 @@ const makeConfig = (
     language: "en" as const,
     personalRadioEnabled: true,
     users,
+    listenBrainzUsername,
     scrobblingEnabled: false,
     personalRadioDiscovery: 50,
   },
@@ -152,9 +154,32 @@ describe("POST /api/loved-radio/start", () => {
     expect(mockLastFmClient.getUserLovedTracks).not.toHaveBeenCalled();
   });
 
-  it("returns 400 when the resolved user has no lastFmUsername", async () => {
+  it("returns 400 without a ListenBrainz username even with a Last.fm username", async () => {
+    vi.mocked(loadConfig).mockReturnValue({
+      ok: true,
+      value: {
+        ...makeConfig([
+          { id: "u1", name: "Tester", lastFmUsername: "testuser" },
+        ]).value,
+        listenBrainzUsername: undefined,
+      },
+    });
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/api/loved-radio/start",
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(parseJson(response.body)).toEqual({
+      error: "No ListenBrainz username configured",
+    });
+    expect(mockLastFmClient.getUserLovedTracks).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 when the ListenBrainz username is blank", async () => {
     vi.mocked(loadConfig).mockReturnValue(
-      makeConfig([{ id: "u1", name: "Tester" }]),
+      makeConfig([{ id: "u1", name: "Tester" }], "  "),
     );
 
     const response = await server.inject({
@@ -163,9 +188,34 @@ describe("POST /api/loved-radio/start", () => {
     });
 
     expect(response.statusCode).toBe(400);
-    const parsed = parseJson(response.body);
-    expect(isRecord(parsed) && typeof parsed["error"] === "string").toBe(true);
     expect(mockLastFmClient.getUserLovedTracks).not.toHaveBeenCalled();
+  });
+
+  it("starts with a ListenBrainz username and no Last.fm account", async () => {
+    vi.mocked(loadConfig).mockReturnValue(
+      makeConfig([{ id: "u1", name: "Tester" }]),
+    );
+    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
+      ok([makeLovedTrack("Creep", "Radiohead")]),
+    );
+    mockLmsClient.search.mockResolvedValue(
+      ok({
+        tracks: [makeSearchResult("file:///creep.flac", "Radiohead")],
+        tidalAvailable: true,
+      }),
+    );
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/api/loved-radio/start",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(mockLastFmClient.getUserLovedTracks).toHaveBeenCalledWith(
+      "lb-user",
+      200,
+    );
+    expect(mockLmsClient.play).toHaveBeenCalledWith("file:///creep.flac");
   });
 
   it("returns 503 when getUserLovedTracks fails", async () => {
@@ -225,7 +275,7 @@ describe("POST /api/loved-radio/start", () => {
     );
   });
 
-  it("uses the header user's username, plays + enqueues, returns 200 with tracksAdded", async () => {
+  it("uses the ListenBrainz username for any header user, plays + enqueues, returns 200 with tracksAdded", async () => {
     vi.mocked(loadConfig).mockReturnValue(
       makeConfig([
         { id: "u1", name: "Tester", lastFmUsername: "testuser" },
@@ -261,7 +311,7 @@ describe("POST /api/loved-radio/start", () => {
     expect(isRecord(parsed) && parsed["tracksAdded"]).toBe(2);
 
     expect(mockLastFmClient.getUserLovedTracks).toHaveBeenCalledWith(
-      "otheruser",
+      "lb-user",
       200,
     );
     // First URL is played, remaining are enqueued.
@@ -269,7 +319,7 @@ describe("POST /api/loved-radio/start", () => {
     expect(mockLmsClient.addToQueue).toHaveBeenCalledTimes(1);
 
     expect(setLovedRadioContext).toHaveBeenCalledWith({
-      username: "otheruser",
+      username: "lb-user",
     });
     expect(setRadioModeEnabledState).toHaveBeenCalledWith(true);
   });

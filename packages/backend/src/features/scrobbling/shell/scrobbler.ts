@@ -1,4 +1,5 @@
 import { loadConfig } from "../../../infrastructure/config/index.js";
+import { listenBrainzCredentials } from "../../config/core/service.js";
 import type { LastFmClient } from "../../../adapters/lastfm-client/index.js";
 import type { LmsPlayerStatus } from "../../../infrastructure/websocket/handlers.js";
 import { resolveActiveUser } from "../../users/index.js";
@@ -35,16 +36,15 @@ export const createScrobbler = (
       return;
     }
     const config = configResult.value;
-    const user = resolveActiveUser(config.users, getActiveListenerId());
     if (
       !config.scrobblingEnabled ||
-      user?.lastFmSessionKey === undefined ||
-      config.lastFmSharedSecret === undefined
+      listenBrainzCredentials(config).token === undefined
     ) {
       return;
     }
-    const sessionKey = user.lastFmSessionKey;
-    const sharedSecret = config.lastFmSharedSecret;
+    const user = resolveActiveUser(config.users, getActiveListenerId());
+    const sessionKey = user?.lastFmSessionKey ?? "";
+    const sharedSecret = config.lastFmSharedSecret ?? "";
 
     const track = currentStatus.currentTrack;
     if (currentStatus.mode !== "play" || track === undefined) {

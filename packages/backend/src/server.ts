@@ -33,6 +33,7 @@ import { createDiscoveryClient } from "./adapters/discovery-client/index.js";
 import { createDiscogsClient } from "./adapters/discogs-client/index.js";
 import { createSetupRoute } from "./features/setup/index.js";
 import { createConfigRoute } from "./features/config/index.js";
+import { listenBrainzCredentials } from "./features/config/core/service.js";
 import { createLastFmAuthRoute } from "./features/lastfm-auth/index.js";
 import { createLastFmLoveRoute } from "./features/lastfm-love/index.js";
 import { createLmsWakeRoute } from "./features/lms-wake/index.js";
@@ -293,6 +294,11 @@ export const createServer = async (): Promise<FastifyInstance> => {
     deezer: createDeezerClient({ timeout: DISCOVERY_TIMEOUT_MS }),
     musicBrainz: createMusicBrainzClient({ timeout: DISCOVERY_TIMEOUT_MS }),
     listenBrainz: createListenBrainzClient({ timeout: DISCOVERY_TIMEOUT_MS }),
+    getListenBrainzCredentials: () => {
+      const current = loadConfig();
+      const config = current.ok ? current.value : appConfig;
+      return listenBrainzCredentials(config);
+    },
     onSourceError: (source, method, error) => {
       logger.warn(`Discovery source ${source} failed in ${method}`, {
         event: "discovery.source_error",

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Fastify, { type FastifyInstance } from "fastify";
-import { ok, err } from "@signalform/shared";
+import { ok } from "@signalform/shared";
 import { createPersonalRadioRoute } from "./route.js";
 import { createLmsClient } from "../../../adapters/lms-client/index.js";
 import { createLastFmClient } from "../../../adapters/lastfm-client/index.js";
@@ -15,7 +15,6 @@ import type {
   SimilarArtist,
   ArtistTopTrack,
   UserRecentTrack,
-  UserNeighbour,
 } from "../../../adapters/lastfm-client/index.js";
 
 // Mock config loading and radio state
@@ -152,7 +151,8 @@ const makeEnabledConfig = (): {
     fanartApiKey: "",
     language: "en" as const,
     personalRadioEnabled: true,
-    users: [{ id: "u1", name: "Tester", lastFmUsername: "testuser" }],
+    users: [{ id: "u1", name: "Tester" }],
+    listenBrainzUsername: "lb-user",
     scrobblingEnabled: false,
     personalRadioDiscovery: 50,
   },
@@ -231,12 +231,13 @@ describe("POST /api/personal-radio/start", () => {
     expect(isRecord(parsed) && typeof parsed["error"] === "string").toBe(true);
   });
 
-  it("returns 400 when the resolved user has no lastFmUsername", async () => {
+  it("returns 400 without a ListenBrainz username even with a Last.fm username", async () => {
     vi.mocked(loadConfig).mockReturnValue({
       ok: true,
       value: {
         ...makeEnabledConfig().value,
-        users: [{ id: "u1", name: "Tester" }],
+        users: [{ id: "u1", name: "Tester", lastFmUsername: "testuser" }],
+        listenBrainzUsername: undefined,
       },
     });
 
@@ -246,11 +247,31 @@ describe("POST /api/personal-radio/start", () => {
     });
 
     expect(response.statusCode).toBe(400);
-    const parsed = parseJson(response.body);
-    expect(isRecord(parsed) && typeof parsed["error"] === "string").toBe(true);
+    expect(parseJson(response.body)).toEqual({
+      error: "No ListenBrainz username configured",
+    });
+    expect(mockLastFmClient.getUserLovedTracks).not.toHaveBeenCalled();
   });
 
-  it("uses the header user's username when two users exist", async () => {
+  it("returns 400 when the ListenBrainz username is whitespace-only", async () => {
+    vi.mocked(loadConfig).mockReturnValue({
+      ok: true,
+      value: { ...makeEnabledConfig().value, listenBrainzUsername: "   " },
+    });
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/api/personal-radio/start",
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(parseJson(response.body)).toEqual({
+      error: "No ListenBrainz username configured",
+    });
+    expect(mockLastFmClient.getUserLovedTracks).not.toHaveBeenCalled();
+  });
+
+  it("uses the ListenBrainz username for every user", async () => {
     vi.mocked(loadConfig).mockReturnValue({
       ok: true,
       value: {
@@ -287,7 +308,7 @@ describe("POST /api/personal-radio/start", () => {
 
     expect(response.statusCode).toBe(200);
     expect(mockLastFmClient.getUserLovedTracks).toHaveBeenCalledWith(
-      "otheruser",
+      "lb-user",
       expect.any(Number),
     );
   });
@@ -429,7 +450,7 @@ describe("POST /api/personal-radio/start", () => {
 
     expect(setPersonalRadioContext).toHaveBeenCalledWith(
       expect.objectContaining({
-        username: "testuser",
+        username: "lb-user",
         cycle: 1,
       }),
     );
@@ -482,135 +503,5 @@ describe("POST /api/personal-radio/start", () => {
       q.toLowerCase().includes("roads"),
     );
     expect(roadSearched).toBe(false);
-  });
-
-  it("fetches neighbours for discovery pool when discoveryRatio > 0", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
-    const neighbour: UserNeighbour = {
-      username: "neighbour1",
-      url: "https://last.fm/user/neighbour1",
-      match: 0.9,
-    };
-    mockLastFmClient.getUserNeighbours.mockResolvedValue(ok([neighbour]));
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
-      ok([makeLovedTrack("Creep", "Radiohead")]),
-    );
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
-      ok([makeSimilarArtist("Portishead")]),
-    );
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
-      ok([makeArtistTopTrack("Roads", "Portishead")]),
-    );
-    mockLastFmClient.getUserTopTracks.mockResolvedValue(
-      ok([
-        {
-          name: "Go",
-          artist: "Moby",
-          playcount: 500,
-          url: "https://last.fm/music/Moby/_/Go",
-        },
-      ]),
-    );
-    mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
-    mockLmsClient.search.mockResolvedValue(
-      ok({
-        tracks: [makeSearchResult("file:///roads.flac", "Portishead")],
-        tidalAvailable: true,
-      }),
-    );
-
-    await server.inject({
-      method: "POST",
-      url: "/api/personal-radio/start",
-    });
-
-    expect(mockLastFmClient.getUserNeighbours).toHaveBeenCalledWith(
-      "testuser",
-      5,
-    );
-  });
-
-  it("gracefully handles getUserNeighbours failure", async () => {
-    vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
-    mockLastFmClient.getUserNeighbours.mockResolvedValue(
-      err({ type: "NetworkError" as const, message: "Connection refused" }),
-    );
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
-      ok([makeLovedTrack("Creep", "Radiohead")]),
-    );
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
-      ok([makeSimilarArtist("Portishead")]),
-    );
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
-      ok([makeArtistTopTrack("Roads", "Portishead")]),
-    );
-    mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
-    mockLmsClient.search.mockResolvedValue(
-      ok({
-        tracks: [makeSearchResult("file:///roads.flac", "Portishead")],
-        tidalAvailable: true,
-      }),
-    );
-
-    const response = await server.inject({
-      method: "POST",
-      url: "/api/personal-radio/start",
-    });
-
-    expect(response.statusCode).toBe(200);
-    const parsed = parseJson(response.body);
-    expect(isRecord(parsed) && typeof parsed["tracksAdded"] === "number").toBe(
-      true,
-    );
-  });
-
-  it("calls getRecommendedTracks when session key and shared secret are configured", async () => {
-    vi.mocked(loadConfig).mockReturnValue({
-      ok: true,
-      value: {
-        ...makeEnabledConfig().value,
-        users: [
-          {
-            id: "u1",
-            name: "Tester",
-            lastFmUsername: "testuser",
-            lastFmSessionKey: "session-abc",
-          },
-        ],
-        lastFmSharedSecret: "secret-xyz",
-      },
-    });
-    mockLastFmClient.getUserLovedTracks.mockResolvedValue(
-      ok([makeLovedTrack("Creep", "Radiohead")]),
-    );
-    mockLastFmClient.getUserTopArtists.mockResolvedValue(ok([]));
-    mockLastFmClient.getSimilarArtists.mockResolvedValue(
-      ok([makeSimilarArtist("Portishead")]),
-    );
-    mockLastFmClient.getArtistTopTracks.mockResolvedValue(
-      ok([makeArtistTopTrack("Roads", "Portishead")]),
-    );
-    mockLastFmClient.getUserRecentTracks.mockResolvedValue(ok([]));
-    mockLastFmClient.getUserNeighbours.mockResolvedValue(ok([]));
-    mockLastFmClient.getRecommendedTracks.mockResolvedValue(ok([]));
-    mockLmsClient.search.mockResolvedValue(
-      ok({
-        tracks: [makeSearchResult("file:///roads.flac", "Portishead")],
-        tidalAvailable: true,
-      }),
-    );
-
-    await server.inject({
-      method: "POST",
-      url: "/api/personal-radio/start",
-    });
-
-    expect(mockLastFmClient.getRecommendedTracks).toHaveBeenCalledWith(
-      "session-abc",
-      "secret-xyz",
-      expect.any(Number),
-    );
   });
 });

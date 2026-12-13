@@ -88,7 +88,8 @@ describe("POST /api/loved-radio/start and stale radio mode contexts", () => {
         fanartApiKey: "",
         language: "en",
         personalRadioEnabled: true,
-        users: [{ id: "u1", name: "Tester", lastFmUsername: "testuser" }],
+        users: [{ id: "u1", name: "Tester" }],
+        listenBrainzUsername: "lb-user",
         scrobblingEnabled: false,
         personalRadioDiscovery: 50,
       },
@@ -124,7 +125,7 @@ describe("POST /api/loved-radio/start and stale radio mode contexts", () => {
 
     expect(response.statusCode).toBe(200);
     const state = getRadioQueueState();
-    expect(state.lovedRadioContext).toEqual({ username: "testuser" });
+    expect(state.lovedRadioContext).toEqual({ username: "lb-user" });
     expect(state.personalRadioContext).toBeUndefined();
     expect(state.genreRadioContext).toBeUndefined();
   });

@@ -28,7 +28,7 @@ const {
 const i18nStore = useI18nStore()
 const { isPhone } = useResponsiveLayout()
 const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
-const { hasLastFmSession, isLoved, isLoving, toggleLove } = useLoveTrack()
+const { canLove, isLoved, isLoving, toggleLove } = useLoveTrack()
 
 const { remainingSeconds, isActive: isSleepTimerActive, setTimer, cancel } = useSleepTimer()
 const isSleepMenuOpen = ref(false)
@@ -127,7 +127,7 @@ const albumPageAriaLabel = computed((): string =>
           {{ playbackStore.currentTrack?.album }}
         </p>
         <!-- Love Button -->
-        <div v-if="hasLastFmSession" class="mt-2 flex justify-center">
+        <div v-if="canLove" class="mt-2 flex justify-center">
           <button
             type="button"
             :aria-label="isLoved ? t('nowPlaying.unloveTrack') : t('nowPlaying.loveTrack')"
