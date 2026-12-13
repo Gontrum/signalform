@@ -114,7 +114,7 @@ describe("anotherFunction", () => {
 **Pattern**: `beforeEach` creates server + mocks, `afterEach` closes server
 
 Integration tests cover Fastify routes in `shell/`. All external dependencies
-(LMS, last.fm, etc.) are mocked. The Fastify instance is real.
+(LMS, ListenBrainz, etc.) are mocked. The Fastify instance is real.
 
 ```typescript
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";

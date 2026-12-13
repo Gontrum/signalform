@@ -5,7 +5,7 @@
 [![Docker Image](https://img.shields.io/badge/docker-ghcr.io%2Fgontrum%2Fsignalform-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/Gontrum/signalform/pkgs/container/signalform)
 [![License](https://img.shields.io/github/license/Gontrum/signalform?style=flat-square)](LICENSE)
 
-A self-hosted music player interface for [Lyrion Music Server (LMS)](https://lyrion.org/). Browse your local library and Tidal from a single web UI — with artist enrichment via Last.fm and Fanart.tv.
+A self-hosted music player interface for [Lyrion Music Server (LMS)](https://lyrion.org/). Browse your local library and Tidal from a single web UI — with artist enrichment via Wikipedia, MusicBrainz, ListenBrainz, Deezer and Fanart.tv.
 
 ![Signalform artist overview](docs/images/readme/artist-overview.png)
 
@@ -16,17 +16,16 @@ Signalform sits in front of your existing LMS installation and gives it a modern
 - **Unified search** across your local library and Tidal. Qobuz tracks are recognised and preferred over Tidal wherever LMS surfaces them in your library, but Signalform does not search or browse Qobuz as a separate service
 - **Library browsing** by album or by artist, sorted and filtered on the server, so the whole library is reachable rather than the first page of it
 - **Shuffle and repeat** — both set on LMS, so they survive whatever else is controlling the player
-- **Artist enrichment** — biographies, similar artists, and top tracks via Last.fm
+- **Artist enrichment** — biographies from Wikipedia, genres from MusicBrainz, similar artists and top tracks from ListenBrainz and Deezer
 - **Artist hero images** via Fanart.tv
 - **Queue management** and playback control
 - **Playlists** — save the current queue as an LMS playlist, load it back, rename it, and remove single tracks from it
 - **Sleep timer** — stop playback after a set duration (15/30/45/60 minutes)
 - **Radio mode** — continuous playback based on artist similarity
-- **Personal Radio** — dynamic queue built from your Last.fm listening history, with a configurable comfort/discovery blend
-- **Loved Tracks Radio** — continuous playback drawn from the tracks you've loved on Last.fm
-- **Scrobbling** — automatically reports played tracks to your Last.fm profile
-- **Love tracks** — mark tracks as loved on Last.fm directly from the player
-- **Multi-user** — per-user Last.fm profiles, so scrobbling, loves, and Personal Radio follow whoever is listening
+- **Personal Radio** — dynamic queue built from your ListenBrainz listening history, with a configurable comfort/discovery blend
+- **Loved Tracks Radio** — continuous playback drawn from the tracks you've loved on ListenBrainz
+- **Scrobbling** — automatically reports played tracks to your ListenBrainz profile
+- **Love tracks** — mark tracks as loved on ListenBrainz directly from the player
 - **Wake-on-LAN** — wakes a sleeping LMS server automatically when you open the app
 - **PWA support** — installable on desktop and mobile via browser
 
@@ -204,30 +203,15 @@ On first launch, Signalform opens a setup wizard in your browser. It will ask fo
 1. **LMS connection** — the IP address and port of your LMS server
 2. **Player** — which LMS player Signalform should control (auto-discovered)
 3. **API keys** — optional, but recommended for the best experience:
-   - **Last.fm** — enables artist biographies, similar artists, and top tracks; required for scrobbling, track loving, and Personal Radio
    - **Fanart.tv** — enables high-quality artist images
 
-### Getting a Last.fm API key and Shared Secret
+### Connecting ListenBrainz
 
-Last.fm features that only read data (biographies, similar artists) need just an API key. Features that write to your account — scrobbling, loving tracks, Personal Radio — additionally need a Shared Secret and your Last.fm session, obtained via OAuth.
+Biographies, similar artists, top tracks and genre radio work without any account. Scrobbling, track loving, Personal Radio and Loved Tracks Radio use a [ListenBrainz](https://listenbrainz.org/) account:
 
-**Step 1: Register an API application (once per installation)**
-
-1. Create a free account at [last.fm](https://www.last.fm/join) if you don't have one
-2. Go to [last.fm/api/account/create](https://www.last.fm/api/account/create) and fill in a name (e.g. "Signalform"), leave the Callback URL blank, and submit
-3. Copy both the **API key** and the **Shared secret** from the confirmation page
-
-**Step 2: Enter API key and Shared Secret in Signalform**
-
-Paste both values into the respective fields in the setup wizard or in Settings → Last.fm. Save.
-
-**Step 3: Connect your Last.fm account (OAuth)**
-
-1. Open Settings in Signalform and click **Mit Last.fm verbinden** (Connect with Last.fm)
-2. You will be redirected to last.fm to authorise the application — log in if prompted and click Allow
-3. You are redirected back to Signalform, which stores the session key automatically
-
-After step 3, scrobbling, track loving, and Personal Radio are fully active.
+1. Create a free account at [listenbrainz.org](https://listenbrainz.org/)
+2. Copy your user token from [listenbrainz.org/settings](https://listenbrainz.org/settings/)
+3. In Signalform, open Settings and enter your ListenBrainz username and token. Save.
 
 ### Getting a Fanart.tv API key
 
@@ -235,7 +219,7 @@ After step 3, scrobbling, track loving, and Personal Radio are fully active.
 2. After logging in, go to your [profile page](https://fanart.tv/profile/) and scroll down to **API key**
 3. Copy the key and paste it into the wizard
 
-Both keys are optional. You can skip them during setup and add them later via the Settings page.
+The Fanart.tv key is optional. You can skip it during setup and add them later via the Settings page.
 
 ## iOS / iPadOS (PWA)
 

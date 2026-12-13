@@ -42,7 +42,7 @@ We follow coordinated disclosure:
 ## Security Best Practices for Users
 
 - Always use the latest version
-- Keep your API keys secure (Last.fm, Fanart.tv)
+- Keep your API keys secure (ListenBrainz token, Fanart.tv)
 - Run Signalform behind a reverse proxy if exposed to the internet
 - Do not commit `config.json` to version control
 - Use strong, unique passwords for any authentication layers you add

@@ -45,9 +45,14 @@ packages/backend/
 │   │   ├── tidal-albums/
 │   │   └── tidal-artists/
 │   ├── adapters/          # External system adapters (Imperative Shell)
+│   │   ├── deezer-client/
+│   │   ├── discogs-client/
+│   │   ├── discovery-client/
 │   │   ├── fanart-client/
-│   │   ├── lastfm-client/
-│   │   └── lms-client/
+│   │   ├── listenbrainz-client/
+│   │   ├── lms-client/
+│   │   ├── musicbrainz-client/
+│   │   └── wikimedia-client/
 │   ├── shared/            # Backend-specific utilities
 │   │   ├── config/
 │   │   ├── lms-registry.ts

@@ -105,7 +105,6 @@ launch). Environment variables override `config.json` values:
 | `LMS_HOST`       | Yes      | -             | LMS server hostname or IP         |
 | `LMS_PORT`       | Yes      | `9000`        | LMS server port                   |
 | `LMS_PLAYER_ID`  | Yes      | -             | MAC address of player to control  |
-| `LASTFM_API_KEY` | No       | -             | Last.fm API key                   |
 | `FANART_API_KEY` | No       | -             | Fanart.tv API key                 |
 | `PORT`           | No       | `3001`        | Backend server port               |
 | `NODE_ENV`       | No       | `development` | Environment                       |
@@ -127,7 +126,7 @@ Configuration lives in `/app/config/config.json`:
     "port": 9000,
     "playerId": "aa:bb:cc:dd:ee:ff"
   },
-  "apiKeys": { "lastfm": "...", "fanart": "..." },
+  "apiKeys": { "fanart": "..." },
   "server": { "port": 3001 }
 }
 ```

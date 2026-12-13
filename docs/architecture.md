@@ -35,21 +35,21 @@ graph TD
   lms["Lyrion Music Server (LMS)\nJSON-RPC API\nLibrary, playback, streaming plugins"]
   tidal["Tidal\n(via LMS plugin)"]
   qobuz["Qobuz\n(via LMS plugin)"]
-  lastfm["Last.fm API\nBiographies, similar artists, top tracks"]
+  discovery["ListenBrainz · Deezer · MusicBrainz · Wikipedia\nSimilar artists, top tracks, biographies, scrobbling"]
   fanart["Fanart.tv API\nArtist images, album artwork"]
 
   user -->|"HTTP + WebSocket"| sf
   sf -->|"HTTP JSON-RPC"| lms
   lms -->|"Tidal plugin"| tidal
   lms -->|"Qobuz plugin"| qobuz
-  sf -->|"HTTPS REST"| lastfm
+  sf -->|"HTTPS REST"| discovery
   sf -->|"HTTPS REST"| fanart
 
   style signalform fill:#e8eef8,stroke:#4a6aa8
   style lms fill:#f0f0f0,stroke:#888
   style tidal fill:#f0f0f0,stroke:#888
   style qobuz fill:#f0f0f0,stroke:#888
-  style lastfm fill:#f0f0f0,stroke:#888
+  style discovery fill:#f0f0f0,stroke:#888
   style fanart fill:#f0f0f0,stroke:#888
 ```
 
@@ -98,7 +98,7 @@ The monorepo has three packages. Import direction is strictly one-way:
 graph TD
   subgraph monorepo["Signalform Monorepo"]
     shared["@signalform/shared\npure types · Result&lt;T,E&gt;\nZod schemas · constants"]
-    backend["packages/backend\nFastify API · LMS integration\nLast.fm · Fanart.tv"]
+    backend["packages/backend\nFastify API · LMS integration\nDiscovery sources · Fanart.tv"]
     frontend["packages/frontend\nVue 3 PWA · domains · stores"]
   end
 
@@ -137,7 +137,7 @@ only, all properties `readonly`.
 
 ```
 packages/backend/src/
-├── adapters/              external system clients (LMS, Last.fm, Fanart.tv)
+├── adapters/              external system clients (LMS, ListenBrainz, Deezer, MusicBrainz, Wikimedia, Fanart.tv)
 ├── features/              feature modules, each with core/ and shell/
 │   └── {feature}/
 │       ├── core/          pure logic: no await, no Fastify, no I/O
@@ -167,7 +167,7 @@ graph TD
 
   subgraph adapters["adapters/"]
     lms["lms-client/\nexecute · retry\nplayback · queue\nsearch · tidal"]
-    lastfm["lastfm-client/\ncircuit breaker"]
+    discovery["discovery-client/\nfallbacks · breaker per source"]
     fanart["fanart-client/"]
   end
 
@@ -195,7 +195,7 @@ graph TD
 ```
 
 Both zone directories are optional. A feature with no domain logic of its own
-is shell-only (e.g. `genre-radio`, `tag-search`, `lastfm-love`); a pure helper
+is shell-only (e.g. `genre-radio`, `tag-search`, `love`); a pure helper
 feature is core-only (e.g. `source-hierarchy`). Do not create empty zone
 directories to satisfy the pattern. The same applies to frontend domains and
 their optional `ui/` directory.
@@ -404,11 +404,11 @@ are covered automatically without manual config updates.
 Deliberate boundaries of the current design, not defects. They are listed
 here so a reader stops looking for the mechanism that is genuinely absent.
 
-- **No authentication.** Signalform assumes it runs on a trusted network. The
-  `x-signalform-user` header is a profile selector, not a credential: the
-  client sets it, the server believes it, and any caller can claim any user.
-  It routes Last.fm scrobbles, loves and Personal Radio to the right profile —
-  it protects nothing. Do not expose an instance to the open internet.
+- **No authentication.** Signalform assumes it runs on a trusted network.
+  Any caller can control playback and change the configuration. Do not expose
+  an instance to the open internet.
+- **One ListenBrainz account per instance.** Scrobbles, loves and Personal
+  Radio all use the account configured in Settings, whoever is listening.
 - **One player per instance.** The LMS player is a single value in the
   configuration, chosen in the setup wizard. Radio mode holds its state in a
   process-wide singleton (`radio-mode/shell/radio-state.ts`), so it belongs to
