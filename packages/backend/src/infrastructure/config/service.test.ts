@@ -394,6 +394,50 @@ describe("ConfigService", () => {
       expect(result.value.lmsMacAddress).toBeUndefined();
     });
 
+    it("reads listenBrainzUsername and listenBrainzToken from the file", () => {
+      const testPaths = paths.current();
+      fs.writeFileSync(
+        testPaths.configPath,
+        JSON.stringify({
+          ...makeTestConfig(),
+          listenBrainzUsername: "lb-user",
+          listenBrainzToken: "lb-token",
+        }),
+        "utf-8",
+      );
+
+      const result = loadConfig(testPaths.configPath);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      expect(result.value.listenBrainzUsername).toBe("lb-user");
+      expect(result.value.listenBrainzToken).toBe("lb-token");
+    });
+
+    it("reads empty listenBrainz strings as undefined", () => {
+      const testPaths = paths.current();
+      fs.writeFileSync(
+        testPaths.configPath,
+        JSON.stringify({
+          ...makeTestConfig(),
+          listenBrainzUsername: "",
+          listenBrainzToken: "",
+        }),
+        "utf-8",
+      );
+
+      const result = loadConfig(testPaths.configPath);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      expect(result.value.listenBrainzUsername).toBeUndefined();
+      expect(result.value.listenBrainzToken).toBeUndefined();
+    });
+
     it("falls back to env default language when file has invalid language", () => {
       const testPaths = paths.current();
       const config = makeTestConfig();
@@ -487,6 +531,34 @@ describe("ConfigService", () => {
         return;
       }
       expect(loadResult.value.lmsMacAddress).toBeUndefined();
+    });
+
+    it("keeps listenBrainz fields through load, save and load", () => {
+      const testPaths = paths.current();
+      fs.writeFileSync(
+        testPaths.configPath,
+        JSON.stringify({
+          ...makeTestConfig(),
+          listenBrainzUsername: "lb-user",
+          listenBrainzToken: "lb-token",
+        }),
+        "utf-8",
+      );
+
+      const firstLoad = loadConfig(testPaths.configPath);
+      expect(firstLoad.ok).toBe(true);
+      if (!firstLoad.ok) {
+        return;
+      }
+      expect(saveConfig(firstLoad.value, testPaths.configPath).ok).toBe(true);
+
+      const secondLoad = loadConfig(testPaths.configPath);
+      expect(secondLoad.ok).toBe(true);
+      if (!secondLoad.ok) {
+        return;
+      }
+      expect(secondLoad.value.listenBrainzUsername).toBe("lb-user");
+      expect(secondLoad.value.listenBrainzToken).toBe("lb-token");
     });
 
     it("drops legacy lastFm keys on the next save", () => {

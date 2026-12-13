@@ -482,6 +482,44 @@ describe("PUT /api/config discogsToken", () => {
   });
 });
 
+describe("PUT /api/config listenBrainz fields", () => {
+  beforeEach((): void => {
+    vi.clearAllMocks();
+  });
+
+  afterEach((): void => {
+    vi.restoreAllMocks();
+  });
+
+  it("keeps listenBrainz username and token on an unrelated settings save without echoing the token", async () => {
+    const configModule = await getConfigModule();
+    configModule.loadConfig.mockReturnValue({
+      ok: true,
+      value: {
+        ...makeConfig(),
+        listenBrainzUsername: "lb-user",
+        listenBrainzToken: "super-secret-listenbrainz-token",
+      },
+    });
+    configModule.saveConfig.mockReturnValue({ ok: true, value: undefined });
+
+    const server = makeServer();
+    const response = await server.inject({
+      method: "PUT",
+      url: "/api/config",
+      payload: { language: "de" },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain("super-secret-listenbrainz-token");
+    expect(configModule.saveConfig).toHaveBeenCalledTimes(1);
+    const saved = configModule.saveConfig.mock.calls[0]?.[0];
+    expect(saved?.language).toBe("de");
+    expect(saved?.listenBrainzUsername).toBe("lb-user");
+    expect(saved?.listenBrainzToken).toBe("super-secret-listenbrainz-token");
+  });
+});
+
 describe("config core helpers", () => {
   it("masks secrets and preserves status fields", () => {
     const masked = maskConfig(makeConfig());

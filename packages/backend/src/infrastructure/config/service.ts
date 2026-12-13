@@ -37,6 +37,8 @@ export type AppConfig = {
   readonly configuredAt?: string;
   readonly lastFmSharedSecret?: string;
   readonly discogsToken?: string;
+  readonly listenBrainzUsername?: string;
+  readonly listenBrainzToken?: string;
   readonly users: readonly UserProfile[];
   readonly personalRadioEnabled: boolean;
   readonly scrobblingEnabled: boolean;
@@ -176,6 +178,8 @@ const toConfig = (record: JsonRecord, envDefaults: AppConfig): AppConfig => ({
   configuredAt: readOptionalString(record, "configuredAt"),
   lastFmSharedSecret: readNonEmptyString(record, "lastFmSharedSecret"),
   discogsToken: readNonEmptyString(record, "discogsToken"),
+  listenBrainzUsername: readNonEmptyString(record, "listenBrainzUsername"),
+  listenBrainzToken: readNonEmptyString(record, "listenBrainzToken"),
   users: readUsers(record),
   personalRadioEnabled: readBoolean(record, "personalRadioEnabled", false),
   scrobblingEnabled: readBoolean(record, "scrobblingEnabled", false),

@@ -98,6 +98,8 @@ export const mergeConfigUpdate = (
       ? updates.discogsToken
       : existingConfig.discogsToken,
   users: existingConfig.users,
+  listenBrainzUsername: existingConfig.listenBrainzUsername,
+  listenBrainzToken: existingConfig.listenBrainzToken,
   personalRadioEnabled:
     updates.personalRadioEnabled ?? existingConfig.personalRadioEnabled,
   scrobblingEnabled:

@@ -138,6 +138,18 @@ describe("maskConfig", () => {
     expect("hasLastFmSession" in result).toBe(false);
     expect("users" in result).toBe(false);
   });
+
+  it("does NOT expose listenBrainzToken in any form", () => {
+    const result = maskConfig({
+      ...makeConfig(),
+      listenBrainzUsername: "lb_user",
+      listenBrainzToken: "lb-secret-token-123",
+    });
+
+    expect("listenBrainzToken" in result).toBe(false);
+    expect(JSON.stringify(result)).not.toContain("lb-secret-token-123");
+    expect(JSON.stringify(result)).not.toContain("listenBrainzToken");
+  });
 });
 
 describe("normalizeLmsMacAddress", () => {
@@ -314,5 +326,26 @@ describe("mergeConfigUpdate", () => {
     });
 
     expect(result.users).toBe(existing.users);
+  });
+
+  it("carries over listenBrainz credentials unchanged on an unrelated update", () => {
+    const existing: AppConfig = {
+      ...makeConfig(),
+      listenBrainzUsername: "lb_user",
+      listenBrainzToken: "lb-secret-token-123",
+    };
+
+    const result = mergeConfigUpdate(existing, { language: "de" });
+
+    expect(result.language).toBe("de");
+    expect(result.listenBrainzUsername).toBe("lb_user");
+    expect(result.listenBrainzToken).toBe("lb-secret-token-123");
+  });
+
+  it("leaves listenBrainz credentials absent when not configured", () => {
+    const result = mergeConfigUpdate(makeConfig(), { language: "de" });
+
+    expect(result.listenBrainzUsername).toBeUndefined();
+    expect(result.listenBrainzToken).toBeUndefined();
   });
 });
