@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  listenBrainzCredentials,
   maskConfig,
   mergeConfigUpdate,
   normalizeLmsMacAddress,
@@ -149,6 +150,101 @@ describe("maskConfig", () => {
     expect("listenBrainzToken" in result).toBe(false);
     expect(JSON.stringify(result)).not.toContain("lb-secret-token-123");
     expect(JSON.stringify(result)).not.toContain("listenBrainzToken");
+  });
+
+  it("exposes listenBrainzUsername as-is — a username is not a secret", () => {
+    const result = maskConfig({
+      ...makeConfig(),
+      listenBrainzUsername: "lb_user",
+    });
+
+    expect(result.listenBrainzUsername).toBe("lb_user");
+  });
+
+  it("omits listenBrainzUsername when not configured", () => {
+    const result = maskConfig(makeConfig());
+
+    expect("listenBrainzUsername" in result).toBe(false);
+  });
+
+  it("reports hasListenBrainzToken true without leaking the token value", () => {
+    const result = maskConfig({
+      ...makeConfig(),
+      listenBrainzToken: "lb-secret-token-123",
+    });
+
+    expect(result.hasListenBrainzToken).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("lb-secret-token-123");
+  });
+
+  it("reports hasListenBrainzToken false when the token is unset", () => {
+    const result = maskConfig(makeConfig());
+
+    expect(result.hasListenBrainzToken).toBe(false);
+  });
+
+  it("reports hasListenBrainzToken false when the token is whitespace-only", () => {
+    const result = maskConfig({
+      ...makeConfig(),
+      listenBrainzToken: "   ",
+    });
+
+    expect(result.hasListenBrainzToken).toBe(false);
+  });
+});
+
+describe("listenBrainzCredentials", () => {
+  it("returns both values when set", () => {
+    expect(
+      listenBrainzCredentials({
+        listenBrainzUsername: "alice",
+        listenBrainzToken: "tok-123",
+      }),
+    ).toEqual({ username: "alice", token: "tok-123" });
+  });
+
+  it("trims surrounding whitespace from both values", () => {
+    expect(
+      listenBrainzCredentials({
+        listenBrainzUsername: "  alice\t",
+        listenBrainzToken: "\n tok-123 ",
+      }),
+    ).toEqual({ username: "alice", token: "tok-123" });
+  });
+
+  it("drops empty values", () => {
+    const result = listenBrainzCredentials({
+      listenBrainzUsername: "",
+      listenBrainzToken: "",
+    });
+    expect(result).toEqual({});
+    expect("username" in result).toBe(false);
+    expect("token" in result).toBe(false);
+  });
+
+  it("drops whitespace-only values", () => {
+    expect(
+      listenBrainzCredentials({
+        listenBrainzUsername: "   ",
+        listenBrainzToken: " \t\n",
+      }),
+    ).toEqual({});
+  });
+
+  it("drops undefined values", () => {
+    expect(listenBrainzCredentials({})).toEqual({});
+  });
+
+  it("keeps each field independent of the other", () => {
+    expect(
+      listenBrainzCredentials({
+        listenBrainzUsername: " bob ",
+        listenBrainzToken: "  ",
+      }),
+    ).toEqual({ username: "bob" });
+    expect(listenBrainzCredentials({ listenBrainzToken: " tok-9 " })).toEqual({
+      token: "tok-9",
+    });
   });
 });
 
@@ -340,6 +436,63 @@ describe("mergeConfigUpdate", () => {
     expect(result.language).toBe("de");
     expect(result.listenBrainzUsername).toBe("lb_user");
     expect(result.listenBrainzToken).toBe("lb-secret-token-123");
+  });
+
+  it("sets listenBrainz credentials", () => {
+    const result = mergeConfigUpdate(makeConfig(), {
+      listenBrainzUsername: "new_user",
+      listenBrainzToken: "new-token",
+    });
+
+    expect(result.listenBrainzUsername).toBe("new_user");
+    expect(result.listenBrainzToken).toBe("new-token");
+  });
+
+  it("overwrites existing listenBrainz credentials", () => {
+    const existing: AppConfig = {
+      ...makeConfig(),
+      listenBrainzUsername: "old_user",
+      listenBrainzToken: "old-token",
+    };
+
+    const result = mergeConfigUpdate(existing, {
+      listenBrainzUsername: "new_user",
+      listenBrainzToken: "new-token",
+    });
+
+    expect(result.listenBrainzUsername).toBe("new_user");
+    expect(result.listenBrainzToken).toBe("new-token");
+  });
+
+  it("updates listenBrainzUsername alone without touching the token", () => {
+    const existing: AppConfig = {
+      ...makeConfig(),
+      listenBrainzUsername: "old_user",
+      listenBrainzToken: "kept-token",
+    };
+
+    const result = mergeConfigUpdate(existing, {
+      listenBrainzUsername: "new_user",
+    });
+
+    expect(result.listenBrainzUsername).toBe("new_user");
+    expect(result.listenBrainzToken).toBe("kept-token");
+  });
+
+  it("clears listenBrainz credentials with empty strings", () => {
+    const existing: AppConfig = {
+      ...makeConfig(),
+      listenBrainzUsername: "old_user",
+      listenBrainzToken: "old-token",
+    };
+
+    const result = mergeConfigUpdate(existing, {
+      listenBrainzUsername: "",
+      listenBrainzToken: "",
+    });
+
+    expect(result.listenBrainzUsername).toBe("");
+    expect(result.listenBrainzToken).toBe("");
   });
 
   it("leaves listenBrainz credentials absent when not configured", () => {

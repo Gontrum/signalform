@@ -12,6 +12,8 @@ type ConfigUpdate = {
   readonly language?: AppConfig["language"];
   readonly lastFmSharedSecret?: string;
   readonly discogsToken?: string;
+  readonly listenBrainzUsername?: string;
+  readonly listenBrainzToken?: string;
   readonly personalRadioEnabled?: boolean;
   readonly scrobblingEnabled?: boolean;
   readonly personalRadioDiscovery?: number;
@@ -26,12 +28,35 @@ type PublicConfig = {
   readonly hasFanartKey: boolean;
   readonly hasLastFmSharedSecret: boolean;
   readonly hasDiscogsToken: boolean;
+  readonly listenBrainzUsername?: string;
+  readonly hasListenBrainzToken: boolean;
   readonly isConfigured: boolean;
   readonly configuredAt: AppConfig["configuredAt"];
   readonly language: AppConfig["language"];
   readonly personalRadioEnabled: boolean;
   readonly scrobblingEnabled: boolean;
   readonly personalRadioDiscovery: number;
+};
+
+type ListenBrainzCredentials = {
+  readonly username?: string;
+  readonly token?: string;
+};
+
+const nonBlank = (value: string | undefined): string | undefined => {
+  const trimmed = value?.trim();
+  return trimmed === undefined || trimmed === "" ? undefined : trimmed;
+};
+
+export const listenBrainzCredentials = (
+  config: Pick<AppConfig, "listenBrainzUsername" | "listenBrainzToken">,
+): ListenBrainzCredentials => {
+  const username = nonBlank(config.listenBrainzUsername);
+  const token = nonBlank(config.listenBrainzToken);
+  return {
+    ...(username !== undefined ? { username } : {}),
+    ...(token !== undefined ? { token } : {}),
+  };
 };
 
 /** Returns config safe to expose in API responses — API keys masked. */
@@ -49,6 +74,10 @@ export const maskConfig = (config: AppConfig): PublicConfig => ({
     config.lastFmSharedSecret.trim().length > 0,
   hasDiscogsToken:
     config.discogsToken !== undefined && config.discogsToken.trim().length > 0,
+  ...(config.listenBrainzUsername !== undefined
+    ? { listenBrainzUsername: config.listenBrainzUsername }
+    : {}),
+  hasListenBrainzToken: listenBrainzCredentials(config).token !== undefined,
   isConfigured: isConfigured(config),
   configuredAt: config.configuredAt,
   language: config.language,
@@ -98,8 +127,14 @@ export const mergeConfigUpdate = (
       ? updates.discogsToken
       : existingConfig.discogsToken,
   users: existingConfig.users,
-  listenBrainzUsername: existingConfig.listenBrainzUsername,
-  listenBrainzToken: existingConfig.listenBrainzToken,
+  listenBrainzUsername:
+    updates.listenBrainzUsername !== undefined
+      ? updates.listenBrainzUsername
+      : existingConfig.listenBrainzUsername,
+  listenBrainzToken:
+    updates.listenBrainzToken !== undefined
+      ? updates.listenBrainzToken
+      : existingConfig.listenBrainzToken,
   personalRadioEnabled:
     updates.personalRadioEnabled ?? existingConfig.personalRadioEnabled,
   scrobblingEnabled:

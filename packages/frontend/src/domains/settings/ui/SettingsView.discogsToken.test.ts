@@ -32,6 +32,7 @@ const baseConfig = {
   hasLastFmSharedSecret: false,
   hasFanartKey: false,
   hasDiscogsToken: false,
+  hasListenBrainzToken: false,
   isConfigured: true,
   configuredAt: '2024-01-01T00:00:00Z',
   language: 'en' as const,

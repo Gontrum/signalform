@@ -6,6 +6,8 @@ export type ConfigUpdate = {
   readonly lastFmApiKey?: string
   readonly fanartApiKey?: string
   readonly discogsToken?: string
+  readonly listenBrainzUsername?: string
+  readonly listenBrainzToken?: string
   readonly language?: 'en' | 'de'
   readonly lastFmSharedSecret?: string
   readonly personalRadioEnabled?: boolean

@@ -71,6 +71,7 @@ describe('SetupWizard', () => {
         hasLastFmSharedSecret: false,
         hasFanartKey: false,
         hasDiscogsToken: false,
+        hasListenBrainzToken: false,
         isConfigured: true,
         language: 'en',
       },

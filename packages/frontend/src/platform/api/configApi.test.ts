@@ -159,6 +159,81 @@ describe('configApi', () => {
       expect(result.value.hasDiscogsToken).toBe(true)
     })
 
+    it('defaults hasListenBrainzToken to false and leaves the username undefined when the backend omits them', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          lmsHost: '192.168.1.100',
+          lmsPort: 9000,
+          playerId: 'aa:bb:cc:dd:ee:ff',
+          hasLastFmKey: true,
+          hasLastFmSharedSecret: true,
+          hasFanartKey: false,
+          hasDiscogsToken: true,
+          isConfigured: true,
+          language: 'en',
+        }),
+      })
+
+      const result = await getConfig()
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value.hasListenBrainzToken).toBe(false)
+      expect(result.value.listenBrainzUsername).toBeUndefined()
+    })
+
+    it('passes listenBrainzUsername and hasListenBrainzToken through the masked-config schema', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          lmsHost: '192.168.1.100',
+          lmsPort: 9000,
+          playerId: 'aa:bb:cc:dd:ee:ff',
+          hasLastFmKey: true,
+          hasLastFmSharedSecret: true,
+          hasFanartKey: false,
+          hasDiscogsToken: false,
+          listenBrainzUsername: 'lb-listener',
+          hasListenBrainzToken: true,
+          isConfigured: true,
+          language: 'en',
+        }),
+      })
+
+      const result = await getConfig()
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value.listenBrainzUsername).toBe('lb-listener')
+      expect(result.value.hasListenBrainzToken).toBe(true)
+    })
+
+    it('rejects a non-string listenBrainzUsername as a parse error', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          lmsHost: '192.168.1.100',
+          lmsPort: 9000,
+          playerId: 'aa:bb:cc:dd:ee:ff',
+          hasLastFmKey: true,
+          hasFanartKey: false,
+          listenBrainzUsername: 42,
+          isConfigured: true,
+          language: 'en',
+        }),
+      })
+
+      const result = await getConfig()
+
+      expect(result.ok).toBe(false)
+      if (result.ok) return
+      expect(result.error.type).toBe('PARSE_ERROR')
+    })
+
     it('strips per-user Last.fm fields that are no longer part of the config', async () => {
       fetchMock.mockResolvedValue({
         ok: true,

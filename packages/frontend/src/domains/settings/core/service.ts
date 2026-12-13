@@ -28,6 +28,8 @@ export const createSettingsConfigUpdate = (input: {
   readonly lastFmSharedSecret: string
   readonly fanartApiKey: string
   readonly discogsToken: string
+  readonly listenBrainzUsername: string
+  readonly listenBrainzToken: string
 }): ConfigUpdate => {
   // An empty (or whitespace-only) MAC input clears the stored value via `null`.
   const trimmedMacAddress = input.lmsMacAddress.trim()
@@ -42,5 +44,9 @@ export const createSettingsConfigUpdate = (input: {
     ...(input.lastFmSharedSecret ? { lastFmSharedSecret: input.lastFmSharedSecret } : {}),
     ...(input.fanartApiKey ? { fanartApiKey: input.fanartApiKey } : {}),
     ...(input.discogsToken ? { discogsToken: input.discogsToken } : {}),
+    ...(input.listenBrainzUsername.trim()
+      ? { listenBrainzUsername: input.listenBrainzUsername.trim() }
+      : {}),
+    ...(input.listenBrainzToken ? { listenBrainzToken: input.listenBrainzToken } : {}),
   }
 }

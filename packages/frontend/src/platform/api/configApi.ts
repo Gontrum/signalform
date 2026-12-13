@@ -16,6 +16,8 @@ const MaskedConfigSchema = z.object({
   // Tolerate a backend that predates this field (rollback + cached frontend
   // bundle): a missing flag degrades to `false` instead of failing the parse.
   hasDiscogsToken: z.boolean().optional().default(false),
+  listenBrainzUsername: z.string().optional(),
+  hasListenBrainzToken: z.boolean().optional().default(false),
   isConfigured: z.boolean(),
   configuredAt: z.string().optional(),
   language: z.enum(['en', 'de']),

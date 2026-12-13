@@ -14,11 +14,14 @@ const {
   lastFmSharedSecret,
   fanartApiKey,
   discogsToken,
+  listenBrainzUsername,
+  listenBrainzToken,
   language,
   hasLastFmKey,
   hasLastFmSharedSecret,
   hasFanartKey,
   hasDiscogsToken,
+  hasListenBrainzToken,
   discovering,
   discoveredServers,
   discoverError,
@@ -416,6 +419,56 @@ const handleDisconnectLastFm = (userId: string): void => {
                 class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
               />
               <p class="mt-1 text-xs text-neutral-500">{{ t('settings.discogsTokenHint') }}</p>
+            </div>
+
+            <div>
+              <label
+                class="mb-1.5 block text-xs font-medium text-neutral-700"
+                for="listenbrainz-username"
+              >
+                {{ t('settings.listenBrainzUsernameLabel') }}
+              </label>
+              <input
+                id="listenbrainz-username"
+                v-model="listenBrainzUsername"
+                type="text"
+                autocomplete="username"
+                autocapitalize="off"
+                spellcheck="false"
+                data-testid="listenbrainz-username-input"
+                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+              />
+            </div>
+
+            <div>
+              <label
+                class="mb-1.5 block text-xs font-medium text-neutral-700"
+                for="listenbrainz-token"
+              >
+                {{ t('settings.listenBrainzTokenLabel') }}
+                <span
+                  v-if="hasListenBrainzToken"
+                  data-testid="listenbrainz-token-configured"
+                  class="ml-1 text-success"
+                  >✓ {{ t('settings.apiKeyConfigured') }}</span
+                >
+              </label>
+              <input
+                id="listenbrainz-token"
+                v-model="listenBrainzToken"
+                type="password"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                data-testid="listenbrainz-token-input"
+                :placeholder="
+                  hasListenBrainzToken
+                    ? t('settings.listenBrainzPlaceholderConfigured')
+                    : t('settings.listenBrainzPlaceholderEmpty')
+                "
+                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+              />
+              <p class="mt-1 text-xs text-neutral-500">{{ t('settings.listenBrainzTokenHint') }}</p>
             </div>
           </div>
         </section>

@@ -520,6 +520,137 @@ describe("PUT /api/config listenBrainz fields", () => {
   });
 });
 
+describe("GET and PUT /api/config listenBrainz credentials", () => {
+  const withPersistedConfig = async (
+    initial: AppConfig,
+  ): Promise<MockedConfigModule> => {
+    const configModule = await getConfigModule();
+    let stored: AppConfig = initial;
+    configModule.loadConfig.mockImplementation(() => ({
+      ok: true,
+      value: stored,
+    }));
+    configModule.saveConfig.mockImplementation((config: AppConfig) => {
+      stored = config;
+      return { ok: true, value: undefined };
+    });
+    return configModule;
+  };
+
+  beforeEach((): void => {
+    vi.clearAllMocks();
+  });
+
+  afterEach((): void => {
+    vi.restoreAllMocks();
+  });
+
+  it("GET returns the username and hasListenBrainzToken but never the token", async () => {
+    await withPersistedConfig({
+      ...makeConfig(),
+      listenBrainzUsername: "lb-user",
+      listenBrainzToken: "super-secret-listenbrainz-token",
+    });
+
+    const server = makeServer();
+    const response = await server.inject({ method: "GET", url: "/api/config" });
+
+    expect(response.statusCode).toBe(200);
+    const body = readJsonRecord(response.body);
+    expect(body["listenBrainzUsername"]).toBe("lb-user");
+    expect(body["hasListenBrainzToken"]).toBe(true);
+    expect(body["listenBrainzToken"]).toBeUndefined();
+    expect(response.body).not.toContain("super-secret-listenbrainz-token");
+  });
+
+  it("GET reports hasListenBrainzToken false when no token is stored", async () => {
+    await withPersistedConfig(makeConfig());
+
+    const server = makeServer();
+    const response = await server.inject({ method: "GET", url: "/api/config" });
+
+    const body = readJsonRecord(response.body);
+    expect(body["hasListenBrainzToken"]).toBe(false);
+    expect(body["listenBrainzUsername"]).toBeUndefined();
+  });
+
+  it("PUT persists username and token and responds without the token", async () => {
+    const configModule = await withPersistedConfig(makeConfig());
+
+    const server = makeServer();
+    const putResponse = await server.inject({
+      method: "PUT",
+      url: "/api/config",
+      payload: {
+        listenBrainzUsername: "new-lb-user",
+        listenBrainzToken: "fresh-listenbrainz-token",
+      },
+    });
+
+    expect(putResponse.statusCode).toBe(200);
+    expect(putResponse.body).not.toContain("fresh-listenbrainz-token");
+    expect(configModule.saveConfig).toHaveBeenCalledWith(
+      expect.objectContaining({
+        listenBrainzUsername: "new-lb-user",
+        listenBrainzToken: "fresh-listenbrainz-token",
+      }),
+    );
+    const putBody = readJsonRecord(putResponse.body);
+    expect(putBody["listenBrainzUsername"]).toBe("new-lb-user");
+    expect(putBody["hasListenBrainzToken"]).toBe(true);
+
+    const getResponse = await server.inject({
+      method: "GET",
+      url: "/api/config",
+    });
+    expect(readJsonRecord(getResponse.body)["hasListenBrainzToken"]).toBe(true);
+  });
+
+  it("PUT clears the token when an empty string is sent", async () => {
+    await withPersistedConfig({
+      ...makeConfig(),
+      listenBrainzToken: "super-secret-listenbrainz-token",
+    });
+
+    const server = makeServer();
+    await server.inject({
+      method: "PUT",
+      url: "/api/config",
+      payload: { listenBrainzToken: "" },
+    });
+    const getResponse = await server.inject({
+      method: "GET",
+      url: "/api/config",
+    });
+
+    expect(readJsonRecord(getResponse.body)["hasListenBrainzToken"]).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    { listenBrainzUsername: 42 },
+    { listenBrainzToken: 12345 },
+    { listenBrainzToken: true },
+  ])(
+    "PUT rejects non-string listenBrainz field %o with 400",
+    async (payload) => {
+      const configModule = await withPersistedConfig(makeConfig());
+
+      const server = makeServer();
+      const response = await server.inject({
+        method: "PUT",
+        url: "/api/config",
+        payload,
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(readJsonRecord(response.body)["code"]).toBe("VALIDATION_ERROR");
+      expect(configModule.saveConfig).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("config core helpers", () => {
   it("masks secrets and preserves status fields", () => {
     const masked = maskConfig(makeConfig());

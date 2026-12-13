@@ -38,6 +38,7 @@ vi.mock('@/platform/api/configApi', async () => {
     hasLastFmSharedSecret: false,
     hasFanartKey: false,
     hasDiscogsToken: false,
+    hasListenBrainzToken: false,
     isConfigured: true,
     configuredAt: '2024-01-01T00:00:00Z',
     personalRadioEnabled: false,
@@ -88,6 +89,9 @@ const apiKeyTexts = (
   readonly fanartKey: string
   readonly discogsToken: string
   readonly discogsHint: string
+  readonly listenBrainzUsername: string
+  readonly listenBrainzToken: string
+  readonly listenBrainzHint: string
 } => ({
   heading: wrapper
     .findAll('h2')
@@ -98,6 +102,9 @@ const apiKeyTexts = (
   fanartKey: wrapper.find('label[for="fanart-key"]').text(),
   discogsToken: wrapper.find('label[for="discogs-token"]').text(),
   discogsHint: wrapper.find('label[for="discogs-token"] ~ p').text(),
+  listenBrainzUsername: wrapper.find('label[for="listenbrainz-username"]').text(),
+  listenBrainzToken: wrapper.find('label[for="listenbrainz-token"]').text(),
+  listenBrainzHint: wrapper.find('label[for="listenbrainz-token"] ~ p').text(),
 })
 
 describe('SettingsView — API key section labels', () => {
@@ -114,6 +121,9 @@ describe('SettingsView — API key section labels', () => {
       fanartKey: 'Fanart.tv API Key',
       discogsToken: 'Discogs Token',
       discogsHint: 'Optional. Increases the rate limit for tag imports.',
+      listenBrainzUsername: 'ListenBrainz Username',
+      listenBrainzToken: 'ListenBrainz Token',
+      listenBrainzHint: 'Find your user token at listenbrainz.org/settings.',
     })
   })
 
@@ -125,6 +135,9 @@ describe('SettingsView — API key section labels', () => {
       fanartKey: 'Fanart.tv-API-Schlüssel',
       discogsToken: 'Discogs-Token',
       discogsHint: 'Optional. Erhöht das Rate-Limit beim Tag-Import.',
+      listenBrainzUsername: 'ListenBrainz-Benutzername',
+      listenBrainzToken: 'ListenBrainz-Token',
+      listenBrainzHint: 'Dein Benutzertoken findest du unter listenbrainz.org/settings.',
     })
   })
 })
@@ -136,11 +149,15 @@ const placeholders = (
   readonly lastFmSecret: string | undefined
   readonly fanartKey: string | undefined
   readonly discogsToken: string | undefined
+  readonly listenBrainzToken: string | undefined
 } => ({
   lastFmKey: wrapper.find('[data-testid="lastfm-key-input"]').attributes('placeholder'),
   lastFmSecret: wrapper.find('[data-testid="lastfm-secret-input"]').attributes('placeholder'),
   fanartKey: wrapper.find('[data-testid="fanart-key-input"]').attributes('placeholder'),
   discogsToken: wrapper.find('[data-testid="discogs-token-input"]').attributes('placeholder'),
+  listenBrainzToken: wrapper
+    .find('[data-testid="listenbrainz-token-input"]')
+    .attributes('placeholder'),
 })
 
 // The empty-field placeholder is the only text in this section that no label
@@ -158,6 +175,7 @@ describe('SettingsView — the placeholder of an API key field', () => {
       lastFmSecret: 'Optional — enables artist enrichment',
       fanartKey: 'Optional — enables artist hero images',
       discogsToken: 'Optional — raises the rate limit for tag imports',
+      listenBrainzToken: 'Paste your ListenBrainz user token',
     })
   })
 
@@ -167,6 +185,7 @@ describe('SettingsView — the placeholder of an API key field', () => {
       lastFmSecret: 'Optional – aktiviert Künstlerinfos',
       fanartKey: 'Optional – aktiviert Künstlerbilder',
       discogsToken: 'Optional – erhöht das Rate-Limit beim Tag-Import',
+      listenBrainzToken: 'ListenBrainz-Benutzertoken einfügen',
     })
   })
 })
@@ -176,6 +195,7 @@ const configuredBadges = (wrapper: VueWrapper): readonly string[] => [
   wrapper.find('[data-testid="lastfm-secret-configured"]').text(),
   wrapper.find('[data-testid="fanart-key-configured"]').text(),
   wrapper.find('[data-testid="discogs-token-configured"]').text(),
+  wrapper.find('[data-testid="listenbrainz-token-configured"]').text(),
 ]
 
 const switchTo = async (language: Language): Promise<void> => {
@@ -201,6 +221,7 @@ describe('SettingsView — the badge marking a stored API key', () => {
         hasLastFmSharedSecret: true,
         hasFanartKey: true,
         hasDiscogsToken: true,
+        hasListenBrainzToken: true,
         isConfigured: true,
         configuredAt: '2024-01-01T00:00:00Z',
         language: 'en',
@@ -212,9 +233,10 @@ describe('SettingsView — the badge marking a stored API key', () => {
   })
 
   // The check mark is a glyph, not a word: it survives the switch untouched.
-  it('marks all four fields in English and follows a later switch to German', async () => {
+  it('marks all five fields in English and follows a later switch to German', async () => {
     const wrapper = await mountView('en')
     expect(configuredBadges(wrapper)).toEqual([
+      '✓ configured',
       '✓ configured',
       '✓ configured',
       '✓ configured',
@@ -224,6 +246,7 @@ describe('SettingsView — the badge marking a stored API key', () => {
     await switchTo('de')
 
     expect(configuredBadges(wrapper)).toEqual([
+      '✓ hinterlegt',
       '✓ hinterlegt',
       '✓ hinterlegt',
       '✓ hinterlegt',
@@ -238,6 +261,7 @@ describe('SettingsView — the badge marking a stored API key', () => {
       lastFmSecret: 'Enter new key to replace',
       fanartKey: 'Enter new key to replace',
       discogsToken: 'Enter new token to replace',
+      listenBrainzToken: 'Enter new token to replace',
     })
 
     await switchTo('de')
@@ -247,6 +271,7 @@ describe('SettingsView — the badge marking a stored API key', () => {
       lastFmSecret: 'Neuen Schlüssel eingeben, um zu ersetzen',
       fanartKey: 'Neuen Schlüssel eingeben, um zu ersetzen',
       discogsToken: 'Neues Token eingeben, um zu ersetzen',
+      listenBrainzToken: 'Neues Token eingeben, um zu ersetzen',
     })
   })
 })

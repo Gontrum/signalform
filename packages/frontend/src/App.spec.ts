@@ -44,6 +44,7 @@ vi.mock('@/platform/api/configApi', () => ({
       hasLastFmKey: true,
       hasFanartKey: false,
       hasDiscogsToken: false,
+      hasListenBrainzToken: false,
       isConfigured: true,
       configuredAt: '2026-04-03T00:00:00.000Z',
     }),

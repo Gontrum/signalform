@@ -25,6 +25,8 @@ export type MessageKey =
   | 'settings.fanartPlaceholderEmpty'
   | 'settings.discogsPlaceholderConfigured'
   | 'settings.discogsPlaceholderEmpty'
+  | 'settings.listenBrainzPlaceholderConfigured'
+  | 'settings.listenBrainzPlaceholderEmpty'
   | 'settings.hostLabel'
   | 'settings.portLabel'
   | 'settings.playerIdLabel'
@@ -346,6 +348,9 @@ export type MessageKey =
   | 'settings.fanartKeyLabel'
   | 'settings.discogsTokenLabel'
   | 'settings.discogsTokenHint'
+  | 'settings.listenBrainzUsernameLabel'
+  | 'settings.listenBrainzTokenLabel'
+  | 'settings.listenBrainzTokenHint'
   | 'setup.lastfmKeyLabel'
   | 'setup.lastfmKeyPlaceholder'
   | 'setup.fanartKeyLabel'
@@ -422,6 +427,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.fanartPlaceholderEmpty': 'Optional — enables artist hero images',
     'settings.discogsPlaceholderConfigured': 'Enter new token to replace',
     'settings.discogsPlaceholderEmpty': 'Optional — raises the rate limit for tag imports',
+    'settings.listenBrainzPlaceholderConfigured': 'Enter new token to replace',
+    'settings.listenBrainzPlaceholderEmpty': 'Paste your ListenBrainz user token',
     'settings.hostLabel': 'LMS Host',
     'settings.portLabel': 'Port',
     'settings.playerIdLabel': 'Player ID',
@@ -751,6 +758,9 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.fanartKeyLabel': 'Fanart.tv API Key',
     'settings.discogsTokenLabel': 'Discogs Token',
     'settings.discogsTokenHint': 'Optional. Increases the rate limit for tag imports.',
+    'settings.listenBrainzUsernameLabel': 'ListenBrainz Username',
+    'settings.listenBrainzTokenLabel': 'ListenBrainz Token',
+    'settings.listenBrainzTokenHint': 'Find your user token at listenbrainz.org/settings.',
     'setup.lastfmKeyLabel': 'Last.fm API key',
     'setup.lastfmKeyPlaceholder': 'Optional — enables artist enrichment',
     'setup.fanartKeyLabel': 'Fanart.tv API key',
@@ -826,6 +836,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.fanartPlaceholderEmpty': 'Optional – aktiviert Künstlerbilder',
     'settings.discogsPlaceholderConfigured': 'Neues Token eingeben, um zu ersetzen',
     'settings.discogsPlaceholderEmpty': 'Optional – erhöht das Rate-Limit beim Tag-Import',
+    'settings.listenBrainzPlaceholderConfigured': 'Neues Token eingeben, um zu ersetzen',
+    'settings.listenBrainzPlaceholderEmpty': 'ListenBrainz-Benutzertoken einfügen',
     'settings.hostLabel': 'LMS Host',
     'settings.portLabel': 'Port',
     'settings.playerIdLabel': 'Player ID',
@@ -1162,6 +1174,10 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.fanartKeyLabel': 'Fanart.tv-API-Schlüssel',
     'settings.discogsTokenLabel': 'Discogs-Token',
     'settings.discogsTokenHint': 'Optional. Erhöht das Rate-Limit beim Tag-Import.',
+    'settings.listenBrainzUsernameLabel': 'ListenBrainz-Benutzername',
+    'settings.listenBrainzTokenLabel': 'ListenBrainz-Token',
+    'settings.listenBrainzTokenHint':
+      'Dein Benutzertoken findest du unter listenbrainz.org/settings.',
     'setup.lastfmKeyLabel': 'Last.fm-API-Schlüssel',
     'setup.lastfmKeyPlaceholder': 'Optional — aktiviert Künstlerinfos',
     'setup.fanartKeyLabel': 'Fanart.tv-API-Schlüssel',

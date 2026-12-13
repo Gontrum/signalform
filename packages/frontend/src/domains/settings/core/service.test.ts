@@ -13,6 +13,8 @@ const makeInput = (
   lastFmSharedSecret: '',
   fanartApiKey: '',
   discogsToken: '',
+  listenBrainzUsername: '',
+  listenBrainzToken: '',
   ...overrides,
 })
 
@@ -51,5 +53,37 @@ describe('createSettingsConfigUpdate', () => {
     const result = createSettingsConfigUpdate(makeInput({ discogsToken: '' }))
 
     expect('discogsToken' in result).toBe(false)
+  })
+
+  it('sets listenBrainzUsername from the input when non-empty', () => {
+    const result = createSettingsConfigUpdate(makeInput({ listenBrainzUsername: 'lb_user' }))
+
+    expect(result.listenBrainzUsername).toBe('lb_user')
+  })
+
+  it('trims surrounding whitespace from listenBrainzUsername', () => {
+    const result = createSettingsConfigUpdate(makeInput({ listenBrainzUsername: '  lb_user  ' }))
+
+    expect(result.listenBrainzUsername).toBe('lb_user')
+  })
+
+  it('omits listenBrainzUsername from the result for an empty or whitespace-only input', () => {
+    expect('listenBrainzUsername' in createSettingsConfigUpdate(makeInput())).toBe(false)
+    expect(
+      'listenBrainzUsername' in
+        createSettingsConfigUpdate(makeInput({ listenBrainzUsername: '   ' })),
+    ).toBe(false)
+  })
+
+  it('sets listenBrainzToken from the input when non-empty', () => {
+    const result = createSettingsConfigUpdate(makeInput({ listenBrainzToken: 'lb-token-123' }))
+
+    expect(result.listenBrainzToken).toBe('lb-token-123')
+  })
+
+  it('omits listenBrainzToken from the result for an empty input', () => {
+    const result = createSettingsConfigUpdate(makeInput({ listenBrainzToken: '' }))
+
+    expect('listenBrainzToken' in result).toBe(false)
   })
 })

@@ -38,11 +38,14 @@ type UseSettingsViewResult = {
   readonly lastFmSharedSecret: Ref<string>
   readonly fanartApiKey: Ref<string>
   readonly discogsToken: Ref<string>
+  readonly listenBrainzUsername: Ref<string>
+  readonly listenBrainzToken: Ref<string>
   readonly language: Ref<Language>
   readonly hasLastFmKey: Ref<boolean>
   readonly hasLastFmSharedSecret: Ref<boolean>
   readonly hasFanartKey: Ref<boolean>
   readonly hasDiscogsToken: Ref<boolean>
+  readonly hasListenBrainzToken: Ref<boolean>
   readonly discovering: Ref<boolean>
   readonly discoveredServers: Ref<readonly DiscoveredServer[]>
   readonly discoverError: Ref<string>
@@ -116,6 +119,8 @@ const applyLoadedConfig = (
     readonly hasLastFmSharedSecret: Ref<boolean>
     readonly hasFanartKey: Ref<boolean>
     readonly hasDiscogsToken: Ref<boolean>
+    readonly listenBrainzUsername: Ref<string>
+    readonly hasListenBrainzToken: Ref<boolean>
     readonly language: Ref<Language>
     readonly personalRadioEnabled: Ref<boolean>
     readonly scrobblingEnabled: Ref<boolean>
@@ -131,6 +136,8 @@ const applyLoadedConfig = (
   state.hasLastFmSharedSecret.value = config.hasLastFmSharedSecret
   state.hasFanartKey.value = config.hasFanartKey
   state.hasDiscogsToken.value = config.hasDiscogsToken
+  state.listenBrainzUsername.value = config.listenBrainzUsername ?? ''
+  state.hasListenBrainzToken.value = config.hasListenBrainzToken
   state.language.value = resolvedLanguage
   state.personalRadioEnabled.value = config.personalRadioEnabled ?? false
   state.scrobblingEnabled.value = config.scrobblingEnabled ?? false
@@ -153,12 +160,15 @@ export const useSettingsView = (): UseSettingsViewResult => {
   const lastFmSharedSecret = ref('')
   const fanartApiKey = ref('')
   const discogsToken = ref('')
+  const listenBrainzUsername = ref('')
+  const listenBrainzToken = ref('')
   const language = ref<Language>('en')
 
   const hasLastFmKey = ref(false)
   const hasLastFmSharedSecret = ref(false)
   const hasFanartKey = ref(false)
   const hasDiscogsToken = ref(false)
+  const hasListenBrainzToken = ref(false)
 
   const discovering = ref(false)
   const discoveredServers = ref<readonly DiscoveredServer[]>([])
@@ -227,6 +237,8 @@ export const useSettingsView = (): UseSettingsViewResult => {
       hasLastFmSharedSecret,
       hasFanartKey,
       hasDiscogsToken,
+      listenBrainzUsername,
+      hasListenBrainzToken,
       language,
       personalRadioEnabled,
       scrobblingEnabled,
@@ -317,6 +329,8 @@ export const useSettingsView = (): UseSettingsViewResult => {
         lastFmSharedSecret: lastFmSharedSecret.value,
         fanartApiKey: fanartApiKey.value,
         discogsToken: discogsToken.value,
+        listenBrainzUsername: listenBrainzUsername.value,
+        listenBrainzToken: listenBrainzToken.value,
       }),
     )
 
@@ -332,11 +346,13 @@ export const useSettingsView = (): UseSettingsViewResult => {
     hasLastFmSharedSecret.value = result.value.hasLastFmSharedSecret
     hasFanartKey.value = result.value.hasFanartKey
     hasDiscogsToken.value = result.value.hasDiscogsToken
+    hasListenBrainzToken.value = result.value.hasListenBrainzToken
     i18nStore.setLanguage(language.value)
     lastFmApiKey.value = ''
     lastFmSharedSecret.value = ''
     fanartApiKey.value = ''
     discogsToken.value = ''
+    listenBrainzToken.value = ''
   }
 
   const runSetupWizard = (): void => {
@@ -468,11 +484,14 @@ export const useSettingsView = (): UseSettingsViewResult => {
     lastFmSharedSecret,
     fanartApiKey,
     discogsToken,
+    listenBrainzUsername,
+    listenBrainzToken,
     language,
     hasLastFmKey,
     hasLastFmSharedSecret,
     hasFanartKey,
     hasDiscogsToken,
+    hasListenBrainzToken,
     discovering,
     discoveredServers,
     discoverError,

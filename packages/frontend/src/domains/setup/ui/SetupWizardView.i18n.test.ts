@@ -88,6 +88,7 @@ describe('SetupWizardView — player and completion text in both languages', () 
         hasLastFmSharedSecret: false,
         hasFanartKey: false,
         hasDiscogsToken: false,
+        hasListenBrainzToken: false,
         isConfigured: true,
         language: 'en',
       },

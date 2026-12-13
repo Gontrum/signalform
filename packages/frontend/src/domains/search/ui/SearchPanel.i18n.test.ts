@@ -109,6 +109,7 @@ const config: MaskedConfig = {
   hasLastFmSharedSecret: false,
   hasFanartKey: false,
   hasDiscogsToken: false,
+  hasListenBrainzToken: false,
   isConfigured: true,
   language: 'en',
   personalRadioEnabled: false,
