@@ -276,6 +276,12 @@ export const createServer = async (): Promise<FastifyInstance> => {
       failureThreshold: 5,
       resetTimeoutMs: 60_000,
     },
+    (message) => {
+      logger.warn(
+        `last.fm read calls now require Pro (error 33: ${message}) — discovery features will fail until replaced`,
+        { event: "lastfm.pro_required" },
+      );
+    },
   );
   const fanartClient = createFanartClient(appConfig.fanartApiKey);
   const discogsClient = createDiscogsClient(appConfig.discogsToken);

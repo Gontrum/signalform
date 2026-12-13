@@ -24,6 +24,11 @@ export type LastFmError =
       readonly code: number;
       readonly message: string;
     }
+  | {
+      readonly type: "ProRequiredError";
+      readonly code: 33;
+      readonly message: string;
+    }
   | { readonly type: "ParseError"; readonly message: string }
   | { readonly type: "CircuitOpenError"; readonly message: string };
 
@@ -237,4 +242,8 @@ export type LastFmClient = {
     readonly sharedSecret: string;
   }) => Promise<Result<void, LastFmError>>;
   readonly getCircuitState: () => CircuitState;
+};
+
+export type CircuitBreakerLastFmClient = LastFmClient & {
+  readonly isProRequired: () => boolean;
 };

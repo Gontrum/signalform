@@ -5,22 +5,29 @@
  *                HALF_OPEN → CLOSED (on success) | OPEN (on failure)
  *
  * Qualifying failures (trip the circuit): NetworkError, TimeoutError, RateLimitError
- * Non-qualifying: NotFoundError, ApiError, ParseError, CircuitOpenError
+ * Non-qualifying: NotFoundError, ApiError, ProRequiredError, ParseError, CircuitOpenError
+ *
+ * Pro-Required flag: set by any ProRequiredError, cleared only by a successful
+ * read — writes (nowPlaying/scrobble/love/unlove) still succeed without Pro.
  */
 
 import { err } from "@signalform/shared";
 import type { Result } from "@signalform/shared";
 import type {
+  CircuitBreakerLastFmClient,
   LastFmClient,
   LastFmError,
   CircuitBreakerConfig,
   CircuitState,
 } from "./types.js";
 
+type CallKind = "read" | "write";
+
 export const createCircuitBreakerLastFmClient = (
   inner: LastFmClient,
   config: CircuitBreakerConfig,
-): LastFmClient => {
+  onProRequired?: (message: string) => void,
+): CircuitBreakerLastFmClient => {
   type CircuitBreakerState = {
     readonly circuitState: CircuitState;
     readonly failureCount: number;
@@ -33,6 +40,24 @@ export const createCircuitBreakerLastFmClient = (
       failureCount: 0,
       resetTimer: null as ReturnType<typeof setTimeout> | null,
     } satisfies CircuitBreakerState,
+  };
+
+  const proRequiredRef = { current: false };
+
+  const trackProRequired = <T>(
+    result: Result<T, LastFmError>,
+    kind: CallKind,
+  ): void => {
+    if (!result.ok) {
+      if (result.error.type === "ProRequiredError" && !proRequiredRef.current) {
+        proRequiredRef.current = true;
+        onProRequired?.(result.error.message);
+      }
+      return;
+    }
+    if (kind === "read") {
+      proRequiredRef.current = false;
+    }
   };
 
   const scheduleHalfOpen = (): void => {
@@ -78,6 +103,7 @@ export const createCircuitBreakerLastFmClient = (
 
   const wrapCall = async <T>(
     fn: () => Promise<Result<T, LastFmError>>,
+    kind: CallKind = "read",
   ): Promise<Result<T, LastFmError>> => {
     if (ref.current.circuitState === "OPEN") {
       return err({
@@ -86,6 +112,7 @@ export const createCircuitBreakerLastFmClient = (
       });
     }
     const result = await fn();
+    trackProRequired(result, kind);
     if (result.ok) {
       recordSuccess();
     } else {
@@ -125,10 +152,11 @@ export const createCircuitBreakerLastFmClient = (
       wrapCall(() =>
         inner.getRecommendedTracks(sessionKey, sharedSecret, limit),
       ),
-    nowPlaying: (params) => wrapCall(() => inner.nowPlaying(params)),
-    scrobble: (params) => wrapCall(() => inner.scrobble(params)),
-    love: (params) => wrapCall(() => inner.love(params)),
-    unlove: (params) => wrapCall(() => inner.unlove(params)),
+    nowPlaying: (params) => wrapCall(() => inner.nowPlaying(params), "write"),
+    scrobble: (params) => wrapCall(() => inner.scrobble(params), "write"),
+    love: (params) => wrapCall(() => inner.love(params), "write"),
+    unlove: (params) => wrapCall(() => inner.unlove(params), "write"),
     getCircuitState: () => ref.current.circuitState,
+    isProRequired: () => proRequiredRef.current,
   };
 };

@@ -7,7 +7,7 @@ import {
 } from "../../../adapters/lms-client/index.js";
 import {
   createLastFmClient,
-  type LastFmClient,
+  type CircuitBreakerLastFmClient,
 } from "../../../adapters/lastfm-client/index.js";
 import { createHealthRoute } from "./route.js";
 
@@ -32,9 +32,12 @@ type MockLmsClient = LmsClient & {
   >;
 };
 
-type MockLastFmClient = LastFmClient & {
+type MockLastFmClient = CircuitBreakerLastFmClient & {
   readonly getCircuitState: ReturnType<
-    typeof vi.fn<LastFmClient["getCircuitState"]>
+    typeof vi.fn<CircuitBreakerLastFmClient["getCircuitState"]>
+  >;
+  readonly isProRequired: ReturnType<
+    typeof vi.fn<CircuitBreakerLastFmClient["isProRequired"]>
   >;
 };
 
@@ -46,8 +49,11 @@ const createMockLmsClient = (): MockLmsClient => ({
 const createMockLastFmClient = (): MockLastFmClient => ({
   ...createLastFmClient(TEST_LASTFM_CONFIG),
   getCircuitState: vi
-    .fn<LastFmClient["getCircuitState"]>()
+    .fn<CircuitBreakerLastFmClient["getCircuitState"]>()
     .mockReturnValue("CLOSED"),
+  isProRequired: vi
+    .fn<CircuitBreakerLastFmClient["isProRequired"]>()
+    .mockReturnValue(false),
 });
 
 describe("GET /health", () => {
@@ -99,6 +105,23 @@ describe("GET /health", () => {
     expect(JSON.parse(response.body)).toEqual({
       status: "degraded",
       dependencies: { lms: "connected", lastfm: "circuit open" },
+    });
+  });
+
+  it("returns 200 degraded with lastfm 'pro required' when the client reports Pro Required and circuit is CLOSED", async () => {
+    mockLmsClient.getCurrentTime.mockResolvedValue(ok(42));
+    mockLastFmClient.getCircuitState.mockReturnValue("CLOSED");
+    mockLastFmClient.isProRequired.mockReturnValue(true);
+
+    const response = await server.inject({
+      method: "GET",
+      url: "/health",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({
+      status: "degraded",
+      dependencies: { lms: "connected", lastfm: "pro required" },
     });
   });
 

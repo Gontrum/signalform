@@ -2,8 +2,8 @@
  * Health core tests — pure, synchronous, no mocks.
  *
  * toLmsStatus    — both branches
- * toLastFmStatus — all three circuit states
- * evaluateHealth — all four status combinations
+ * toLastFmStatus — all circuit states × proRequired
+ * evaluateHealth — all status combinations
  */
 
 import { describe, it, expect } from "vitest";
@@ -20,16 +20,15 @@ describe("toLmsStatus()", () => {
 });
 
 describe("toLastFmStatus()", () => {
-  it("returns 'available' for CLOSED", () => {
-    expect(toLastFmStatus("CLOSED")).toBe("available");
-  });
-
-  it("returns 'circuit open' for OPEN", () => {
-    expect(toLastFmStatus("OPEN")).toBe("circuit open");
-  });
-
-  it("returns 'available' for HALF_OPEN", () => {
-    expect(toLastFmStatus("HALF_OPEN")).toBe("available");
+  it.each([
+    ["CLOSED", false, "available"],
+    ["HALF_OPEN", false, "available"],
+    ["OPEN", false, "circuit open"],
+    ["CLOSED", true, "pro required"],
+    ["HALF_OPEN", true, "pro required"],
+    ["OPEN", true, "circuit open"],
+  ] as const)("%s + proRequired=%s → %s", (state, proRequired, expected) => {
+    expect(toLastFmStatus(state, proRequired)).toBe(expected);
   });
 });
 
@@ -71,6 +70,24 @@ describe("evaluateHealth()", () => {
     expect(result.dependencies).toEqual({
       lms: "disconnected",
       lastfm: "circuit open",
+    });
+  });
+
+  it("connected + pro required → degraded 200", () => {
+    const result = evaluateHealth("connected", "pro required");
+    expect(result.status).toBe("degraded");
+    expect(result.httpStatus).toBe(200);
+    expect(result.dependencies.lastfm).toBe("pro required");
+    expect(result.dependencies.lms).toBe("connected");
+  });
+
+  it("disconnected + pro required → unhealthy 503", () => {
+    const result = evaluateHealth("disconnected", "pro required");
+    expect(result.status).toBe("unhealthy");
+    expect(result.httpStatus).toBe(503);
+    expect(result.dependencies).toEqual({
+      lms: "disconnected",
+      lastfm: "pro required",
     });
   });
 });

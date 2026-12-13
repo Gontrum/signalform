@@ -2,6 +2,7 @@ export { createLastFmClient } from "./client.js";
 export { createCircuitBreakerLastFmClient } from "./circuit-breaker-client.js";
 export type {
   LastFmClient,
+  CircuitBreakerLastFmClient,
   LastFmConfig,
   LastFmError,
   SimilarTrack,

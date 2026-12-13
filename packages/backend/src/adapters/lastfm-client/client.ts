@@ -26,6 +26,7 @@ import type {
 // radio seed list size; callers can override via the limit parameter.
 const DEFAULT_LIMIT = 50;
 const LASTFM_NOT_FOUND_CODE = 6;
+const LASTFM_PRO_REQUIRED_CODE = 33;
 
 type JsonRecord = Readonly<Record<string, unknown>>;
 
@@ -196,6 +197,13 @@ export const createLastFmClient = (config: LastFmConfig): LastFmClient => {
           type: "NotFoundError",
           code: maybeError.error,
           message: maybeError.message ?? "Not found",
+        });
+      }
+      if (maybeError.error === LASTFM_PRO_REQUIRED_CODE) {
+        return err({
+          type: "ProRequiredError",
+          code: LASTFM_PRO_REQUIRED_CODE,
+          message: maybeError.message ?? "Pro Required",
         });
       }
       return err({

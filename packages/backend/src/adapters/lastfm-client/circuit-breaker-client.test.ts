@@ -355,3 +355,104 @@ describe("createCircuitBreakerLastFmClient", () => {
     expect(getSimilarTracksMock).toHaveBeenCalledTimes(1);
   });
 });
+
+const makeProRequiredError = (): LastFmError => ({
+  type: "ProRequiredError",
+  code: 33,
+  message: "Pro Required",
+});
+
+const SCROBBLE_PARAMS = {
+  artist: "artist",
+  track: "track",
+  timestamp: 1,
+  sessionKey: "sk",
+  sharedSecret: "secret",
+} as const;
+
+describe("createCircuitBreakerLastFmClient - Pro Required", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ProRequiredError beyond failureThreshold leaves the circuit CLOSED and still reaches inner", async () => {
+    const { client: inner, getSimilarTracksMock } = makeInnerClient();
+    const cb = createCircuitBreakerLastFmClient(inner, DEFAULT_CONFIG);
+    getSimilarTracksMock.mockResolvedValue(err(makeProRequiredError()));
+
+    await makeNCalls(cb, DEFAULT_CONFIG.failureThreshold + 3);
+
+    expect(cb.getCircuitState()).toBe("CLOSED");
+    getSimilarTracksMock.mockClear();
+    const result = await cb.getSimilarTracks("artist", "track");
+    expect(getSimilarTracksMock).toHaveBeenCalledTimes(1);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.type).toBe("ProRequiredError");
+    }
+  });
+
+  it("isProRequired is false initially, true after ProRequiredError, false after a successful read", async () => {
+    const { client: inner, getSimilarTracksMock } = makeInnerClient();
+    const cb = createCircuitBreakerLastFmClient(inner, DEFAULT_CONFIG);
+
+    expect(cb.isProRequired()).toBe(false);
+
+    getSimilarTracksMock.mockResolvedValueOnce(err(makeProRequiredError()));
+    await cb.getSimilarTracks("artist", "track");
+    expect(cb.isProRequired()).toBe(true);
+
+    getSimilarTracksMock.mockResolvedValueOnce(ok([makeSimilarTrack()]));
+    await cb.getSimilarTracks("artist", "track");
+    expect(cb.isProRequired()).toBe(false);
+  });
+
+  it("a successful scrobble does not clear isProRequired", async () => {
+    const { client: inner, getSimilarTracksMock } = makeInnerClient();
+    vi.mocked(inner.scrobble).mockResolvedValue(ok(undefined));
+    const cb = createCircuitBreakerLastFmClient(inner, DEFAULT_CONFIG);
+
+    getSimilarTracksMock.mockResolvedValueOnce(err(makeProRequiredError()));
+    await cb.getSimilarTracks("artist", "track");
+    const scrobbleResult = await cb.scrobble(SCROBBLE_PARAMS);
+
+    expect(scrobbleResult.ok).toBe(true);
+    expect(cb.isProRequired()).toBe(true);
+  });
+
+  it("non-Pro errors on a read do not set isProRequired", async () => {
+    const { client: inner, getSimilarTracksMock } = makeInnerClient();
+    const cb = createCircuitBreakerLastFmClient(inner, DEFAULT_CONFIG);
+    getSimilarTracksMock.mockResolvedValueOnce(err(makeNotFoundError()));
+
+    await cb.getSimilarTracks("artist", "track");
+
+    expect(cb.isProRequired()).toBe(false);
+  });
+
+  it("onProRequired fires once per false→true transition with the error message", async () => {
+    const { client: inner, getSimilarTracksMock } = makeInnerClient();
+    const onProRequired = vi.fn();
+    const cb = createCircuitBreakerLastFmClient(
+      inner,
+      DEFAULT_CONFIG,
+      onProRequired,
+    );
+
+    getSimilarTracksMock.mockResolvedValue(err(makeProRequiredError()));
+    await makeNCalls(cb, 4);
+    expect(onProRequired).toHaveBeenCalledTimes(1);
+    expect(onProRequired).toHaveBeenCalledWith("Pro Required");
+
+    getSimilarTracksMock.mockResolvedValueOnce(ok([makeSimilarTrack()]));
+    await cb.getSimilarTracks("artist", "track");
+    expect(cb.isProRequired()).toBe(false);
+
+    await makeNCalls(cb, 2);
+    expect(onProRequired).toHaveBeenCalledTimes(2);
+  });
+});
