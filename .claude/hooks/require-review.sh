@@ -15,8 +15,10 @@ INPUT=$(cat)
 CMD=$(jq -r '.tool_input.command // empty' <<<"$INPUT")
 
 case "$CMD" in
-  git\ commit*)
-    if git diff --cached --name-only 2>/dev/null | grep -qE '/(core|shell)/'; then
+  *git\ commit*)
+    # HEAD statt --cached: `git commit -- <pfade>` und `git commit -a`
+    # nehmen ungestagte Änderungen mit, die --cached nicht sieht.
+    if git diff HEAD --name-only 2>/dev/null | grep -qE '/(core|shell)/'; then
       # Absoluter Pfad: der Marker muss auch dann gefunden werden, wenn das
       # Bash-Tool gerade in einem Paketverzeichnis steht.
       MARKER="${CLAUDE_PROJECT_DIR:-.}/.claude/.reviewer-ran"
@@ -27,7 +29,7 @@ case "$CMD" in
           hookSpecificOutput: {
             hookEventName: "PreToolUse",
             permissionDecision: "deny",
-            permissionDecisionReason: "No recent @reviewer run recorded for staged core/shell changes (older than 30min or missing). Run @reviewer first."
+            permissionDecisionReason: "No recent @reviewer run recorded for uncommitted core/shell changes (older than 30min or missing). Run @reviewer first."
           }
         }'
         exit 0
