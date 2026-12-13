@@ -329,7 +329,11 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
 
           <!-- Enrichment content -->
           <div v-else-if="enrichment" data-testid="enrichment-block">
-            <div data-testid="enrichment-stats" class="text-sm text-neutral-500 mt-2">
+            <div
+              v-if="enrichment.listeners > 0 || enrichment.playcount > 0"
+              data-testid="enrichment-stats"
+              class="text-sm text-neutral-500 mt-2"
+            >
               {{ listenersLabel(enrichment.listeners) }} ·
               {{ playsLabel(enrichment.playcount) }}
             </div>

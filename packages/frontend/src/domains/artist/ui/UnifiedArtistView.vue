@@ -161,6 +161,7 @@ const playsLabel = (count: number): string =>
           <!-- Enrichment data -->
           <template v-else-if="enrichment">
             <div
+              v-if="enrichment.listeners > 0 || enrichment.playcount > 0"
               data-testid="enrichment-stats"
               :class="hasImage ? 'mt-1 text-sm text-white/80' : 'mt-1 text-sm text-neutral-500'"
             >
