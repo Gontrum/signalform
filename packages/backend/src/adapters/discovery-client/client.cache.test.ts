@@ -96,8 +96,33 @@ describe("createDiscoveryClient name resolution cache", () => {
     await client.getSimilarTracks("Radiohead", "???");
 
     expect(musicBrainz.searchArtist).toHaveBeenCalledTimes(2);
-    expect(musicBrainz.searchRecording).toHaveBeenCalledTimes(2);
+    expect(musicBrainz.searchRecording).not.toHaveBeenCalled();
     expect(deezer.searchArtists).toHaveBeenCalledTimes(3);
+  });
+
+  it("skips the MusicBrainz recording search when the key is empty", async () => {
+    const { client, musicBrainz, listenBrainz, deezer } = createFakes();
+    deezer.getArtistRadio.mockResolvedValue(
+      ok([
+        {
+          id: 11,
+          title: "Glory Box",
+          artistName: "Portishead",
+          durationSec: 300,
+          rank: 1,
+          link: "https://www.deezer.com/track/11",
+        },
+      ]),
+    );
+
+    const result = await client.getSimilarTracks("Radiohead", "???");
+
+    expect(musicBrainz.searchRecording).not.toHaveBeenCalled();
+    expect(listenBrainz.getSimilarRecordings).not.toHaveBeenCalled();
+    expect(deezer.getArtistRadio).toHaveBeenCalledTimes(1);
+    expect(result.ok && result.value[0]?.url).toBe(
+      "https://www.deezer.com/track/11",
+    );
   });
 
   it("re-resolves a positive entry after 7 days", async () => {

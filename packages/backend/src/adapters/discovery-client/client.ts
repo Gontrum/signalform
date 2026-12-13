@@ -8,14 +8,25 @@ import type {
   SimilarArtist,
   SimilarTrack,
 } from "../lastfm-client/index.js";
-import type { MusicBrainzRecording } from "../musicbrainz-client/index.js";
 import {
-  normalizeName,
-  pickBestMatch,
-  positionToMatch,
-  rankAlbumsByFans,
-  scoresToMatches,
-} from "./core/normalize.js";
+  toDeezerRadioTracks,
+  toDeezerRelatedArtists,
+  toDeezerTopAlbums,
+  toDeezerTopTracks,
+  toLbSimilarArtists,
+  toLbSimilarTracks,
+  toLbTopAlbums,
+  toLbTopTracks,
+} from "./core/mappers.js";
+import { normalizeName, pickBestMatch } from "./core/normalize.js";
+import {
+  combineMisses,
+  isTransient,
+  NONE,
+  pickRecording,
+  recordingKey,
+  type Miss,
+} from "./core/results.js";
 import {
   createResolutionCache,
   type ResolutionCache,
@@ -29,7 +40,6 @@ import type {
 } from "./types.js";
 
 const DEFAULT_LIMIT = 50;
-const NOT_FOUND_CODE = 6;
 const DEEZER_SEARCH_LIMIT = 10;
 const DEEZER_ALBUM_FETCH_LIMIT = 100;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -40,86 +50,10 @@ const CACHE_OPTIONS = {
 };
 const DEFAULT_BREAKER = { failureThreshold: 5, resetTimeoutMs: 60_000 };
 
-type Miss =
-  | { readonly kind: "none" }
-  | { readonly kind: "open" }
-  | { readonly kind: "error"; readonly error: HttpSourceError };
-
 type Attempt<T> = Promise<Result<T, Miss>>;
-
-const NONE: Miss = { kind: "none" };
-
-const isTransient = (error: HttpSourceError): boolean =>
-  error.type === "NetworkError" ||
-  error.type === "TimeoutError" ||
-  error.type === "RateLimitError" ||
-  (error.type === "ApiError" && error.code >= 500);
-
-const toLastFmError = (error: HttpSourceError): LastFmError =>
-  error.type === "NotFoundError"
-    ? { type: "NotFoundError", code: NOT_FOUND_CODE, message: error.message }
-    : error;
-
-const combineMisses = (primary: Miss, fallback: Miss): LastFmError => {
-  if (primary.kind === "open" && fallback.kind === "open") {
-    return {
-      type: "CircuitOpenError",
-      message: "All discovery sources are unavailable (circuits open)",
-    };
-  }
-  if (fallback.kind === "error") {
-    return toLastFmError(fallback.error);
-  }
-  if (primary.kind === "error") {
-    return toLastFmError(primary.error);
-  }
-  return {
-    type: "NotFoundError",
-    code: NOT_FOUND_CODE,
-    message: "No discovery results found",
-  };
-};
 
 const nonEmpty = <T>(items: readonly T[]): Result<readonly T[], Miss> =>
   items.length > 0 ? ok(items) : err(NONE);
-
-const byScoreDesc = <T extends { readonly score: number }>(
-  items: readonly T[],
-): readonly T[] => [...items].sort((a, b) => b.score - a.score);
-
-const pickRecording = (
-  artist: string,
-  track: string,
-  recordings: readonly MusicBrainzRecording[],
-): MusicBrainzRecording | undefined => {
-  const artistKey = normalizeName(artist);
-  const titleKey = normalizeName(track);
-  if (artistKey === "" || titleKey === "") {
-    return undefined;
-  }
-  return recordings.find(
-    (recording) =>
-      normalizeName(recording.artist) === artistKey &&
-      normalizeName(recording.title) === titleKey,
-  );
-};
-
-const recordingKey = (artist: string, track: string): string => {
-  const artistKey = normalizeName(artist);
-  const trackKey = normalizeName(track);
-  return artistKey === "" || trackKey === ""
-    ? ""
-    : `${artistKey}\u0000${trackKey}`;
-};
-
-const isSeedTrack =
-  (artist: string, track: string) =>
-  (candidate: { readonly artist: string; readonly name: string }): boolean =>
-    normalizeName(candidate.artist) === normalizeName(artist) &&
-    normalizeName(candidate.name) === normalizeName(track);
-
-const durationOrUndefined = (seconds: number): number | undefined =>
-  seconds > 0 ? seconds : undefined;
 
 export const createDiscoveryClient = (
   deps: DiscoveryClientDeps,
@@ -210,19 +144,18 @@ export const createDiscoveryClient = (
     artist: string,
     track: string,
     method: DiscoveryMethod,
-  ): Attempt<string> =>
-    resolve(
-      mbRecordingCache,
-      recordingKey(artist, track),
-      "musicbrainz",
-      method,
-      async () => {
-        const result = await deps.musicBrainz.searchRecording(artist, track);
-        return result.ok
-          ? ok(pickRecording(artist, track, result.value)?.mbid)
-          : result;
-      },
-    );
+  ): Attempt<string> => {
+    const key = recordingKey(artist, track);
+    if (key === "") {
+      return Promise.resolve(err(NONE));
+    }
+    return resolve(mbRecordingCache, key, "musicbrainz", method, async () => {
+      const result = await deps.musicBrainz.searchRecording(artist, track);
+      return result.ok
+        ? ok(pickRecording(artist, track, result.value)?.mbid)
+        : result;
+    });
+  };
 
   const resolveDeezerArtist = (
     artist: string,
@@ -274,16 +207,7 @@ export const createDiscoveryClient = (
         if (!similar.ok) {
           return similar;
         }
-        const sorted = byScoreDesc(similar.value);
-        const matches = scoresToMatches(sorted.map((entry) => entry.score));
-        return nonEmpty(
-          sorted.slice(0, limit).map((entry, index) => ({
-            name: entry.name,
-            mbid: entry.mbid,
-            match: matches[index] ?? 0,
-            url: `https://listenbrainz.org/artist/${entry.mbid}/`,
-          })),
-        );
+        return nonEmpty(toLbSimilarArtists(similar.value, limit));
       },
       async () => {
         const deezerArtist = await resolveDeezerArtist(artist, method);
@@ -296,14 +220,7 @@ export const createDiscoveryClient = (
         if (!related.ok) {
           return related;
         }
-        const kept = related.value.slice(0, limit);
-        return nonEmpty(
-          kept.map((entry, index) => ({
-            name: entry.name,
-            match: positionToMatch(index, kept.length),
-            url: entry.link,
-          })),
-        );
+        return nonEmpty(toDeezerRelatedArtists(related.value, limit));
       },
     );
   };
@@ -314,7 +231,6 @@ export const createDiscoveryClient = (
     limit = DEFAULT_LIMIT,
   ) => {
     const method = "getSimilarTracks";
-    const isSeed = isSeedTrack(artist, track);
     return withFallback<SimilarTrack>(
       async () => {
         const mbid = await resolveMbRecording(artist, track, method);
@@ -327,19 +243,7 @@ export const createDiscoveryClient = (
         if (!similar.ok) {
           return similar;
         }
-        const sorted = byScoreDesc(
-          similar.value.filter((entry) => !isSeed(entry)),
-        );
-        const matches = scoresToMatches(sorted.map((entry) => entry.score));
-        return nonEmpty(
-          sorted.slice(0, limit).map((entry, index) => ({
-            name: entry.name,
-            artist: entry.artist,
-            mbid: entry.mbid,
-            match: matches[index] ?? 0,
-            url: `https://musicbrainz.org/recording/${entry.mbid}`,
-          })),
-        );
+        return nonEmpty(toLbSimilarTracks(similar.value, artist, track, limit));
       },
       async () => {
         const deezerArtist = await resolveDeezerArtist(artist, method);
@@ -352,23 +256,7 @@ export const createDiscoveryClient = (
         if (!radio.ok) {
           return radio;
         }
-        const kept = radio.value
-          .map((entry) => ({
-            ...entry,
-            name: entry.title,
-            artist: entry.artistName,
-          }))
-          .filter((entry) => !isSeed(entry))
-          .slice(0, limit);
-        return nonEmpty(
-          kept.map((entry, index) => ({
-            name: entry.name,
-            artist: entry.artist,
-            match: positionToMatch(index, kept.length),
-            duration: durationOrUndefined(entry.durationSec),
-            url: entry.link,
-          })),
-        );
+        return nonEmpty(toDeezerRadioTracks(radio.value, artist, track, limit));
       },
     );
   };
@@ -390,15 +278,7 @@ export const createDiscoveryClient = (
         if (!tracks.ok) {
           return tracks;
         }
-        return nonEmpty(
-          tracks.value.slice(0, limit).map((entry) => ({
-            name: entry.title,
-            artist: entry.artistName,
-            playcount: entry.rank,
-            listeners: 0,
-            url: entry.link,
-          })),
-        );
+        return nonEmpty(toDeezerTopTracks(tracks.value, limit));
       },
       async () => {
         const mbid = await resolveMbArtist(artist, method);
@@ -411,16 +291,7 @@ export const createDiscoveryClient = (
         if (!recordings.ok) {
           return recordings;
         }
-        return nonEmpty(
-          recordings.value.slice(0, limit).map((entry) => ({
-            name: entry.name,
-            artist: entry.artist,
-            mbid: entry.mbid,
-            playcount: entry.listenCount,
-            listeners: entry.userCount,
-            url: `https://musicbrainz.org/recording/${entry.mbid}`,
-          })),
-        );
+        return nonEmpty(toLbTopTracks(recordings.value, limit));
       },
     );
   };
@@ -446,14 +317,7 @@ export const createDiscoveryClient = (
           return albums;
         }
         return nonEmpty(
-          rankAlbumsByFans(albums.value)
-            .slice(0, limit)
-            .map((entry) => ({
-              name: entry.title,
-              artist: deezerArtist.value.name,
-              playcount: entry.fans,
-              url: entry.link,
-            })),
+          toDeezerTopAlbums(albums.value, deezerArtist.value.name, limit),
         );
       },
       async () => {
@@ -467,15 +331,7 @@ export const createDiscoveryClient = (
         if (!releaseGroups.ok) {
           return releaseGroups;
         }
-        return nonEmpty(
-          releaseGroups.value.slice(0, limit).map((entry) => ({
-            name: entry.name,
-            artist: entry.artist,
-            mbid: entry.mbid,
-            playcount: entry.listenCount,
-            url: `https://musicbrainz.org/release-group/${entry.mbid}`,
-          })),
-        );
+        return nonEmpty(toLbTopAlbums(releaseGroups.value, limit));
       },
     );
   };
