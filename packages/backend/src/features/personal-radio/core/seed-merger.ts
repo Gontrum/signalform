@@ -4,29 +4,9 @@
  * Functional core: Pure functions with NO side effects, NO IO.
  * No let declarations, no mutations, no console.log, no fetch.
  *
- * Provides channel selection and track pool merging for the two-channel
- * personal radio (Kanal A = comfort, Kanal B = discovery).
+ * Provides track pool merging and sampling for the two-channel personal
+ * radio (Kanal A = comfort, Kanal B = discovery).
  */
-
-/**
- * Determines which radio channel to use for a given queue-replenishment cycle.
- *
- * The decision is driven entirely by `discoveryRatio` (0–100):
- *   - 0   → always "comfort"  (no discovery tracks)
- *   - 100 → always "discovery" (no comfort tracks)
- *   - 50  → cycles 0–49 → "discovery", cycles 50–99 → "comfort", repeats
- *
- * Pure function — no side effects, no mutations.
- *
- * @param cycle          - Monotonically increasing replenishment counter (≥ 0)
- * @param discoveryRatio - Percentage of discovery tracks desired (0–100 inclusive)
- * @returns "discovery" | "comfort"
- */
-export const pickChannel = (
-  cycle: number,
-  discoveryRatio: number,
-): "comfort" | "discovery" =>
-  cycle % 100 < discoveryRatio ? "discovery" : "comfort";
 
 /**
  * Merges a comfort pool and a discovery pool into a single result array sized
@@ -42,7 +22,7 @@ export const pickChannel = (
  * Pure function — no side effects, no mutations.
  *
  * @param comfortPool    - Tracks from Kanal A (similar artists)
- * @param discoveryPool  - Tracks from Kanal B (neighbouring Last.fm users)
+ * @param discoveryPool  - Tracks from Kanal B (ListenBrainz recommendations)
  * @param discoveryRatio - Percentage of slots allocated to discovery (0–100)
  * @param totalSlots     - Total number of tracks requested
  * @returns Merged readonly array of up to `totalSlots` tracks

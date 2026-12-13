@@ -6,41 +6,7 @@
  */
 
 import { describe, test, expect } from "vitest";
-import { pickChannel, mergeTrackPools, spreadSample } from "./seed-merger.js";
-
-describe("pickChannel", () => {
-  test("discoveryRatio=0, cycle=0 → comfort (no discovery ever)", () => {
-    expect(pickChannel(0, 0)).toBe("comfort");
-  });
-
-  test("discoveryRatio=100, cycle=0 → discovery (always discovery)", () => {
-    expect(pickChannel(0, 100)).toBe("discovery");
-  });
-
-  test("discoveryRatio=50, cycle=49 → discovery (49 < 50 = true)", () => {
-    expect(pickChannel(49, 50)).toBe("discovery");
-  });
-
-  test("discoveryRatio=50, cycle=50 → comfort (50 < 50 = false)", () => {
-    expect(pickChannel(50, 50)).toBe("comfort");
-  });
-
-  test("discoveryRatio=70, cycle=69 → discovery (69 < 70 = true)", () => {
-    expect(pickChannel(69, 70)).toBe("discovery");
-  });
-
-  test("discoveryRatio=70, cycle=70 → comfort (70 < 70 = false)", () => {
-    expect(pickChannel(70, 70)).toBe("comfort");
-  });
-
-  test("cycle=150, discoveryRatio=50 → comfort (150 % 100 = 50, 50 < 50 = false)", () => {
-    expect(pickChannel(150, 50)).toBe("comfort");
-  });
-
-  test("cycle=149, discoveryRatio=50 → discovery (149 % 100 = 49, 49 < 50 = true)", () => {
-    expect(pickChannel(149, 50)).toBe("discovery");
-  });
-});
+import { mergeTrackPools, spreadSample } from "./seed-merger.js";
 
 describe("mergeTrackPools", () => {
   // Typed comfort and discovery pools for reuse
