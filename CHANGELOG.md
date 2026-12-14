@@ -5,6 +5,18 @@ All notable changes to Signalform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-14
+
+### Fixed
+
+- each profile scrobbles to its own account again. Since 1.4.0 all listening,
+  loves and Personal Radio went to the one ListenBrainz account from Settings,
+  whoever was listening. Every profile now has its own ListenBrainz username
+  and token in Settings. With two or more profiles, a profile without its own
+  account is not scrobbled and cannot love tracks or start Personal Radio; the
+  shared account is then only used for discovery
+- saving Settings no longer deletes the user profiles
+
 ## [1.4.0] - 2026-12-14
 
 ### Changed
