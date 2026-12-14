@@ -5,6 +5,24 @@ All notable changes to Signalform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-14
+
+### Fixed
+
+- "Up Next" no longer lists tracks that have already played
+- the queue keeps showing which tracks radio added. Radio tracks used to lose
+  their highlight at random, leaving a mix of marked and unmarked tracks. The
+  first tracks of Personal, Genre, Loved Tracks and Artist Radio are now
+  highlighted as well, and the highlight, the radio on/off switch and the
+  running radio station survive a restart of Signalform
+- Personal Radio no longer starts with several tracks by the same artist. It
+  now picks at most one track per artist for the first tracks, so it may begin
+  with fewer than eight and fill up while playing
+- starting Personal, Genre or Loved Tracks Radio reports an error when the
+  player cannot start playback, instead of failing silently
+- clearing the queue no longer switches radio off when the queue could not be
+  cleared
+
 ## [1.5.0] - 2026-12-14
 
 ### Fixed
