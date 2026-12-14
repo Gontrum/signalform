@@ -7,6 +7,8 @@ import type { TagAlbum } from '@/platform/api/tagsApi'
 import { resolveAlbum } from '@/platform/api/tidalAlbumsApi'
 import { classifyError, type TagAlbumsErrorKind } from '../core/error'
 
+export type { TagAlbum } from '@/platform/api/tagsApi'
+
 const PAGE_SIZE = 12
 
 type TagAlbumsStatus = 'loading' | 'success' | 'error'

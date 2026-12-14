@@ -12,6 +12,8 @@ import {
 import type { PlaylistTrack, PlaylistWriteResult, SavedPlaylist } from '@/platform/api/playlistsApi'
 import { useQueueStore } from '@/domains/queue/shell/useQueueStore'
 
+export type { SavedPlaylist } from '@/platform/api/playlistsApi'
+
 type UsePlaylistsResult = {
   readonly playlists: Ref<readonly SavedPlaylist[]>
   readonly isLoading: Ref<boolean>

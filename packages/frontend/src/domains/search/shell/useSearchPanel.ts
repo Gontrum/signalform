@@ -27,6 +27,8 @@ import { buildSearchRouteQuery } from '../core/route-query'
 import type { AutocompleteSuggestion, SearchResultsResponse, TrackResult } from '../core/types'
 import type { TagSearchMatch } from '@/platform/api/searchApi'
 
+export type { TagSearchMatch } from '@/platform/api/searchApi'
+
 type UseSearchPanelResult = {
   readonly searchStore: ReturnType<typeof useSearchStore>
   readonly searchQuery: Ref<string>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import type { LibraryGenre } from '@/platform/api/libraryApi'
+import type { LibraryGenre } from '../shell/useLibraryBrowser'
 import { useI18nStore } from '@/app/i18nStore'
 import { CHIP_ROW_CLASS, chipClass } from '@/platform/ui/chips'
 import {

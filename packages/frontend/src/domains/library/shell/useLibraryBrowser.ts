@@ -58,6 +58,8 @@ import type {
   ViewMode,
 } from '../core/types'
 
+export type { LibraryGenre } from '@/platform/api/libraryApi'
+
 type Translator = (key: MessageKey) => string
 
 const SEARCH_DEBOUNCE_MS = 300

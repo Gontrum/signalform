@@ -4,7 +4,7 @@ import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
-import type { TagAlbum } from '@/platform/api/tagsApi'
+import type { TagAlbum } from '../shell/useTagAlbums'
 import type { TagAlbumsErrorKind } from '../core/error'
 
 const props = defineProps<{
