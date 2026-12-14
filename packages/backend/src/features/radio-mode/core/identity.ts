@@ -24,3 +24,13 @@ export const getTrackUrlKey = (track: {
   const trimmed = track.url?.trim();
   return trimmed === undefined || trimmed === "" ? undefined : trimmed;
 };
+
+export const dedupeByUrlKey = <T extends { readonly url: string }>(
+  items: readonly T[],
+): readonly T[] => {
+  const urlKeys = items.map(getTrackUrlKey);
+  return items.filter((_, index) => {
+    const urlKey = urlKeys[index];
+    return urlKey !== undefined && urlKeys.indexOf(urlKey) === index;
+  });
+};

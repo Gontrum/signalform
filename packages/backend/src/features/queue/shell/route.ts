@@ -14,15 +14,17 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   addUrlsSequentially,
+  removeIndexesSequentially,
   type LmsClient,
   type LmsError,
 } from "../../../adapters/lms-client/index.js";
 import {
   annotateRadioQueueTracks,
+  beginQueueClear,
   clampRadioUrlsToQueue,
+  endQueueClear,
   getRadioQueueState,
   recordQueueRemovals,
-  setRequestedRadioModeEnabledState,
   clearRadioQueueRuntimeState,
 } from "../../radio-mode/shell/radio-state.js";
 import type { QueueTrack } from "@signalform/shared";
@@ -73,11 +75,6 @@ const queueLmsMessage = (error: LmsError): string => {
     default:
       return "Queue operation failed. Please try again.";
   }
-};
-
-type BatchRemoval = {
-  readonly removedPositions: readonly number[];
-  readonly error?: LmsError;
 };
 
 const RadioModeBodySchema = z.object({
@@ -566,14 +563,21 @@ export const createQueueRoute = (
   );
 
   fastify.post("/api/queue/clear", async (request: FastifyRequest, reply) => {
-    const requestedEnabledState = getRadioQueueState().requestedEnabledState;
     // Keeps radio from refilling the queue while LMS is emptying it.
-    setRequestedRadioModeEnabledState(false);
+    beginQueueClear();
 
     recordUserTransportCommand();
-    const mutationResult = await lmsClient.clearQueue();
+    const mutationResult = await lmsClient
+      .clearQueue()
+      .then((result) => {
+        // Wiped before the clear ends, or a replenish could start in between on the old marks.
+        if (result.ok) {
+          clearRadioQueueRuntimeState({ isEnabled: false });
+        }
+        return result;
+      })
+      .finally(endQueueClear);
     if (!mutationResult.ok) {
-      setRequestedRadioModeEnabledState(requestedEnabledState);
       return sendLmsError(
         reply,
         request,
@@ -582,7 +586,6 @@ export const createQueueRoute = (
         "LMS clear queue failed",
       );
     }
-    clearRadioQueueRuntimeState({ isEnabled: false });
 
     const queueProjection = await emitQueueUpdate("clear");
     return queueProjection === null
@@ -619,18 +622,9 @@ export const createQueueRoute = (
         : undefined;
 
       recordUserTransportCommand();
-      const removal = await uniqueSortedIndices.reduce<Promise<BatchRemoval>>(
-        async (prevPromise, trackIndex) => {
-          const prev = await prevPromise;
-          if (prev.error !== undefined) {
-            return prev;
-          }
-          const result = await lmsClient.removeFromQueue(trackIndex);
-          return result.ok
-            ? { removedPositions: [...prev.removedPositions, trackIndex + 1] }
-            : { ...prev, error: result.error };
-        },
-        Promise.resolve({ removedPositions: [] }),
+      const removal = await removeIndexesSequentially(
+        lmsClient,
+        uniqueSortedIndices,
       );
 
       if (preRemovalQueueResult?.ok === true) {

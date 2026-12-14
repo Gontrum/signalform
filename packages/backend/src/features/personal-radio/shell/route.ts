@@ -148,22 +148,26 @@ export const createPersonalRadioRoute = (
       return reply.status(404).send({ error: "No playable tracks found" });
     }
 
-    // Step 9: Start playback
-    const started = await playAndQueue({ lmsClient }, playableUrls, artists);
+    // Step 9: Start playback; the radio context is set as soon as the first track plays
+    const started = await playAndQueue(
+      { lmsClient },
+      playableUrls,
+      artists,
+      () => {
+        setPersonalRadioContext({
+          username,
+          seedArtists: [...seedArtists],
+          cycle: 1,
+        });
+        setRadioModeEnabledState(true);
+      },
+    );
     if (!started.ok) {
       return reply.status(503).send({ error: "LMS unavailable" });
     }
 
-    // Step 10: Set radio context
-    setPersonalRadioContext({
-      username,
-      seedArtists: [...seedArtists],
-      cycle: 1,
-    });
-    setRadioModeEnabledState(true);
-
     return reply
       .status(200)
-      .send({ tracksAdded: playableUrls.length, seedArtists });
+      .send({ tracksAdded: started.value.tracksAdded, seedArtists });
   });
 };

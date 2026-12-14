@@ -10,7 +10,7 @@
  * URL selection) live in ../core/track-selection.ts.
  */
 
-import type { Result } from "@signalform/shared";
+import { ok, type Result } from "@signalform/shared";
 import type {
   LmsClient,
   LmsError,
@@ -21,14 +21,15 @@ import {
   hasReachedArtistCap,
   selectBestTrackUrl,
 } from "../core/track-selection.js";
-import { addToSlidingWindow } from "../core/diversity-service.js";
 import { getTrackUrlKey } from "../core/identity.js";
-import { addRadioUrls } from "../core/radio-urls.js";
+import { buildRadioStartMarks } from "../core/start-marks.js";
 import { DEFAULT_DIVERSITY_CONFIG } from "../core/types.js";
 import {
   clampRadioUrlsToQueue,
   clearRadioModeContexts,
+  acquireRadioProcessing,
   getRadioMarks,
+  releaseRadioProcessing,
   setRadioMarks,
 } from "./radio-state.js";
 
@@ -44,6 +45,11 @@ type StartPipelineCandidate = {
 
 export type ResolvePlayableUrlsOptions = {
   readonly maxPerArtist?: number;
+};
+
+type StartedRadio = {
+  /** The played track plus every queue add that succeeded. */
+  readonly tracksAdded: number;
 };
 
 type ResolvedTracks = {
@@ -107,22 +113,15 @@ export const recordRadioStart = (
   playableUrls: readonly string[],
   artists?: readonly string[],
 ): void =>
-  setRadioMarks({
-    radioUrlCounts: addRadioUrls(
-      {},
-      playableUrls.flatMap((url) => {
-        const urlKey = getTrackUrlKey({ url });
-        return urlKey === undefined ? [] : [urlKey];
-      }),
-    ),
-    recentArtists: (artists ?? []).reduce<readonly string[]>(
-      (window, artist) =>
-        addToSlidingWindow(window, artist, DEFAULT_DIVERSITY_CONFIG.windowSize),
-      [],
-    ),
-  });
+  setRadioMarks(
+    buildRadioStartMarks({
+      urls: playableUrls,
+      ...(artists === undefined ? {} : { artists }),
+      windowSize: DEFAULT_DIVERSITY_CONFIG.windowSize,
+    }),
+  );
 
-export const clampRadioUrlsToLmsQueue = async (
+const clampRadioUrlsToLmsQueue = async (
   lmsClient: LmsClient,
 ): Promise<void> => {
   const queueResult = await lmsClient.getQueue();
@@ -131,15 +130,38 @@ export const clampRadioUrlsToLmsQueue = async (
   }
 };
 
-/**
- * Plays the first URL, then adds the rest to the queue sequentially.
- */
-export const playAndQueue = async (
-  deps: StartPipelineDeps,
+type QueueAdds = {
+  readonly queued: number;
+  readonly failed: boolean;
+};
+
+// Stops at the first failed add: against a stalled LMS every further attempt costs a full timeout while the start holds the guard.
+const addUntilFirstFailure = async (
+  lmsClient: LmsClient,
+  urls: readonly string[],
+): Promise<number> => {
+  const { queued } = await urls.reduce<Promise<QueueAdds>>(
+    async (prev, url) => {
+      const adds = await prev;
+      if (adds.failed) {
+        return adds;
+      }
+      const addResult = await lmsClient.addToQueue(url);
+      return addResult.ok
+        ? { queued: adds.queued + 1, failed: false }
+        : { ...adds, failed: true };
+    },
+    Promise.resolve({ queued: 0, failed: false }),
+  );
+  return queued;
+};
+
+const startRadio = async (
+  { lmsClient }: StartPipelineDeps,
   playableUrls: readonly string[],
-  artists?: readonly string[],
-): Promise<Result<void, LmsError>> => {
-  const { lmsClient } = deps;
+  artists: readonly string[] | undefined,
+  onPlaying: (() => void) | undefined,
+): Promise<Result<StartedRadio, LmsError>> => {
   recordUserTransportCommand();
   const previousMarks = getRadioMarks();
   recordRadioStart(playableUrls, artists);
@@ -149,16 +171,30 @@ export const playAndQueue = async (
     return playResult;
   }
   clearRadioModeContexts();
+  onPlaying?.();
 
-  const allAdded = await playableUrls
-    .slice(1)
-    .reduce<Promise<boolean>>(async (prev, url) => {
-      const addedSoFar = await prev;
-      const addResult = await lmsClient.addToQueue(url);
-      return addedSoFar && addResult.ok;
-    }, Promise.resolve(true));
-  if (!allAdded) {
+  const restUrls = playableUrls.slice(1);
+  const queuedCount = await addUntilFirstFailure(lmsClient, restUrls);
+  if (queuedCount < restUrls.length) {
     await clampRadioUrlsToLmsQueue(lmsClient);
   }
-  return playResult;
+  return ok({ tracksAdded: queuedCount + 1 });
+};
+
+/**
+ * Plays the first URL, then adds the rest to the queue sequentially, stopping
+ * at the first failed add. `onPlaying` runs right after the successful play,
+ * before the queue adds.
+ */
+export const playAndQueue = async (
+  deps: StartPipelineDeps,
+  playableUrls: readonly string[],
+  artists?: readonly string[],
+  onPlaying?: () => void,
+): Promise<Result<StartedRadio, LmsError>> => {
+  // Holds off new replenishes: a failed play restores the pre-start marks, and the mode context is only set by onPlaying.
+  acquireRadioProcessing();
+  return startRadio(deps, playableUrls, artists, onPlaying).finally(
+    releaseRadioProcessing,
+  );
 };

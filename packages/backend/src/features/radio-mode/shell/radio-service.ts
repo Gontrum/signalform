@@ -10,7 +10,10 @@
  * replenish-pipeline.ts; all pure logic lives in the core/ modules.
  */
 
-import type { LmsClient } from "../../../adapters/lms-client/index.js";
+import {
+  removeIndexesSequentially,
+  type LmsClient,
+} from "../../../adapters/lms-client/index.js";
 import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type { TypedSocketIOServer } from "../../../infrastructure/websocket/index.js";
 import { filterByContext } from "../core/service.js";
@@ -37,8 +40,9 @@ import {
   getRadioQueueState,
   isRadioModeEnabledForReplenishment,
   initializeRadioRuntimeState,
+  acquireRadioProcessing,
+  releaseRadioProcessing,
   setRadioModeEnabledState,
-  setRadioProcessing,
   setRequestedRadioModeEnabledState,
 } from "./radio-state.js";
 import { getUpcomingRadioTrackIndexes } from "../core/radio-urls.js";
@@ -51,11 +55,6 @@ import { emitQueueUpdated, skippedUnavailableOutcome } from "./emit-helpers.js";
 
 // Number of similar tracks to fetch from discovery (larger pool = better filtering results)
 const DISCOVERY_SIMILAR_LIMIT = 50;
-
-type RadioTrackRemoval = {
-  readonly removedPositions: readonly number[];
-  readonly error?: string;
-};
 
 export type RadioEngine = {
   readonly handleQueueEnd: (
@@ -139,7 +138,7 @@ export const createRadioEngine = (
       );
       return { status: "skipped", reason: "already-processing" };
     }
-    setRadioProcessing(true);
+    acquireRadioProcessing();
     // Top-level try/catch: guards against unexpected JS errors (TypeErrors, etc.).
     // Radio must not crash the server. handleQueueEnd is called with void() from
     // status-poller — unhandled promise rejections are fatal in Node.js 15+.
@@ -354,9 +353,7 @@ export const createRadioEngine = (
           error: message,
         };
       })
-      .finally(() => {
-        setRadioProcessing(false);
-      });
+      .finally(releaseRadioProcessing);
   };
 
   const handleQueueEnd = async (
@@ -429,7 +426,6 @@ export const createRadioEngine = (
       };
     }
 
-    const previousEnabledState = getRadioQueueState().isEnabled;
     const radioUrlCountsBeforeToggle = getRadioQueueState().radioUrlCounts;
 
     if (!enabled) {
@@ -457,24 +453,7 @@ export const createRadioEngine = (
         )
       : [];
 
-    const removal = await removalIndexes.reduce<Promise<RadioTrackRemoval>>(
-      async (previous, trackIndex) => {
-        const soFar = await previous;
-        if (soFar.error !== undefined) {
-          return soFar;
-        }
-        const removeResult = await lmsClient.removeFromQueue(trackIndex);
-        return removeResult.ok
-          ? { removedPositions: [...soFar.removedPositions, trackIndex + 1] }
-          : {
-              ...soFar,
-              error:
-                removeResult.error.message ??
-                "Could not remove radio tracks while disabling radio mode",
-            };
-      },
-      Promise.resolve({ removedPositions: [] }),
-    );
+    const removal = await removeIndexesSequentially(lmsClient, removalIndexes);
 
     if (removal.error !== undefined) {
       setRequestedRadioModeEnabledState(undefined);
@@ -490,7 +469,9 @@ export const createRadioEngine = (
       return {
         status: "failed",
         reason: "queue-update-failed",
-        error: removal.error,
+        error:
+          removal.error.message ??
+          "Could not remove radio tracks while disabling radio mode",
       };
     }
 
@@ -499,7 +480,7 @@ export const createRadioEngine = (
       if (!enabled) {
         setRequestedRadioModeEnabledState(undefined);
       }
-      setRadioModeEnabledState(previousEnabledState);
+      recordQueueRemovals(queueResult.value, removal.removedPositions);
       return {
         status: "failed",
         reason: "queue-fetch-failed",

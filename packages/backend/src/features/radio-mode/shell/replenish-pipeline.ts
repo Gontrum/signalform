@@ -9,6 +9,9 @@
  * playback status advance, sliding-window update, queue refresh, and the
  * PLAYER_QUEUE_UPDATED emit. Each added URL is marked radio the moment its
  * addToQueue succeeds, so the mark survives any later abort of the pipeline.
+ * A run whose marks were wiped or replaced meanwhile (queue clear, radio
+ * disable, queue replacement, radio start) stops adding and recording and
+ * reports `superseded`.
  *
  * Imperative shell: has IO, state, and side effects. All pure decisions
  * live in ../core/replenish.ts.
@@ -46,6 +49,7 @@ import {
 import { getTrackUrlKey } from "../core/identity.js";
 import {
   annotateRadioQueueTracks,
+  getRadioMarksGeneration,
   getRadioQueueState,
   recordRadioUrls,
   setRadioRecentArtists,
@@ -131,6 +135,22 @@ export const runReplenishPipeline = async (
   const { lmsClient, logger, io, playerId } = deps;
   const { candidates, trigger } = input;
   const logContext = input.logContext ?? {};
+  const marksGeneration = getRadioMarksGeneration();
+  // The marks were wiped or replaced since this run began: the queue it was filling is gone.
+  const isSuperseded = (): boolean =>
+    getRadioMarksGeneration() !== marksGeneration;
+  const standDownOutcome = (): ReplenishOutcome | null => {
+    const disabled = input.checkDisabled?.() ?? null;
+    if (disabled !== null || !isSuperseded()) {
+      return disabled;
+    }
+    logger.info("Radio: replenish stopped because the queue was replaced", {
+      event: "radio.replenish_superseded",
+      trigger,
+      ...logContext,
+    });
+    return { status: "skipped", reason: "superseded" };
+  };
 
   // Capture pre-radio queue snapshot for repeat protection. LMS keeps
   // previously played tracks in the queue even after mode→stop, so we measure
@@ -159,7 +179,7 @@ export const runReplenishPipeline = async (
   const { repeatKeys: queuedTrackRepeatKeys, urlKeys: queuedTrackUrlKeys } =
     buildQueueKeySets(preRadioQueueResult.value);
 
-  const disabledAfterQueueSnapshot = input.checkDisabled?.() ?? null;
+  const disabledAfterQueueSnapshot = standDownOutcome();
   if (disabledAfterQueueSnapshot !== null) {
     return disabledAfterQueueSnapshot;
   }
@@ -193,7 +213,7 @@ export const runReplenishPipeline = async (
     async (accPromise: Promise<RadioAcc>, candidate): Promise<RadioAcc> => {
       const acc = await accPromise;
       const disabledDuringBatch = input.checkDisabled?.() ?? null;
-      if (disabledDuringBatch !== null) {
+      if (disabledDuringBatch !== null || isSuperseded()) {
         return acc;
       }
 
@@ -318,7 +338,13 @@ export const runReplenishPipeline = async (
         return acc;
       }
 
+      if (isSuperseded()) {
+        return acc;
+      }
       const addResult = await lmsClient.addToQueue(bestUrl);
+      if (isSuperseded()) {
+        return acc;
+      }
       if (!addResult.ok) {
         logger.warn("Radio: addToQueue failed — skipped", {
           event: "radio.add_to_queue_failed",
@@ -348,11 +374,12 @@ export const runReplenishPipeline = async (
     }),
   );
 
+  const stoodDownAfterBatch = standDownOutcome();
+  if (stoodDownAfterBatch !== null) {
+    return stoodDownAfterBatch;
+  }
+
   if (addedArtists.length === 0) {
-    const disabledWithoutAdds = input.checkDisabled?.() ?? null;
-    if (disabledWithoutAdds !== null) {
-      return disabledWithoutAdds;
-    }
     logger.warn("Radio: no tracks could be added to queue", {
       event: "radio.batch_empty",
       trigger,
@@ -362,16 +389,15 @@ export const runReplenishPipeline = async (
   }
 
   // Advance playback if the player stopped while we were adding tracks.
-  const disabledBeforeAdvance = input.checkDisabled?.() ?? null;
-  if (disabledBeforeAdvance !== null) {
-    return disabledBeforeAdvance;
-  }
-
   // On queue-end, LMS can still consider the seed track current after stop; resume()
   // may replay that just-finished track instead of moving into the newly queued radio track.
   // nextTrack() advances onto the first appended radio item. For queue-remove replenishment,
   // we do not force playback movement because playback may still be progressing normally.
   const currentStatusResult = await lmsClient.getStatus();
+  const stoodDownBeforeAdvance = standDownOutcome();
+  if (stoodDownBeforeAdvance !== null) {
+    return stoodDownBeforeAdvance;
+  }
   if (currentStatusResult.ok && currentStatusResult.value?.mode === "stop") {
     const resumeResult =
       trigger === "queue-end"
@@ -419,6 +445,11 @@ export const runReplenishPipeline = async (
     );
   }
 
+  const stoodDownBeforeCommit = standDownOutcome();
+  if (stoodDownBeforeCommit !== null) {
+    return stoodDownBeforeCommit;
+  }
+
   // Update sliding window state + commit mode counters
   const nextRecentArtists = addedArtists.reduce(
     (window, artist) =>
@@ -427,10 +458,6 @@ export const runReplenishPipeline = async (
   );
   setRadioRecentArtists(nextRecentArtists);
   input.onCommit?.();
-  const disabledBeforeRefresh = input.checkDisabled?.() ?? null;
-  if (disabledBeforeRefresh !== null) {
-    return disabledBeforeRefresh;
-  }
 
   // Fetch updated queue and emit player.queue.updated
   const queueResult = await lmsClient.getQueue();
@@ -452,6 +479,11 @@ export const runReplenishPipeline = async (
       reason: "queue-fetch-failed",
       error: input.refreshFailureError ?? queueRefreshError,
     };
+  }
+
+  const stoodDownBeforeEmit = standDownOutcome();
+  if (stoodDownBeforeEmit !== null) {
+    return stoodDownBeforeEmit;
   }
 
   const queueProjection = annotateRadioQueueTracks(queueResult.value);

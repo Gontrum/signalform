@@ -59,16 +59,21 @@ export const createGenreRadioRoute = (
         .send({ error: "No playable tracks found for genre" });
     }
 
-    const started = await playAndQueue({ lmsClient }, playableUrls, artists);
+    const started = await playAndQueue(
+      { lmsClient },
+      playableUrls,
+      artists,
+      () => {
+        setGenreRadioContext({ genreName, page: 2 });
+        setRadioModeEnabledState(true);
+      },
+    );
     if (!started.ok) {
       return reply.status(503).send({ error: "LMS unavailable" });
     }
 
-    setGenreRadioContext({ genreName, page: 2 });
-    setRadioModeEnabledState(true);
-
     return reply
       .status(200)
-      .send({ genreName, tracksAdded: playableUrls.length });
+      .send({ genreName, tracksAdded: started.value.tracksAdded });
   });
 };

@@ -69,7 +69,8 @@ export type ReplenishOutcome =
         | "discovery-unavailable"
         | "no-candidates"
         | "batch-empty"
-        | "queue-refilled";
+        | "queue-refilled"
+        | "superseded";
       readonly unavailableEmitted?: boolean;
     }
   | {

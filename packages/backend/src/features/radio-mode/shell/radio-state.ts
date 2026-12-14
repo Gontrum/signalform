@@ -58,6 +58,10 @@ type RadioQueueState = {
   readonly radioUrlCounts: RadioUrlCounts;
   readonly recentArtists: readonly string[];
   readonly isProcessing: boolean;
+  readonly processingHolders: number;
+  readonly marksGeneration: number;
+  readonly marksNeedReconcile: boolean;
+  readonly queueClearsInFlight: number;
   readonly suppressedQueueEnd?: SuppressedQueueEnd | undefined;
   readonly genreRadioContext: GenreRadioContext | undefined;
   readonly personalRadioContext: PersonalRadioContext | undefined;
@@ -70,6 +74,10 @@ const INITIAL_STATE: RadioQueueState = {
   radioUrlCounts: {},
   recentArtists: [],
   isProcessing: false,
+  processingHolders: 0,
+  marksGeneration: 0,
+  marksNeedReconcile: false,
+  queueClearsInFlight: 0,
   suppressedQueueEnd: undefined,
   genreRadioContext: undefined,
   personalRadioContext: undefined,
@@ -78,7 +86,12 @@ const INITIAL_STATE: RadioQueueState = {
 
 type TransientRadioState = Pick<
   RadioQueueState,
-  "isProcessing" | "suppressedQueueEnd" | "requestedEnabledState"
+  | "isProcessing"
+  | "processingHolders"
+  | "suppressedQueueEnd"
+  | "requestedEnabledState"
+  | "marksNeedReconcile"
+  | "queueClearsInFlight"
 >;
 
 type RadioMarks = Pick<RadioQueueState, "radioUrlCounts" | "recentArtists">;
@@ -86,6 +99,7 @@ type RadioMarks = Pick<RadioQueueState, "radioUrlCounts" | "recentArtists">;
 type RadioState = {
   readonly get: () => RadioQueueState;
   readonly update: (patch: Partial<RadioQueueState>) => void;
+  readonly replaceMarks: (patch: Partial<RadioQueueState>) => void;
   readonly updateTransient: (patch: Partial<TransientRadioState>) => void;
   readonly reset: () => void;
   readonly initialize: (persistence: RadioStatePersistence | undefined) => void;
@@ -131,6 +145,14 @@ const loadPersistedState = ({
   return parsed.value;
 };
 
+// A replenish that captured an older generation must stop: its marks belong to a queue that is gone.
+const supersededMarks = (
+  state: RadioQueueState,
+): Pick<RadioQueueState, "marksGeneration" | "marksNeedReconcile"> => ({
+  marksGeneration: state.marksGeneration + 1,
+  marksNeedReconcile: false,
+});
+
 const createRadioState = (): RadioState => {
   const ref = { current: INITIAL_STATE };
   const persistenceRef = {
@@ -167,20 +189,25 @@ const createRadioState = (): RadioState => {
     update: (patch: Partial<RadioQueueState>): void => {
       commit({ ...ref.current, ...patch });
     },
+    replaceMarks: (patch: Partial<RadioQueueState>): void => {
+      commit({ ...ref.current, ...patch, ...supersededMarks(ref.current) });
+    },
     updateTransient: (patch: Partial<TransientRadioState>): void => {
       ref.current = { ...ref.current, ...patch };
     },
     reset: (): void => {
-      commit(INITIAL_STATE);
+      commit({ ...INITIAL_STATE, ...supersededMarks(ref.current) });
     },
     initialize: (persistence: RadioStatePersistence | undefined): void => {
       // Detached while loading, or the reset would overwrite the file it is about to read.
       persistenceRef.current = undefined;
+      const restored =
+        persistence === undefined ? undefined : loadPersistedState(persistence);
       ref.current = {
         ...INITIAL_STATE,
-        ...(persistence === undefined
-          ? undefined
-          : loadPersistedState(persistence)),
+        ...restored,
+        ...supersededMarks(ref.current),
+        marksNeedReconcile: restored !== undefined,
       };
       serializedRef.current =
         persistence === undefined
@@ -200,17 +227,39 @@ export const setRequestedRadioModeEnabledState = (
   requestedEnabledState: boolean | undefined,
 ): void => radioState.updateTransient({ requestedEnabledState });
 export const isRadioModeEnabledForReplenishment = (): boolean => {
-  const { isEnabled, requestedEnabledState } = getRadioQueueState();
-  return requestedEnabledState ?? isEnabled;
+  const { isEnabled, requestedEnabledState, queueClearsInFlight } =
+    getRadioQueueState();
+  return queueClearsInFlight === 0 && (requestedEnabledState ?? isEnabled);
 };
+export const beginQueueClear = (): void =>
+  radioState.updateTransient({
+    queueClearsInFlight: getRadioQueueState().queueClearsInFlight + 1,
+  });
+export const endQueueClear = (): void =>
+  radioState.updateTransient({
+    queueClearsInFlight: Math.max(
+      0,
+      getRadioQueueState().queueClearsInFlight - 1,
+    ),
+  });
+export const getRadioMarksGeneration = (): number =>
+  getRadioQueueState().marksGeneration;
 export const resetRadioRuntimeState = (): void => radioState.reset();
 export const initializeRadioRuntimeState = (
   persistence?: RadioStatePersistence,
 ): void => radioState.initialize(persistence);
 export const setRadioRecentArtists = (recentArtists: readonly string[]): void =>
   radioState.update({ recentArtists });
-export const setRadioProcessing = (isProcessing: boolean): void =>
-  radioState.updateTransient({ isProcessing });
+const setProcessingHolders = (processingHolders: number): void =>
+  radioState.updateTransient({
+    processingHolders,
+    isProcessing: processingHolders > 0,
+  });
+// Invariant: every acquire is paired with exactly one release in a `finally`.
+export const acquireRadioProcessing = (): void =>
+  setProcessingHolders(getRadioQueueState().processingHolders + 1);
+export const releaseRadioProcessing = (): void =>
+  setProcessingHolders(Math.max(0, getRadioQueueState().processingHolders - 1));
 export const setSuppressedQueueEnd = (
   suppression: SuppressedQueueEnd | undefined,
 ): void => radioState.updateTransient({ suppressedQueueEnd: suppression });
@@ -229,14 +278,15 @@ export const getRadioMarks = (): RadioMarks => {
 export const setRadioMarks = ({
   radioUrlCounts,
   recentArtists,
-}: RadioMarks): void => radioState.update({ radioUrlCounts, recentArtists });
+}: RadioMarks): void =>
+  radioState.replaceMarks({ radioUrlCounts, recentArtists });
 export const clearRadioModeContexts = (): void =>
   radioState.update(NO_CONTEXTS);
 export const recordQueueReplaced = (): void => setRadioMarks(NO_MARKS);
 export const clearRadioQueueRuntimeState = (
   enabled: Partial<Pick<RadioQueueState, "isEnabled">> = {},
 ): void =>
-  radioState.update({
+  radioState.replaceMarks({
     ...NO_MARKS,
     ...NO_CONTEXTS,
     ...enabled,
@@ -344,9 +394,34 @@ export const reconcileSuppressedQueueEnd = (
   }
 };
 
+const clampRadioUrlCountsTo = (
+  tracks: readonly QueueTrack[],
+  patch: Partial<TransientRadioState> = {},
+): void =>
+  radioState.update({
+    ...patch,
+    radioUrlCounts: clampRadioUrlCounts(
+      tracks,
+      getRadioQueueState().radioUrlCounts,
+    ),
+  });
+
+// `getQueue` asks LMS for at most this many tracks, so a snapshot of this length may be cut off.
+const LMS_QUEUE_FETCH_CAP = 999;
+
+const isCompleteNonEmptySnapshot = (tracks: readonly QueueTrack[]): boolean =>
+  tracks.length > 0 && tracks.length < LMS_QUEUE_FETCH_CAP;
+
 export const annotateRadioQueueTracks = (
   tracks: readonly QueueTrack[],
 ): RadioQueueProjection => {
+  // Invariant: reads never mutate the marks — except this one clamp of counts restored from disk, against the first complete non-empty queue.
+  if (
+    getRadioQueueState().marksNeedReconcile &&
+    isCompleteNonEmptySnapshot(tracks)
+  ) {
+    clampRadioUrlCountsTo(tracks, { marksNeedReconcile: false });
+  }
   const { isEnabled, radioUrlCounts } = getRadioQueueState();
   return {
     ...projectRadioQueue(tracks, radioUrlCounts),
@@ -354,8 +429,10 @@ export const annotateRadioQueueTracks = (
   };
 };
 
+// Ends a pending reconcile unclamped: a snapshot fetched before this add landed must not erase its mark.
 export const recordRadioUrls = (urlKeys: readonly string[]): void =>
   radioState.update({
+    marksNeedReconcile: false,
     radioUrlCounts: addRadioUrls(getRadioQueueState().radioUrlCounts, urlKeys),
   });
 
@@ -374,11 +451,6 @@ export const recordQueueRemovals = (
 export const clampRadioUrlsToQueue = (
   tracks: readonly QueueTrack[],
 ): RadioQueueProjection => {
-  radioState.update({
-    radioUrlCounts: clampRadioUrlCounts(
-      tracks,
-      getRadioQueueState().radioUrlCounts,
-    ),
-  });
+  clampRadioUrlCountsTo(tracks);
   return annotateRadioQueueTracks(tracks);
 };

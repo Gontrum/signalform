@@ -509,18 +509,25 @@ describe("POST /api/personal-radio/start artist diversity", () => {
       expect(getRadioQueueState().recentArtists).toEqual(["Fleetwood Mac"]);
     });
 
-    it("forgets a start URL that LMS refused to add, so a later manual add of it is a user track", async () => {
+    it("stops at a start URL that LMS refused to add, forgets it and reports only the tracks it started", async () => {
       mockLmsClient.addToQueue
+        .mockResolvedValueOnce(ok(undefined))
         .mockResolvedValueOnce(err(lmsDown))
         .mockResolvedValue(ok(undefined));
       vi.mocked(mockLmsClient.getQueue).mockImplementation(async () => {
-        const [playedUrl, , addedUrl] = startedUrls();
+        const [playedUrl, addedUrl] = startedUrls();
         return ok(queueOf([playedUrl!, addedUrl!]));
       });
 
-      expect(await start()).toBe(200);
+      const response = await server.inject({
+        method: "POST",
+        url: "/api/personal-radio/start",
+      });
 
-      const [playedUrl, refusedUrl, addedUrl] = startedUrls();
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ tracksAdded: 2 });
+      expect(mockLmsClient.addToQueue).toHaveBeenCalledTimes(2);
+      const [playedUrl, addedUrl, refusedUrl] = startedUrls();
       const projection = annotateRadioQueueTracks(
         queueOf([refusedUrl!, playedUrl!, addedUrl!]),
       );

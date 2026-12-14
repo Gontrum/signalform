@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { QueueTrack } from "@signalform/shared";
 import {
+  acquireRadioProcessing,
   annotateRadioQueueTracks,
   clearRadioModeContexts,
   clearRadioQueueRuntimeState,
@@ -11,6 +12,7 @@ import {
   recordQueueRemovals,
   recordQueueReplaced,
   recordRadioUrls,
+  releaseRadioProcessing,
   resetRadioRuntimeState,
   setGenreRadioContext,
   setLovedRadioContext,
@@ -417,5 +419,26 @@ describe("clearing the radio mode contexts", () => {
     expect(state.suppressedQueueEnd).toBeUndefined();
     expect(state.requestedEnabledState).toBeUndefined();
     expect(state.isEnabled).toBe(false);
+  });
+});
+
+describe("the processing guard", () => {
+  it("stays held until every holder has released", () => {
+    acquireRadioProcessing();
+    acquireRadioProcessing();
+
+    releaseRadioProcessing();
+    expect(getRadioQueueState().isProcessing).toBe(true);
+
+    releaseRadioProcessing();
+    expect(getRadioQueueState().isProcessing).toBe(false);
+  });
+
+  it("ignores a release without a holder, so the next holder still takes the guard", () => {
+    releaseRadioProcessing();
+
+    acquireRadioProcessing();
+
+    expect(getRadioQueueState().isProcessing).toBe(true);
   });
 });

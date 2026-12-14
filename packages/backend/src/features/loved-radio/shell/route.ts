@@ -65,14 +65,19 @@ export const createLovedRadioRoute = (
       return reply.status(404).send({ error: "No playable tracks found" });
     }
 
-    const started = await playAndQueue({ lmsClient }, playableUrls, artists);
+    const started = await playAndQueue(
+      { lmsClient },
+      playableUrls,
+      artists,
+      () => {
+        setLovedRadioContext({ username });
+        setRadioModeEnabledState(true);
+      },
+    );
     if (!started.ok) {
       return reply.status(503).send({ error: "LMS unavailable" });
     }
 
-    setLovedRadioContext({ username });
-    setRadioModeEnabledState(true);
-
-    return reply.status(200).send({ tracksAdded: playableUrls.length });
+    return reply.status(200).send({ tracksAdded: started.value.tracksAdded });
   });
 };

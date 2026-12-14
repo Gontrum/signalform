@@ -11,6 +11,32 @@ import type {
   DiscoveryArtistTopTrack,
   DiscoverySimilarArtist,
 } from "./types.js";
+import { dedupeByUrlKey } from "../../radio-mode/core/identity.js";
+import { artistMatches } from "../../radio-mode/core/track-selection.js";
+
+type ArtistRadioPlayable = {
+  readonly url: string;
+  readonly artist: string;
+};
+
+export const findArtistRadioMatch = (
+  seedArtist: string,
+  tracks: readonly { readonly artist: string; readonly url: string }[],
+): ArtistRadioPlayable | undefined => {
+  const match = tracks.find((track) => artistMatches(track.artist, seedArtist));
+  return match !== undefined && match.url.length > 0
+    ? { url: match.url, artist: seedArtist }
+    : undefined;
+};
+
+export const selectArtistRadioPlayable = (
+  found: readonly (ArtistRadioPlayable | undefined)[],
+  maxTracks: number,
+): readonly ArtistRadioPlayable[] =>
+  dedupeByUrlKey(found.filter((entry) => entry !== undefined)).slice(
+    0,
+    maxTracks,
+  );
 
 /**
  * Convert a DiscoveryArtistTopTrack to an ArtistRadioSeed for the seed artist.

@@ -28,14 +28,15 @@ import { recordRadioStart } from "./start-pipeline.js";
 import {
   annotateRadioQueueTracks,
   clearRadioQueueRuntimeState,
+  acquireRadioProcessing,
   getRadioQueueState,
+  releaseRadioProcessing,
   recordQueueReplaced,
   recordRadioUrls,
   setGenreRadioContext,
   setLovedRadioContext,
   setPersonalRadioContext,
   setRadioModeEnabledState,
-  setRadioProcessing,
   setRadioRecentArtists,
   setRequestedRadioModeEnabledState,
   setSuppressedQueueEnd,
@@ -221,7 +222,7 @@ describe("radio state persistence", () => {
   test("transient fields are not restored", () => {
     createEngine(statePath());
     recordRadioUrls(["tidal://b.flc"]);
-    setRadioProcessing(true);
+    acquireRadioProcessing();
     setRequestedRadioModeEnabledState(false);
     setSuppressedQueueEnd({
       trackId: "t1",
@@ -346,8 +347,8 @@ describe("radio state persistence", () => {
     setRadioRecentArtists(["Can"]);
     fs.writeFileSync(statePath(), "SENTINEL", "utf8");
 
-    setRadioProcessing(true);
-    setRadioProcessing(false);
+    acquireRadioProcessing();
+    releaseRadioProcessing();
     setRequestedRadioModeEnabledState(false);
     setSuppressedQueueEnd({
       trackId: "t1",
@@ -413,7 +414,7 @@ describe("radio state persistence", () => {
       seedEveryPersistedField();
       const write = vi.spyOn(jsonFileStore, "writeFileAtomic");
 
-      setRadioProcessing(true);
+      acquireRadioProcessing();
       setRequestedRadioModeEnabledState(false);
       setSuppressedQueueEnd({
         trackId: "t1",

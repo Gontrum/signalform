@@ -199,7 +199,7 @@ describe("POST /api/genre-radio/start and stale radio mode contexts", () => {
     expect(state.lovedRadioContext).toEqual({ username: "testuser" });
   });
 
-  it("forgets a start URL that LMS refused to add, so a later manual add of it is a user track", async () => {
+  it("forgets a start URL that LMS refused to add and reports only the track it started", async () => {
     vi.mocked(lmsClient.addToQueue).mockResolvedValue(err(lmsDown));
     vi.mocked(lmsClient.getQueue).mockImplementation(async () =>
       ok(queueOf(vi.mocked(lmsClient.play).mock.calls.map(([url]) => url))),
@@ -212,6 +212,7 @@ describe("POST /api/genre-radio/start and stale radio mode contexts", () => {
     });
 
     expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ tracksAdded: 1 });
     const playedUrl = vi.mocked(lmsClient.play).mock.calls[0]![0];
     const refusedUrl = vi.mocked(lmsClient.addToQueue).mock.calls[0]![0];
     expect(getRadioQueueState().radioUrlCounts).toEqual({ [playedUrl]: 1 });
