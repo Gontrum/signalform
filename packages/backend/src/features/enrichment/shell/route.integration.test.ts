@@ -313,7 +313,7 @@ describe("GET /api/enrichment/artist", () => {
 
     expect(response.statusCode).toBe(503);
     const body = parseCodeBody(response.body);
-    expect(body.code).toBe("LAST_FM_UNAVAILABLE");
+    expect(body.code).toBe("DISCOVERY_UNAVAILABLE");
   });
 
   it("returns 503 when circuit breaker is open (CircuitOpenError)", async () => {
@@ -328,7 +328,7 @@ describe("GET /api/enrichment/artist", () => {
 
     expect(response.statusCode).toBe(503);
     const body = parseCodeBody(response.body);
-    expect(body.code).toBe("LAST_FM_UNAVAILABLE");
+    expect(body.code).toBe("DISCOVERY_UNAVAILABLE");
   });
 
   it("returns 503 when discovery returns ParseError", async () => {
@@ -343,7 +343,7 @@ describe("GET /api/enrichment/artist", () => {
 
     expect(response.statusCode).toBe(503);
     const body = parseCodeBody(response.body);
-    expect(body.code).toBe("LAST_FM_UNAVAILABLE");
+    expect(body.code).toBe("DISCOVERY_UNAVAILABLE");
   });
 
   it("returns cached result on second identical request, getArtistInfo called only once", async () => {
@@ -550,7 +550,7 @@ describe("GET /api/enrichment/album", () => {
 
     expect(response.statusCode).toBe(503);
     const body = parseCodeBody(response.body);
-    expect(body.code).toBe("LAST_FM_UNAVAILABLE");
+    expect(body.code).toBe("DISCOVERY_UNAVAILABLE");
   });
 
   it("caches successful album lookups", async () => {

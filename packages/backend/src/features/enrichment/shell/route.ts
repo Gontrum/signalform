@@ -117,7 +117,7 @@ const sendEnrichmentLookupError = (
   }
   return reply
     .code(503)
-    .send({ message: error.message, code: "LAST_FM_UNAVAILABLE" });
+    .send({ message: error.message, code: "DISCOVERY_UNAVAILABLE" });
 };
 
 export const createEnrichmentRoute = (
