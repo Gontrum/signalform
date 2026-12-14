@@ -50,6 +50,9 @@ const {
   genreRadioError,
   handleGenreRadioStart,
   personalRadioEnabled,
+  personalRadioAvailable,
+  showProfileListenBrainzHint,
+  listenBrainzHintKey,
   personalRadioLoading,
   personalRadioError,
   handlePersonalRadioStart,
@@ -205,34 +208,43 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
           v-if="!showFullResults && personalRadioEnabled"
           class="mt-6 flex flex-col items-center gap-2"
         >
-          <button
-            type="button"
-            data-testid="personal-radio-button"
-            :disabled="personalRadioLoading"
-            class="rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 transition-colors"
-            @click="handlePersonalRadioStart"
+          <p
+            v-if="showProfileListenBrainzHint"
+            class="max-w-sm text-center text-xs text-neutral-500"
+            data-testid="radio-profile-listenbrainz-hint"
           >
-            {{ personalRadioLoading ? t('home.personalRadioStarting') : t('home.personalRadio') }}
-          </button>
-          <span
-            v-if="personalRadioError"
-            class="text-xs text-error"
-            data-testid="personal-radio-error"
-          >
-            {{ t('home.personalRadioError') }}
-          </span>
-          <button
-            type="button"
-            data-testid="loved-radio-button"
-            :disabled="lovedRadioLoading"
-            class="rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 transition-colors"
-            @click="startLovedRadioMode"
-          >
-            {{ lovedRadioLoading ? t('home.lovedRadioStarting') : t('home.lovedRadio') }}
-          </button>
-          <span v-if="lovedRadioError" class="text-xs text-error" data-testid="loved-radio-error">
-            {{ t('home.lovedRadioError') }}
-          </span>
+            {{ t(listenBrainzHintKey) }}
+          </p>
+          <template v-if="personalRadioAvailable">
+            <button
+              type="button"
+              data-testid="personal-radio-button"
+              :disabled="personalRadioLoading"
+              class="rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 transition-colors"
+              @click="handlePersonalRadioStart"
+            >
+              {{ personalRadioLoading ? t('home.personalRadioStarting') : t('home.personalRadio') }}
+            </button>
+            <span
+              v-if="personalRadioError"
+              class="text-xs text-error"
+              data-testid="personal-radio-error"
+            >
+              {{ t('home.personalRadioError') }}
+            </span>
+            <button
+              type="button"
+              data-testid="loved-radio-button"
+              :disabled="lovedRadioLoading"
+              class="rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 transition-colors"
+              @click="startLovedRadioMode"
+            >
+              {{ lovedRadioLoading ? t('home.lovedRadioStarting') : t('home.lovedRadio') }}
+            </button>
+            <span v-if="lovedRadioError" class="text-xs text-error" data-testid="loved-radio-error">
+              {{ t('home.lovedRadioError') }}
+            </span>
+          </template>
         </div>
 
         <template v-if="showFullResults">

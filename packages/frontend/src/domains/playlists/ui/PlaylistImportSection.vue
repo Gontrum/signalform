@@ -12,6 +12,7 @@ import {
 import type { ImportFormState, DiscoveryKind, DiscoveryPeriod } from '../core/import-form'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import { usePlaylistImport } from '../shell/usePlaylistImport'
+import { useDiscoveryImportAvailability } from '../shell/useDiscoveryImportAvailability'
 
 const emit = defineEmits<{
   (event: 'saved'): void
@@ -21,6 +22,8 @@ const i18nStore = useI18nStore()
 const t = (key: MessageKey): string => i18nStore.t(key)
 
 const { isImporting, result, errorKind, submitText, submitDiscovery } = usePlaylistImport()
+
+const { isKindAvailable, listenBrainzHintKey } = useDiscoveryImportAvailability()
 
 const isOpen = ref(false)
 const isMissingOpen = ref(false)
@@ -49,7 +52,14 @@ const formState = computed<ImportFormState>(() => ({
 
 const plan = computed(() => planImport(formState.value))
 
-const isSubmitDisabled = computed(() => isImporting.value || !isImportSubmittable(formState.value))
+const isSelectedKindUnavailable = computed(
+  () => sourceMode.value === 'discovery' && !isKindAvailable(discoveryKind.value),
+)
+
+const isSubmitDisabled = computed(
+  () =>
+    isImporting.value || isSelectedKindUnavailable.value || !isImportSubmittable(formState.value),
+)
 
 const estimateLabel = computed(() =>
   t('playlists.import.estimate')
@@ -237,14 +247,25 @@ const labelClass = 'text-xs font-medium text-neutral-700'
             :disabled="isImporting"
             :class="selectClass"
           >
-            <option value="top-tracks">{{ t('playlists.import.discoveryKindTopTracks') }}</option>
-            <option value="loved">{{ t('playlists.import.discoveryKindLoved') }}</option>
+            <option value="top-tracks" :disabled="!isKindAvailable('top-tracks')">
+              {{ t('playlists.import.discoveryKindTopTracks') }}
+            </option>
+            <option value="loved" :disabled="!isKindAvailable('loved')">
+              {{ t('playlists.import.discoveryKindLoved') }}
+            </option>
             <option value="tag">{{ t('playlists.import.discoveryKindTag') }}</option>
             <option value="artist">{{ t('playlists.import.discoveryKindArtist') }}</option>
-            <option value="recommended">
+            <option value="recommended" :disabled="!isKindAvailable('recommended')">
               {{ t('playlists.import.discoveryKindRecommended') }}
             </option>
           </select>
+          <p
+            v-if="listenBrainzHintKey !== undefined"
+            data-testid="playlist-import-profile-listenbrainz-hint"
+            class="text-xs text-neutral-500"
+          >
+            {{ t(listenBrainzHintKey) }}
+          </p>
         </div>
 
         <div v-if="discoveryKind === 'top-tracks'" class="mt-3 flex flex-col gap-2">

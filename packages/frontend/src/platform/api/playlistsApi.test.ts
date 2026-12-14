@@ -8,6 +8,7 @@ import {
   getPlaylistTracks,
   removePlaylistTrack,
 } from './playlistsApi'
+import { SELECTED_USER_KEY, USER_HEADER_NAME } from './userHeader'
 
 const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<unknown>>()
 
@@ -422,6 +423,19 @@ describe('playlistsApi', () => {
       fetchMock.mockResolvedValue({ ok: false, status: 404, json: async () => ({}) })
 
       expect(await deletePlaylist('pl-1')).toBe('failed')
+    })
+  })
+
+  describe('selected-user header', () => {
+    it('sends the selected profile id when saving and loading playlists', async () => {
+      localStorage.setItem(SELECTED_USER_KEY, 'u2')
+      fetchMock.mockResolvedValue({ ok: true })
+
+      await savePlaylist('Road trip')
+      await loadPlaylist('p1')
+
+      expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get(USER_HEADER_NAME)).toBe('u2')
+      expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get(USER_HEADER_NAME)).toBe('u2')
     })
   })
 })

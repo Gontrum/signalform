@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { startPersonalRadio } from './personalRadioApi'
+import { SELECTED_USER_KEY, USER_HEADER_NAME } from './userHeader'
 
 const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<unknown>>()
 
@@ -31,6 +32,31 @@ describe('personalRadioApi', () => {
       expect(fetchCall?.[1]?.method).toBe('POST')
     })
 
+    it('injects the selected-user header when a user is selected', async () => {
+      localStorage.setItem(SELECTED_USER_KEY, 'u1')
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ tracksAdded: 3, seedArtists: [] }),
+      })
+
+      await startPersonalRadio()
+
+      const init = fetchMock.mock.calls[0]?.[1]
+      expect(new Headers(init?.headers).get(USER_HEADER_NAME)).toBe('u1')
+    })
+
+    it('sends no user header when no user is selected', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ tracksAdded: 3, seedArtists: [] }),
+      })
+
+      await startPersonalRadio()
+
+      const init = fetchMock.mock.calls[0]?.[1]
+      expect(new Headers(init?.headers).get(USER_HEADER_NAME)).toBeNull()
+    })
+
     it('returns null on http error', async () => {
       fetchMock.mockResolvedValue({ ok: false, status: 400 })
 
@@ -41,6 +67,36 @@ describe('personalRadioApi', () => {
       fetchMock.mockResolvedValue({
         ok: true,
         json: async () => ({ wrong: 'shape' }),
+      })
+
+      expect(await startPersonalRadio()).toBeNull()
+    })
+
+    it('returns listenbrainz-not-configured on a 400 for a missing ListenBrainz account', async () => {
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 400,
+        json: async () => ({ error: 'No ListenBrainz username configured' }),
+      })
+
+      expect(await startPersonalRadio()).toBe('listenbrainz-not-configured')
+    })
+
+    it('returns null on a 400 for any other reason', async () => {
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 400,
+        json: async () => ({ error: 'Personal Radio is not enabled' }),
+      })
+
+      expect(await startPersonalRadio()).toBeNull()
+    })
+
+    it('returns null on a 503 even with a ListenBrainz message', async () => {
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 503,
+        json: async () => ({ error: 'No ListenBrainz username configured' }),
       })
 
       expect(await startPersonalRadio()).toBeNull()

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { DiscoveryImportSource } from '@/domains/playlists/core/import-form'
 import { getApiUrl } from '@/utils/runtimeUrls'
+import { withUserHeader } from '@/platform/api/userHeader'
 
 export type { DiscoveryImportSource } from '@/domains/playlists/core/import-form'
 
@@ -89,14 +90,17 @@ export const importPlaylist = async (
   name?: string,
 ): Promise<PlaylistImportOutcome> => {
   try {
-    const response = await fetch(getApiUrl('/api/playlists/import'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(name === undefined ? { text } : { text, name }),
-      signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
-    })
+    const response = await fetch(
+      getApiUrl('/api/playlists/import'),
+      withUserHeader({
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(name === undefined ? { text } : { text, name }),
+        signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
+      }),
+    )
     if (!response.ok) {
       return { ok: false, status: response.status }
     }
@@ -124,14 +128,17 @@ export const importPlaylistFromDiscovery = async (
   name?: string,
 ): Promise<PlaylistImportOutcome> => {
   try {
-    const response = await fetch(getApiUrl('/api/playlists/from-discovery'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(toFromDiscoveryBody(source, limit, name)),
-      signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
-    })
+    const response = await fetch(
+      getApiUrl('/api/playlists/from-discovery'),
+      withUserHeader({
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(toFromDiscoveryBody(source, limit, name)),
+        signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
+      }),
+    )
     if (!response.ok) {
       const message = await readErrorMessage(response)
       return {

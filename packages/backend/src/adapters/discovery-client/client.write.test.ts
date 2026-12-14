@@ -8,7 +8,7 @@ describe("createDiscoveryClient scrobble", () => {
   it("submits a single listen with the timestamp, track fields and duration in ms", async () => {
     const { client, listenBrainz } = createFakes();
 
-    const result = await client.scrobble({
+    const result = await client.scrobble(LB_TOKEN, {
       artist: "Portishead",
       track: "Roads",
       timestamp: 1765600000,
@@ -28,7 +28,7 @@ describe("createDiscoveryClient scrobble", () => {
   it("omits durationMs when no duration is given", async () => {
     const { client, listenBrainz } = createFakes();
 
-    await client.scrobble({
+    await client.scrobble(LB_TOKEN, {
       artist: "Portishead",
       track: "Roads",
       timestamp: 1,
@@ -39,10 +39,10 @@ describe("createDiscoveryClient scrobble", () => {
     );
   });
 
-  it("returns an error without calling ListenBrainz when no token is configured", async () => {
-    const { client, listenBrainz } = createFakes({ username: "lb-user" });
+  it("returns an error without calling ListenBrainz when the token is blank", async () => {
+    const { client, listenBrainz } = createFakes();
 
-    const result = await client.scrobble({
+    const result = await client.scrobble("", {
       artist: "A",
       track: "T",
       timestamp: 1,
@@ -57,7 +57,7 @@ describe("createDiscoveryClient scrobble", () => {
     const { client, listenBrainz } = createFakes();
     listenBrainz.submitListen.mockImplementation(failWith(networkError));
 
-    const result = await client.scrobble({
+    const result = await client.scrobble(LB_TOKEN, {
       artist: "A",
       track: "T",
       timestamp: 1,
@@ -76,7 +76,7 @@ describe("createDiscoveryClient scrobble", () => {
     const openRead = await client.getUserRecentTracks("u");
     expect(!openRead.ok && openRead.error.type).toBe("CircuitOpenError");
 
-    const result = await client.scrobble({
+    const result = await client.scrobble(LB_TOKEN, {
       artist: "A",
       track: "T",
       timestamp: 1,
@@ -91,7 +91,7 @@ describe("createDiscoveryClient nowPlaying", () => {
   it("submits a playing_now listen without a timestamp", async () => {
     const { client, listenBrainz } = createFakes();
 
-    const result = await client.nowPlaying({
+    const result = await client.nowPlaying(LB_TOKEN, {
       artist: "Massive Attack",
       track: "Teardrop",
       duration: 330,
@@ -106,10 +106,10 @@ describe("createDiscoveryClient nowPlaying", () => {
     });
   });
 
-  it("returns an error without calling ListenBrainz when no token is configured", async () => {
-    const { client, listenBrainz } = createFakes({});
+  it("returns an error without calling ListenBrainz when the token is blank", async () => {
+    const { client, listenBrainz } = createFakes();
 
-    const result = await client.nowPlaying({
+    const result = await client.nowPlaying("", {
       artist: "A",
       track: "T",
     });
@@ -129,7 +129,7 @@ describe.each([
     const { client, listenBrainz } = createFakes();
     listenBrainz.lookupRecordingMbid.mockResolvedValue(ok(RECORDING_MBID));
 
-    const result = await client[method](params);
+    const result = await client[method](LB_TOKEN, params);
 
     expect(result).toEqual(ok(undefined));
     expect(listenBrainz.lookupRecordingMbid).toHaveBeenCalledWith(
@@ -147,7 +147,7 @@ describe.each([
   it("returns a not-found error when the recording lookup misses", async () => {
     const { client, listenBrainz } = createFakes();
 
-    const result = await client[method](params);
+    const result = await client[method](LB_TOKEN, params);
 
     expect(!result.ok && result.error.type).toBe("NotFoundError");
     expect(listenBrainz.submitRecordingFeedback).not.toHaveBeenCalled();
@@ -163,7 +163,7 @@ describe.each([
       }),
     );
 
-    const result = await client[method](params);
+    const result = await client[method](LB_TOKEN, params);
 
     expect(result).toEqual({
       ok: false,
@@ -179,16 +179,16 @@ describe.each([
       failWith(networkError),
     );
 
-    expect(await client[method](params)).toEqual({
+    expect(await client[method](LB_TOKEN, params)).toEqual({
       ok: false,
       error: networkError,
     });
   });
 
-  it("returns an error without calling ListenBrainz when no token is configured", async () => {
-    const { client, listenBrainz } = createFakes({ username: "lb-user" });
+  it("returns an error without calling ListenBrainz when the token is blank", async () => {
+    const { client, listenBrainz } = createFakes();
 
-    const result = await client[method](params);
+    const result = await client[method]("", params);
 
     expect(result.ok).toBe(false);
     expect(listenBrainz.lookupRecordingMbid).not.toHaveBeenCalled();

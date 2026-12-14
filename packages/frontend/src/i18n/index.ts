@@ -328,6 +328,28 @@ export type MessageKey =
   | 'settings.listenBrainzUsernameLabel'
   | 'settings.listenBrainzTokenLabel'
   | 'settings.listenBrainzTokenHint'
+  | 'user.selectTitle'
+  | 'settings.listenBrainzGlobalHint'
+  | 'settings.profilesSection'
+  | 'settings.profilesHint'
+  | 'settings.profileNameLabel'
+  | 'settings.profileListenBrainzUsernameLabel'
+  | 'settings.profileListenBrainzTokenLabel'
+  | 'settings.profileTokenSet'
+  | 'settings.profileTokenClear'
+  | 'settings.profileSave'
+  | 'settings.profileSaved'
+  | 'settings.profileNoListenBrainz'
+  | 'settings.profileNoListenBrainzToken'
+  | 'settings.profileUsesGlobalListenBrainz'
+  | 'settings.profileThisIsMe'
+  | 'settings.profileDelete'
+  | 'settings.profileDeleteConfirm'
+  | 'settings.profileAddLabel'
+  | 'settings.profileAddButton'
+  | 'settings.profileActionError'
+  | 'settings.scrobbleTarget'
+  | 'settings.scrobbleTargetNone'
   | 'setup.fanartKeyLabel'
   | 'setup.fanartKeyPlaceholder'
   | 'setup.discogsTokenPlaceholder'
@@ -716,6 +738,32 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.listenBrainzUsernameLabel': 'ListenBrainz Username',
     'settings.listenBrainzTokenLabel': 'ListenBrainz Token',
     'settings.listenBrainzTokenHint': 'Find your user token at listenbrainz.org/settings.',
+    'user.selectTitle': 'Who are you?',
+    'settings.listenBrainzGlobalHint':
+      'Shared account: used for discovery, and for scrobbling, loves and personal radio while there is at most one profile.',
+    'settings.profilesSection': 'Profiles',
+    'settings.profilesHint':
+      'With two or more profiles, each profile scrobbles, loves and plays personal radio with its own ListenBrainz account.',
+    'settings.profileNameLabel': 'Name',
+    'settings.profileListenBrainzUsernameLabel': 'ListenBrainz username',
+    'settings.profileListenBrainzTokenLabel': 'ListenBrainz token',
+    'settings.profileTokenSet': 'token set',
+    'settings.profileTokenClear': 'Remove token',
+    'settings.profileSave': 'Save profile',
+    'settings.profileSaved': 'Profile saved',
+    'settings.profileNoListenBrainz':
+      'No ListenBrainz account for this profile. Plays are not scrobbled, and loves and personal radio are unavailable.',
+    'settings.profileNoListenBrainzToken':
+      'No ListenBrainz token for this profile. Plays are not scrobbled, and loves are unavailable.',
+    'settings.profileUsesGlobalListenBrainz': 'Uses the shared ListenBrainz account from API Keys.',
+    'settings.profileThisIsMe': 'This is me',
+    'settings.profileDelete': 'Delete profile',
+    'settings.profileDeleteConfirm': 'Delete?',
+    'settings.profileAddLabel': 'New profile',
+    'settings.profileAddButton': 'Add profile',
+    'settings.profileActionError': 'Could not update profiles. Please try again.',
+    'settings.scrobbleTarget': 'Currently scrobbling to',
+    'settings.scrobbleTargetNone': 'Nobody is being scrobbled right now.',
     'setup.fanartKeyLabel': 'Fanart.tv API key',
     'setup.fanartKeyPlaceholder': 'Optional — enables artist hero images',
     'setup.discogsTokenPlaceholder': 'Optional — enables browsing albums by tag',
@@ -1108,6 +1156,34 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.listenBrainzTokenLabel': 'ListenBrainz-Token',
     'settings.listenBrainzTokenHint':
       'Dein Benutzertoken findest du unter listenbrainz.org/settings.',
+    'user.selectTitle': 'Wer bist du?',
+    'settings.listenBrainzGlobalHint':
+      'Gemeinsamer Account: wird für Discovery genutzt und für Scrobbling, Loves und persönliches Radio, solange es höchstens ein Profil gibt.',
+    'settings.profilesSection': 'Profile',
+    'settings.profilesHint':
+      'Ab zwei Profilen scrobbelt, liebt und spielt persönliches Radio jedes Profil mit seinem eigenen ListenBrainz-Account.',
+    'settings.profileNameLabel': 'Name',
+    'settings.profileListenBrainzUsernameLabel': 'ListenBrainz-Benutzername',
+    'settings.profileListenBrainzTokenLabel': 'ListenBrainz-Token',
+    'settings.profileTokenSet': 'Token gesetzt',
+    'settings.profileTokenClear': 'Token entfernen',
+    'settings.profileSave': 'Profil speichern',
+    'settings.profileSaved': 'Profil gespeichert',
+    'settings.profileNoListenBrainz':
+      'Kein ListenBrainz-Account für dieses Profil. Wiedergaben werden nicht gescrobbelt, Loves und persönliches Radio sind nicht verfügbar.',
+    'settings.profileNoListenBrainzToken':
+      'Kein ListenBrainz-Token für dieses Profil. Wiedergaben werden nicht gescrobbelt, Loves sind nicht verfügbar.',
+    'settings.profileUsesGlobalListenBrainz':
+      'Nutzt den gemeinsamen ListenBrainz-Account aus den API-Schlüsseln.',
+    'settings.profileThisIsMe': 'Das bin ich',
+    'settings.profileDelete': 'Profil löschen',
+    'settings.profileDeleteConfirm': 'Wirklich löschen?',
+    'settings.profileAddLabel': 'Neues Profil',
+    'settings.profileAddButton': 'Profil hinzufügen',
+    'settings.profileActionError':
+      'Profile konnten nicht aktualisiert werden. Bitte versuche es erneut.',
+    'settings.scrobbleTarget': 'Scrobbelt gerade auf',
+    'settings.scrobbleTargetNone': 'Gerade wird niemand gescrobbelt.',
     'setup.fanartKeyLabel': 'Fanart.tv-API-Schlüssel',
     'setup.fanartKeyPlaceholder': 'Optional — aktiviert Künstlerbilder',
     'setup.discogsTokenPlaceholder': 'Optional — aktiviert das Stöbern in Alben nach Tag',

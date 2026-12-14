@@ -8,7 +8,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { err, fromThrowable, ok, type Result } from "@signalform/shared";
+import type { UserProfile } from "../../features/users/core/service.js";
 import {
+  isJsonRecord,
   parseJsonObject,
   readNonEmptyString,
   readPositiveNumber,
@@ -32,6 +34,7 @@ export type AppConfig = {
   readonly personalRadioEnabled: boolean;
   readonly scrobblingEnabled: boolean;
   readonly personalRadioDiscovery: number;
+  readonly users?: readonly UserProfile[];
 };
 
 export type ConfigError =
@@ -105,6 +108,46 @@ const readLanguage = (record: JsonRecord): Language | undefined => {
   return undefined;
 };
 
+const toUserProfile = (value: unknown): UserProfile | undefined => {
+  if (!isJsonRecord(value)) {
+    return undefined;
+  }
+
+  const id = readNonEmptyString(value, "id");
+  const name = readNonEmptyString(value, "name");
+  if (id === undefined || name === undefined) {
+    return undefined;
+  }
+
+  const listenBrainzUsername = readNonEmptyString(
+    value,
+    "listenBrainzUsername",
+  );
+  const listenBrainzToken = readNonEmptyString(value, "listenBrainzToken");
+  return {
+    id,
+    name,
+    ...(listenBrainzUsername !== undefined ? { listenBrainzUsername } : {}),
+    ...(listenBrainzToken !== undefined ? { listenBrainzToken } : {}),
+  };
+};
+
+const readUsers = (record: JsonRecord): readonly UserProfile[] | undefined => {
+  const value = record["users"];
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+
+  return value
+    .map(toUserProfile)
+    .filter((user): user is UserProfile => user !== undefined);
+};
+
+const withUsers = (
+  users: readonly UserProfile[] | undefined,
+): { readonly users?: readonly UserProfile[] } =>
+  users !== undefined ? { users } : {};
+
 const toConfig = (record: JsonRecord, envDefaults: AppConfig): AppConfig => ({
   lmsHost: readNonEmptyString(record, "lmsHost") ?? envDefaults.lmsHost,
   lmsPort: readPositiveNumber(record, "lmsPort") ?? envDefaults.lmsPort,
@@ -126,6 +169,7 @@ const toConfig = (record: JsonRecord, envDefaults: AppConfig): AppConfig => ({
     100,
     50,
   ),
+  ...withUsers(readUsers(record)),
 });
 
 /**

@@ -351,7 +351,10 @@ describe("POST /api/playlists/from-discovery", () => {
     const parsed = parseJson(response.body);
     expect(importedCount(parsed)).toBe(1);
     expect(fieldOf(parsed, "missing")).toEqual(["Pearl – Alive"]);
-    expect(mockDiscoveryClient.getRecommendedTracks).toHaveBeenCalledWith(50);
+    expect(mockDiscoveryClient.getRecommendedTracks).toHaveBeenCalledWith(
+      "lb-user",
+      50,
+    );
   });
 
   it("returns 400 for source: tag with no tag field", async () => {

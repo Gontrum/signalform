@@ -26,7 +26,7 @@ const OK_COMPUTER_MBID = "b1392450-e666-3926-a536-22c65f834433";
 describe("createDiscoveryClient info with Discogs not configured", () => {
   it("returns NotFoundError for an unknown artist", async () => {
     const discogs = createNotConfiguredDiscogs();
-    const { client, musicBrainz } = createFakes(undefined, { discogs });
+    const { client, musicBrainz } = createFakes({ discogs });
     musicBrainz.searchArtist.mockResolvedValue(ok([]));
 
     const result = await client.getArtistInfo("Nobody Knows");
@@ -37,7 +37,7 @@ describe("createDiscoveryClient info with Discogs not configured", () => {
 
   it("returns NotFoundError for an unknown album", async () => {
     const discogs = createNotConfiguredDiscogs();
-    const { client, musicBrainz } = createFakes(undefined, { discogs });
+    const { client, musicBrainz } = createFakes({ discogs });
     musicBrainz.searchReleaseGroup.mockResolvedValue(ok([]));
 
     const result = await client.getAlbumInfo("Radiohead", "Unreleased Demo");

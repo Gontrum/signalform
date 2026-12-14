@@ -20,7 +20,7 @@ describe("ListenBrainz stats fallbacks", () => {
   it("computes filtered artist and track counts from unsorted listens when stats are empty", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW * 1000);
-    const fakes = createFakes({ username: "lb-user" });
+    const fakes = createFakes();
     fakes.listenBrainz.getUserTopArtists.mockResolvedValue(ok([]));
     fakes.listenBrainz.getUserTopRecordings.mockResolvedValue(ok([]));
     fakes.listenBrainz.getUserListens.mockResolvedValue(
@@ -34,8 +34,8 @@ describe("ListenBrainz stats fallbacks", () => {
       ]),
     );
 
-    const artists = await fakes.client.getUserTopArtists("ignored", "7day", 2);
-    const tracks = await fakes.client.getUserTopTracks("ignored", "7day", 2);
+    const artists = await fakes.client.getUserTopArtists("lb-user", "7day", 2);
+    const tracks = await fakes.client.getUserTopTracks("lb-user", "7day", 2);
 
     expect(artists).toEqual(
       ok([
@@ -61,7 +61,7 @@ describe("ListenBrainz stats fallbacks", () => {
   });
 
   it("removes the seed and duplicate similar artists before collecting track recommendations", async () => {
-    const fakes = createFakes({ username: "lb-user" });
+    const fakes = createFakes();
     fakes.listenBrainz.getCfRecommendations.mockResolvedValue(ok([]));
     fakes.listenBrainz.getUserListens.mockResolvedValue(
       ok([
@@ -106,7 +106,7 @@ describe("ListenBrainz stats fallbacks", () => {
       ]),
     );
 
-    const result = await fakes.client.getRecommendedTracks(1);
+    const result = await fakes.client.getRecommendedTracks("lb-user", 1);
 
     expect(result).toEqual(
       ok([

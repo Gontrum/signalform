@@ -55,6 +55,7 @@ vi.mock('@/platform/api/configApi', async (importOriginal) => {
 // Import AFTER mocks
 import { useLoveTrack } from '@/domains/playback/shell/useLoveTrack'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
+import { useUserStore } from '@/domains/user/shell/useUserStore'
 import { loveTrack, unloveTrack } from '@/platform/api/loveApi'
 import { getConfig, updateConfig } from '@/platform/api/configApi'
 import type { MaskedConfig } from '@/platform/api/configApi'
@@ -244,5 +245,47 @@ describe('useLoveTrack', () => {
     await nextTick()
 
     expect(isLoved.value).toBe(false)
+  })
+})
+
+describe('useLoveTrack — per-profile ListenBrainz account', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('canLove is false when the selected profile of two has no token although the global one has', async () => {
+    mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: true })))
+    const userStore = useUserStore()
+    userStore.$patch({
+      users: [
+        { id: 'u1', name: 'Ada', listenBrainzUsername: 'ada_lb', hasListenBrainzToken: true },
+        { id: 'u2', name: 'Ben', hasListenBrainzToken: false },
+      ],
+      selectedUserId: 'u2',
+    })
+
+    const { canLove } = useLoveTrack()
+    await flushPromises()
+
+    expect(canLove.value).toBe(false)
+  })
+
+  it('canLove is true when the selected profile has its own token and the global one has none', async () => {
+    mockGetConfig.mockResolvedValue(ok(makeConfig({ hasListenBrainzToken: false })))
+    const userStore = useUserStore()
+    userStore.$patch({
+      users: [
+        { id: 'u1', name: 'Ada', listenBrainzUsername: 'ada_lb', hasListenBrainzToken: true },
+        { id: 'u2', name: 'Ben', hasListenBrainzToken: false },
+      ],
+      selectedUserId: 'u1',
+    })
+
+    const { canLove } = useLoveTrack()
+    await flushPromises()
+
+    expect(canLove.value).toBe(true)
   })
 })

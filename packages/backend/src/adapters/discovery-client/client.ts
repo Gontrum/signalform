@@ -175,7 +175,7 @@ export const createDiscoveryClient = (
   const deezerArtistCache = createResolutionCache<DeezerArtist>(CACHE_OPTIONS);
   const deezerTagPlaylistCache = createResolutionCache<number>(CACHE_OPTIONS);
   const listenHistoryCache = createResolutionCache<readonly LbListen[]>({
-    maxEntries: 1,
+    maxEntries: FALLBACK_CACHE_MAX_ENTRIES,
     positiveTtlMs: LISTEN_HISTORY_CACHE_TTL_MS,
     negativeTtlMs: LISTEN_HISTORY_CACHE_TTL_MS,
   });
@@ -972,11 +972,11 @@ export const createDiscoveryClient = (
 
   const userMethods = createListenBrainzUserMethods({
     listenBrainz: deps.listenBrainz,
-    getCredentials: deps.getListenBrainzCredentials,
     call,
   });
 
   const userStatsWithListenFallback = async <S, T>(
+    username: string,
     method: "getUserTopArtists" | "getUserTopTracks",
     fetchStats: (
       username: string,
@@ -987,8 +987,7 @@ export const createDiscoveryClient = (
       nowSeconds: number,
     ) => readonly T[],
   ): Promise<Result<readonly T[], DiscoveryError>> => {
-    const username = deps.getListenBrainzCredentials().username;
-    if (username === undefined) {
+    if (username.trim() === "") {
       return ok([]);
     }
     const stats = await call("listenbrainz", method, () =>
@@ -1007,15 +1006,16 @@ export const createDiscoveryClient = (
   };
 
   const getUserTopArtists: DiscoveryClient["getUserTopArtists"] = (
-    _username,
+    username,
     period,
     limit = DEFAULT_LIMIT,
   ) =>
     userStatsWithListenFallback(
+      username,
       "getUserTopArtists",
-      (username) =>
+      (user) =>
         deps.listenBrainz.getUserTopArtists(
-          username,
+          user,
           periodToLbRange(period),
           limit,
         ),
@@ -1024,15 +1024,16 @@ export const createDiscoveryClient = (
     );
 
   const getUserTopTracks: DiscoveryClient["getUserTopTracks"] = (
-    _username,
+    username,
     period,
     limit = DEFAULT_LIMIT,
   ) =>
     userStatsWithListenFallback(
+      username,
       "getUserTopTracks",
-      (username) =>
+      (user) =>
         deps.listenBrainz.getUserTopRecordings(
-          username,
+          user,
           periodToLbRange(period),
           limit,
         ),
@@ -1108,10 +1109,10 @@ export const createDiscoveryClient = (
   };
 
   const getRecommendedTracks: DiscoveryClient["getRecommendedTracks"] = async (
+    username,
     limit = DEFAULT_LIMIT,
   ) => {
-    const username = deps.getListenBrainzCredentials().username;
-    if (username === undefined) {
+    if (username.trim() === "") {
       return ok([]);
     }
     const cacheKey = `${username}\u0000${limit}`;

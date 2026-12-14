@@ -45,6 +45,7 @@ export interface ApiMocks {
   readonly queue?: JsonValue
   readonly playbackStatus?: JsonObject
   readonly config?: JsonObject
+  readonly users?: JsonObject
   readonly setupDiscover?: JsonObject
   readonly setupPlayers?: JsonObject
   readonly playlists?: JsonObject
@@ -128,6 +129,11 @@ export const setupApiMocks = async (page: Page, mocks: ApiMocks = {}): Promise<v
       // Playback status (GET /api/playback/status)
       if (pathname === '/api/playback/status' && method === 'GET' && mocks.playbackStatus) {
         await fulfill200(route, mocks.playbackStatus)
+        return
+      }
+
+      if (pathname === '/api/users' && method === 'GET' && mocks.users) {
+        await fulfill200(route, mocks.users)
         return
       }
 

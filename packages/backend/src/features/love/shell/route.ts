@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Result } from "@signalform/shared";
 import { loadConfig } from "../../../infrastructure/config/index.js";
 import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
-import { listenBrainzCredentials } from "../../config/core/service.js";
+import { requestListenBrainzCredentials } from "../../users/index.js";
 
 const LoveBodySchema = z.object({
   artist: z.string().min(1),
@@ -11,8 +11,8 @@ const LoveBodySchema = z.object({
 });
 
 type LoveRequestContext = {
-  readonly artist: string;
-  readonly track: string;
+  readonly token: string;
+  readonly track: { readonly artist: string; readonly track: string };
 };
 
 /**
@@ -35,12 +35,19 @@ const resolveLoveRequestContext = (
     return undefined;
   }
 
-  if (listenBrainzCredentials(configResult.value).token === undefined) {
+  const { token } = requestListenBrainzCredentials(
+    configResult.value,
+    request.headers,
+  );
+  if (token === undefined) {
     reply.code(400).send({ error: "No ListenBrainz token configured" });
     return undefined;
   }
 
-  return { artist: validation.data.artist, track: validation.data.track };
+  return {
+    token,
+    track: { artist: validation.data.artist, track: validation.data.track },
+  };
 };
 
 const respondToLoveAction = async (
@@ -75,7 +82,7 @@ export const createLoveRoute = (
       respondToLoveAction(
         request,
         reply,
-        (context) => discoveryClient.love(context),
+        (context) => discoveryClient.love(context.token, context.track),
         "Failed to love track on ListenBrainz",
       ),
   );
@@ -89,7 +96,7 @@ export const createLoveRoute = (
       respondToLoveAction(
         request,
         reply,
-        (context) => discoveryClient.unlove(context),
+        (context) => discoveryClient.unlove(context.token, context.track),
         "Failed to unlove track on ListenBrainz",
       ),
   );

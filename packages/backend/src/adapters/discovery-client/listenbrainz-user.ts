@@ -17,7 +17,6 @@ import type {
   DiscoveryError,
   DiscoveryMethod,
   DiscoverySource,
-  ListenBrainzCredentials,
   ListenBrainzWriteMethod,
 } from "./types.js";
 
@@ -34,7 +33,6 @@ type UserMethods = Pick<
 
 type UserMethodsDeps = {
   readonly listenBrainz: ListenBrainzClient;
-  readonly getCredentials: () => ListenBrainzCredentials;
   readonly call: SourceCall;
 };
 
@@ -56,14 +54,14 @@ export const createListenBrainzUserMethods = (
   deps: UserMethodsDeps,
 ): UserMethods => {
   const readForUser = async <Raw, Mapped>(
+    username: string,
     method: DiscoveryMethod,
     request: (
       username: string,
     ) => Promise<Result<readonly Raw[], HttpSourceError>>,
     map: (items: readonly Raw[]) => readonly Mapped[],
   ): Promise<Result<readonly Mapped[], DiscoveryError>> => {
-    const username = deps.getCredentials().username;
-    if (username === undefined) {
+    if (username.trim() === "") {
       return ok([]);
     }
     const result = await deps.call("listenbrainz", method, () =>
@@ -73,27 +71,28 @@ export const createListenBrainzUserMethods = (
   };
 
   const withToken = async <T>(
+    token: string,
     run: (token: string) => Promise<Result<T, DiscoveryError>>,
-  ): Promise<Result<T, DiscoveryError>> => {
-    const token = deps.getCredentials().token;
-    return token === undefined ? err(missingToken) : run(token);
-  };
+  ): Promise<Result<T, DiscoveryError>> =>
+    token.trim() === "" ? err(missingToken) : run(token);
 
   const submit = (
+    token: string,
     listen: LbListenSubmission,
   ): Promise<Result<void, DiscoveryError>> =>
-    withToken(async (token) =>
-      toWriteResult(await deps.listenBrainz.submitListen(token, listen)),
+    withToken(token, async (validToken) =>
+      toWriteResult(await deps.listenBrainz.submitListen(validToken, listen)),
     );
 
   const feedback = (
+    token: string,
     params: WriteTrack,
     score: LbFeedbackScore,
   ): Promise<Result<void, DiscoveryError>> =>
-    withToken(async (token) => {
+    withToken(token, async (validToken) => {
       const lookup = toWriteResult(
         await deps.listenBrainz.lookupRecordingMbid(
-          token,
+          validToken,
           params.artist,
           params.track,
         ),
@@ -106,7 +105,7 @@ export const createListenBrainzUserMethods = (
       }
       return toWriteResult(
         await deps.listenBrainz.submitRecordingFeedback(
-          token,
+          validToken,
           lookup.value,
           score,
         ),
@@ -114,27 +113,32 @@ export const createListenBrainzUserMethods = (
     });
 
   return {
-    getUserLovedTracks: (_username, limit = 50) =>
+    getUserLovedTracks: (username, limit = 50) =>
       readForUser(
+        username,
         "getUserLovedTracks",
         (user) => deps.listenBrainz.getUserLovedFeedback(user, limit),
         toUserLovedTracks,
       ),
-    getUserRecentTracks: (_username, limit = 50) =>
+    getUserRecentTracks: (username, limit = 50) =>
       readForUser(
+        username,
         "getUserRecentTracks",
         (user) => deps.listenBrainz.getUserListens(user, limit),
         toUserRecentTracks,
       ),
-    scrobble: (params) =>
-      submit({
+    scrobble: (token, params) =>
+      submit(token, {
         ...toSubmissionTrack(params),
         listenType: "single",
         listenedAt: params.timestamp,
       }),
-    nowPlaying: (params) =>
-      submit({ ...toSubmissionTrack(params), listenType: "playing_now" }),
-    love: (params) => feedback(params, 1),
-    unlove: (params) => feedback(params, 0),
+    nowPlaying: (token, params) =>
+      submit(token, {
+        ...toSubmissionTrack(params),
+        listenType: "playing_now",
+      }),
+    love: (token, params) => feedback(token, params, 1),
+    unlove: (token, params) => feedback(token, params, 0),
   };
 };

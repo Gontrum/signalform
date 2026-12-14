@@ -17,6 +17,7 @@ import {
   populatedAutocompleteResponse,
   emptyAutocompleteResponse,
   singleTrackQueueResponse,
+  twoUsersResponse,
 } from '../helpers/fixtures.ts'
 
 const playingStatusWithProgressResponse = {
@@ -393,5 +394,63 @@ test.describe('Landmarks — /now-playing has a <main> landmark', () => {
     const main = page.locator('main')
     await expect(main).toHaveCount(1)
     await expect(main).toBeVisible()
+  })
+})
+
+test.describe('UserSelectDialog — focus trap, initial focus, accessible name', () => {
+  test('focuses the first option on open', async ({ page }) => {
+    await setupApiMocks(page, { users: twoUsersResponse })
+    await page.goto('/')
+    await page.waitForSelector('[data-testid="user-select-dialog"]')
+
+    const focusedTestId = await page.evaluate(() =>
+      document.activeElement?.getAttribute('data-testid'),
+    )
+    expect(focusedTestId).toBe('user-select-option')
+
+    const focusedText = await page.evaluate(() => document.activeElement?.textContent?.trim())
+    expect(focusedText).toBe('Ada')
+  })
+
+  test('traps Tab/Shift+Tab between the option buttons and never reaches background nav', async ({
+    page,
+  }) => {
+    await setupApiMocks(page, { users: twoUsersResponse })
+    await page.goto('/')
+    await page.waitForSelector('[data-testid="user-select-dialog"]')
+
+    const backgroundTestIds = [
+      'nav-search',
+      'nav-library',
+      'nav-queue',
+      'nav-settings',
+      'search-input',
+    ]
+
+    const activeTestId = (): Promise<string | null | undefined> =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-testid'))
+
+    for (let i = 0; i < 8; i += 1) {
+      await page.keyboard.press('Tab')
+      const testId = await activeTestId()
+      expect(testId).toBe('user-select-option')
+      expect(backgroundTestIds).not.toContain(testId)
+    }
+
+    for (let i = 0; i < 8; i += 1) {
+      await page.keyboard.press('Shift+Tab')
+      const testId = await activeTestId()
+      expect(testId).toBe('user-select-option')
+      expect(backgroundTestIds).not.toContain(testId)
+    }
+  })
+
+  test('has an accessible name matching the visible <h1>', async ({ page }) => {
+    await setupApiMocks(page, { users: twoUsersResponse })
+    await page.goto('/')
+    await page.waitForSelector('[data-testid="user-select-dialog"]')
+
+    const dialog = page.getByRole('dialog', { name: 'Who are you?' })
+    await expect(dialog).toHaveAttribute('data-testid', 'user-select-dialog')
   })
 })

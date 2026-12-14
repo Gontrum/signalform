@@ -1,5 +1,6 @@
 import { isConfigured } from "../../../infrastructure/config/index.js";
 import type { AppConfig } from "../../../infrastructure/config/index.js";
+import type { UserProfile } from "../../users/core/service.js";
 
 type ConfigUpdate = {
   readonly lmsHost?: string;
@@ -53,6 +54,37 @@ export const listenBrainzCredentials = (
     ...(username !== undefined ? { username } : {}),
     ...(token !== undefined ? { token } : {}),
   };
+};
+
+const ownListenBrainzCredentials = (
+  user: UserProfile,
+): ListenBrainzCredentials => {
+  const username = nonBlank(user.listenBrainzUsername);
+  const token = nonBlank(user.listenBrainzToken);
+  return {
+    ...(username !== undefined ? { username } : {}),
+    ...(token !== undefined ? { token } : {}),
+  };
+};
+
+/** The global account only applies while the install has at most one profile. */
+export const effectiveListenBrainzCredentials = (
+  config: Pick<
+    AppConfig,
+    "listenBrainzUsername" | "listenBrainzToken" | "users"
+  >,
+  user: UserProfile | undefined,
+): ListenBrainzCredentials => {
+  const own = user !== undefined ? ownListenBrainzCredentials(user) : undefined;
+  if (
+    own !== undefined &&
+    (own.username !== undefined || own.token !== undefined)
+  ) {
+    return own;
+  }
+  return (config.users?.length ?? 0) <= 1
+    ? listenBrainzCredentials(config)
+    : {};
 };
 
 /** Returns config safe to expose in API responses — API keys masked. */
@@ -124,4 +156,7 @@ export const mergeConfigUpdate = (
     updates.scrobblingEnabled ?? existingConfig.scrobblingEnabled,
   personalRadioDiscovery:
     updates.personalRadioDiscovery ?? existingConfig.personalRadioDiscovery,
+  ...(existingConfig.users !== undefined
+    ? { users: existingConfig.users }
+    : {}),
 });

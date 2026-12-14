@@ -246,6 +246,13 @@ export const defaultConfigResponse = {
   language: 'en' as const,
 }
 
+export const twoUsersResponse = {
+  users: [
+    { id: 'user-ada', name: 'Ada', hasListenBrainzToken: false },
+    { id: 'user-ben', name: 'Ben', hasListenBrainzToken: false },
+  ],
+}
+
 export const emptyAutocompleteResponse = {
   suggestions: [],
   query: 'test',
@@ -329,6 +336,10 @@ const playbackStatusApiUrl = `${backendUrl}/api/playback/status`
 const playbackPauseApiUrl = `${backendUrl}/api/playback/pause`
 const searchApiUrl = `${backendUrl}/api/search`
 const healthApiUrl = `${backendUrl}/health`
+const usersApiUrl = `${backendUrl}/api/users`
+
+/** Mirrors SELECTED_USER_KEY in src/platform/api/userHeader.ts — e2e has no `@/` alias. */
+const SELECTED_USER_STORAGE_KEY = 'selected-user-id'
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -514,8 +525,48 @@ export const waitForQueueDomToMatchApi = async (
 // next config change.
 export const waitForQueueViewRoute = async (page: Page): Promise<void> => {
   await page.waitForURL('**/queue', { timeout: 15_000 })
+  await expectNoUserSelectDialog(page)
   await expect(page.getByTestId('queue-view')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('radio-mode-toggle')).toBeVisible({ timeout: 15_000 })
+}
+
+const parseUserIds = (body: unknown): readonly string[] => {
+  if (!isObject(body) || !Array.isArray(body['users'])) {
+    throw new Error('Users API returned an invalid users payload')
+  }
+
+  return body['users'].flatMap((user) =>
+    isObject(user) && typeof user['id'] === 'string' ? [user['id']] : [],
+  )
+}
+
+export const seedSelectedLiveUser = async (
+  page: Page,
+  request: APIRequestContext,
+): Promise<string | undefined> => {
+  const userIds = parseUserIds(await getJson(request, usersApiUrl))
+  const selectedUserId = userIds[0]
+
+  if (selectedUserId === undefined) {
+    return undefined
+  }
+
+  await page.addInitScript(
+    ([key, id]) => {
+      try {
+        window.localStorage.setItem(key, id)
+      } catch {
+        // Storage may be unavailable; the dialog assertion below reports it.
+      }
+    },
+    [SELECTED_USER_STORAGE_KEY, selectedUserId] as const,
+  )
+
+  return selectedUserId
+}
+
+export const expectNoUserSelectDialog = async (page: Page): Promise<void> => {
+  await expect(page.getByTestId('user-select-dialog')).toHaveCount(0, { timeout: 15_000 })
 }
 
 const clearBrowserOfflineState = async (page: Page): Promise<void> => {
@@ -1008,6 +1059,7 @@ export const ensureQueueEditingState = async ({
   readonly request: APIRequestContext
   readonly scenario: LiveQueueScenario
 }): Promise<LiveQueueSetupResult> => {
+  await seedSelectedLiveUser(page, request)
   householdBaselineUrls ??= collectQueueUrls(await fetchLiveQueue(request))
 
   const removableTrack =
@@ -1016,6 +1068,7 @@ export const ensureQueueEditingState = async ({
       : await establishUserTrackToRemove(request)
 
   await clearBrowserOfflineState(page)
+  await expectNoUserSelectDialog(page)
   await page.goto('/queue')
   await waitForQueueViewRoute(page)
 

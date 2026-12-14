@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { LmsClient } from "../../../adapters/lms-client/index.js";
 import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import { loadConfig } from "../../../infrastructure/config/index.js";
-import { listenBrainzCredentials } from "../../config/core/service.js";
+import { requestListenBrainzCredentials } from "../../users/index.js";
 import { mergeTrackPools, spreadSample } from "../core/seed-merger.js";
 import { scoreArtistsFromHistory } from "../core/artist-scorer.js";
 import {
@@ -21,7 +21,7 @@ export const createPersonalRadioRoute = (
   lmsClient: LmsClient,
   discoveryClient: DiscoveryClient,
 ): void => {
-  server.post("/api/personal-radio/start", async (_request, reply) => {
+  server.post("/api/personal-radio/start", async (request, reply) => {
     const configResult = loadConfig();
     if (!configResult.ok) {
       return reply.status(400).send({ error: "Configuration unavailable" });
@@ -32,7 +32,10 @@ export const createPersonalRadioRoute = (
       return reply.status(400).send({ error: "Personal Radio is not enabled" });
     }
 
-    const { username } = listenBrainzCredentials(config);
+    const { username } = requestListenBrainzCredentials(
+      config,
+      request.headers,
+    );
     if (username === undefined) {
       return reply
         .status(400)
@@ -71,7 +74,7 @@ export const createPersonalRadioRoute = (
       Promise.all(
         top3Seeds.map((seed) => discoveryClient.getSimilarArtists(seed, 15)),
       ),
-      discoveryClient.getRecommendedTracks(15),
+      discoveryClient.getRecommendedTracks(username, 15),
     ]);
 
     // Step 4: Pick 5 similar artists spread across the list from each seed

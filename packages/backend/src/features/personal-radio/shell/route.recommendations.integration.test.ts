@@ -200,7 +200,7 @@ describe("POST /api/personal-radio/start recommendations", () => {
     });
   });
 
-  it("calls getRecommendedTracks with only the limit", async () => {
+  it("calls getRecommendedTracks with the username and limit", async () => {
     searchOnlyMatches("roads", "file:///roads.flac", "Portishead");
 
     const response = await server.inject({
@@ -209,7 +209,10 @@ describe("POST /api/personal-radio/start recommendations", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(mockDiscoveryClient.getRecommendedTracks).toHaveBeenCalledWith(15);
+    expect(mockDiscoveryClient.getRecommendedTracks).toHaveBeenCalledWith(
+      "lb-user",
+      15,
+    );
     expect(mockDiscoveryClient.getUserLovedTracks).toHaveBeenCalledWith(
       "lb-user",
       30,

@@ -51,6 +51,10 @@ vi.mock('@/platform/api/configApi', () => ({
   onConfigUpdated: vi.fn(() => (): void => {}),
 }))
 
+vi.mock('@/platform/api/usersApi', () => ({
+  getUsers: vi.fn().mockResolvedValue(ok({ users: [] })),
+}))
+
 vi.mock('@/platform/api/lmsWakeApi', () => ({
   wakeLms: vi.fn().mockResolvedValue(undefined),
 }))
@@ -201,17 +205,31 @@ describe('App.vue', () => {
     expect(content.classes()).toContain('flex-1')
   })
 
-  it('renders without a user selection dialog and never asks the server for users', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+  it('does not show the user select dialog when no selection is needed', async () => {
+    const wrapper = await createMountedApp()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="user-select-dialog"]').exists()).toBe(false)
+  })
+
+  it('shows the user select dialog when multiple profiles exist without a selection', async () => {
+    const { getUsers } = await import('@/platform/api/usersApi')
+    vi.mocked(getUsers).mockResolvedValueOnce(
+      ok({
+        users: [
+          { id: 'u1', name: 'Ada', hasListenBrainzToken: true, listenBrainzUsername: 'ada_lb' },
+          { id: 'u2', name: 'Ben', hasListenBrainzToken: false },
+        ],
+      }),
+    )
+
     const wrapper = await createMountedApp()
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="user-select-dialog"]').exists()).toBe(false)
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="app-content"]').exists()).toBe(true)
-    const requestedUrls = fetchSpy.mock.calls.map(([input]) => String(input))
-    expect(requestedUrls.some((url) => url.includes('/api/users'))).toBe(false)
-    fetchSpy.mockRestore()
+    expect(wrapper.find('[data-testid="user-select-dialog"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="user-select-option"]').map((o) => o.text())).toEqual([
+      'Ada',
+      'Ben',
+    ])
   })
 
   it('sends a wake-on-LAN call on mount', async () => {

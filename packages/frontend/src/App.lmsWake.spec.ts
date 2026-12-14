@@ -63,6 +63,10 @@ vi.mock('@/platform/api/configApi', () => ({
   onConfigUpdated: vi.fn(() => (): void => {}),
 }))
 
+vi.mock('@/platform/api/usersApi', () => ({
+  getUsers: vi.fn().mockResolvedValue(ok({ users: [] })),
+}))
+
 vi.mock('@/platform/api/lmsWakeApi', () => ({
   wakeLms: vi.fn().mockResolvedValue(undefined),
 }))

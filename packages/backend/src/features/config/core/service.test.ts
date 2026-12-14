@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  effectiveListenBrainzCredentials,
   listenBrainzCredentials,
   maskConfig,
   mergeConfigUpdate,
   normalizeLmsMacAddress,
 } from "./service.js";
 import type { AppConfig } from "../../../infrastructure/config/index.js";
+import type { UserProfile } from "../../users/core/service.js";
 
 const makeConfig = (): AppConfig => ({
   lmsHost: "192.168.1.100",
@@ -423,5 +425,157 @@ describe("mergeConfigUpdate", () => {
 
     expect(result.listenBrainzUsername).toBeUndefined();
     expect(result.listenBrainzToken).toBeUndefined();
+  });
+
+  it("carries users through untouched", () => {
+    const users: readonly UserProfile[] = [
+      { id: "u1", name: "David", listenBrainzToken: "david-token" },
+      { id: "u2", name: "Inna" },
+    ];
+
+    const result = mergeConfigUpdate(
+      { ...makeConfig(), users },
+      { listenBrainzUsername: "global", language: "de" },
+    );
+
+    expect(result.users).toBe(users);
+    expect(result.listenBrainzUsername).toBe("global");
+  });
+
+  it("does not add users when the existing config has none", () => {
+    const result = mergeConfigUpdate(makeConfig(), { language: "de" });
+
+    expect("users" in result).toBe(false);
+  });
+});
+
+describe("effectiveListenBrainzCredentials", () => {
+  const global = {
+    listenBrainzUsername: "global_user",
+    listenBrainzToken: "global-token",
+  };
+  const withCreds: UserProfile = {
+    id: "u1",
+    name: "David",
+    listenBrainzUsername: " david_lb ",
+    listenBrainzToken: " david-token ",
+  };
+  const withoutCreds: UserProfile = { id: "u2", name: "Inna" };
+  const blankCreds: UserProfile = {
+    id: "u3",
+    name: "Blank",
+    listenBrainzUsername: "  ",
+    listenBrainzToken: "",
+  };
+
+  it("uses the global account when there are no profiles", () => {
+    expect(effectiveListenBrainzCredentials(global, undefined)).toEqual({
+      username: "global_user",
+      token: "global-token",
+    });
+    expect(
+      effectiveListenBrainzCredentials({ ...global, users: [] }, undefined),
+    ).toEqual({ username: "global_user", token: "global-token" });
+  });
+
+  it("uses the global account for the only profile without own credentials", () => {
+    expect(
+      effectiveListenBrainzCredentials(
+        { ...global, users: [withoutCreds] },
+        withoutCreds,
+      ),
+    ).toEqual({ username: "global_user", token: "global-token" });
+  });
+
+  it("treats blank own credentials as none", () => {
+    expect(
+      effectiveListenBrainzCredentials(
+        { ...global, users: [blankCreds] },
+        blankCreds,
+      ),
+    ).toEqual({ username: "global_user", token: "global-token" });
+    expect(
+      effectiveListenBrainzCredentials(
+        { ...global, users: [blankCreds, withoutCreds] },
+        blankCreds,
+      ),
+    ).toEqual({});
+  });
+
+  it("uses the own trimmed credentials of the only profile", () => {
+    expect(
+      effectiveListenBrainzCredentials(
+        { ...global, users: [withCreds] },
+        withCreds,
+      ),
+    ).toEqual({ username: "david_lb", token: "david-token" });
+  });
+
+  it("uses only the own credentials with two profiles", () => {
+    const result = effectiveListenBrainzCredentials(
+      { ...global, users: [withCreds, withoutCreds] },
+      withCreds,
+    );
+
+    expect(result).toEqual({ username: "david_lb", token: "david-token" });
+    expect(JSON.stringify(result)).not.toContain("global");
+  });
+
+  it("returns no account for a profile without credentials when two exist", () => {
+    const result = effectiveListenBrainzCredentials(
+      { ...global, users: [withCreds, withoutCreds] },
+      withoutCreds,
+    );
+
+    expect(result).toEqual({});
+    expect("token" in result).toBe(false);
+    expect("username" in result).toBe(false);
+  });
+
+  it("returns no account for an unresolved user when two profiles exist", () => {
+    expect(
+      effectiveListenBrainzCredentials(
+        { ...global, users: [withCreds, withoutCreds] },
+        undefined,
+      ),
+    ).toEqual({});
+  });
+
+  it("never mixes an own username with the global token", () => {
+    const usernameOnly: UserProfile = {
+      id: "u4",
+      name: "Solo",
+      listenBrainzUsername: "solo_lb",
+    };
+
+    const single = effectiveListenBrainzCredentials(
+      { ...global, users: [usernameOnly] },
+      usernameOnly,
+    );
+    const multi = effectiveListenBrainzCredentials(
+      { ...global, users: [usernameOnly, withoutCreds] },
+      usernameOnly,
+    );
+
+    expect(single).toEqual({ username: "solo_lb" });
+    expect(single.token).toBeUndefined();
+    expect(multi).toEqual({ username: "solo_lb" });
+    expect(multi.token).toBeUndefined();
+  });
+
+  it("never mixes an own token with the global username", () => {
+    const tokenOnly: UserProfile = {
+      id: "u5",
+      name: "Tok",
+      listenBrainzToken: "tok-only",
+    };
+
+    const result = effectiveListenBrainzCredentials(
+      { ...global, users: [tokenOnly] },
+      tokenOnly,
+    );
+
+    expect(result).toEqual({ token: "tok-only" });
+    expect(result.username).toBeUndefined();
   });
 });

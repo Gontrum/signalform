@@ -8,6 +8,8 @@ import { useLmsHealth } from '@/domains/lms/shell/useLmsHealth'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import { getTransitionName } from '@/app/pageTransition'
+import { useUserStore } from '@/domains/user/shell/useUserStore'
+import UserSelectDialog from '@/domains/user/ui/UserSelectDialog.vue'
 import LmsDownBanner from '@/domains/lms/ui/LmsDownBanner.vue'
 import BottomNavBar from '@/app/BottomNavBar.vue'
 import MiniPlayer from '@/domains/playback/ui/MiniPlayer.vue'
@@ -32,9 +34,14 @@ router.afterEach((to, from) => {
 // track/phone visibility is still owned by the MiniPlayer component itself.
 const isImmersiveRoute = computed(() => route.name === 'now-playing' || route.name === 'setup')
 const i18nStore = useI18nStore()
+const userStore = useUserStore()
 
 const { isLmsDown } = useLmsHealth()
 const { isPhone } = useResponsiveLayout()
+
+onMounted(() => {
+  void userStore.load()
+})
 
 // Wake-on-LAN: nudge a sleeping LMS server when the app is opened or comes
 // back into view, throttled so tab switching does not spam wake packets.
@@ -162,5 +169,6 @@ onBeforeUnmount(() => {
     </div>
     <MiniPlayer v-if="!isImmersiveRoute" />
     <BottomNavBar v-if="isPhone && !isImmersiveRoute" />
+    <UserSelectDialog v-if="userStore.needsSelection" />
   </div>
 </template>

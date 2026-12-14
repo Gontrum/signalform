@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { RepeatMode, ShuffleMode } from '@signalform/shared'
-import { setShuffleMode, setRepeatMode, getPlaybackStatus } from './playbackApi'
+import { setShuffleMode, setRepeatMode, getPlaybackStatus, playAlbum } from './playbackApi'
+import { SELECTED_USER_KEY, USER_HEADER_NAME } from './userHeader'
 
 const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<unknown>>()
 
@@ -209,6 +210,21 @@ describe('playbackApi shuffle/repeat', () => {
       if (!result.ok) {
         expect(result.error.type).toBe('PARSE_ERROR')
       }
+    })
+  })
+
+  describe('selected-user header', () => {
+    afterEach(() => {
+      localStorage.clear()
+    })
+
+    it('sends the selected profile id when starting playback', async () => {
+      localStorage.setItem(SELECTED_USER_KEY, 'u2')
+      fetchMock.mockResolvedValue({ ok: true, status: 204 })
+
+      await playAlbum('album-1')
+
+      expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get(USER_HEADER_NAME)).toBe('u2')
     })
   })
 })

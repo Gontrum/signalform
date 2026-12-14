@@ -45,7 +45,7 @@ const requestedCursors = (fakes: Fakes): readonly unknown[] =>
 const playcounts = async (
   fakes: Fakes,
 ): Promise<readonly (readonly [string, number])[]> => {
-  const result = await fakes.client.getUserTopArtists("ignored", "7day", 10);
+  const result = await fakes.client.getUserTopArtists(LB_USERNAME, "7day", 10);
   return result.ok
     ? result.value.map(({ name, playcount }) => [name, playcount] as const)
     : [];

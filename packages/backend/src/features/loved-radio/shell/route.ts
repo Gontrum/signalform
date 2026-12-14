@@ -5,7 +5,7 @@ import type {
   UserLovedTrack,
 } from "../../../adapters/discovery-client/index.js";
 import { loadConfig } from "../../../infrastructure/config/index.js";
-import { listenBrainzCredentials } from "../../config/core/service.js";
+import { requestListenBrainzCredentials } from "../../users/index.js";
 import {
   setLovedRadioContext,
   setRadioModeEnabledState,
@@ -21,14 +21,17 @@ export const createLovedRadioRoute = (
   lmsClient: LmsClient,
   discoveryClient: DiscoveryClient,
 ): void => {
-  server.post("/api/loved-radio/start", async (_request, reply) => {
+  server.post("/api/loved-radio/start", async (request, reply) => {
     const configResult = loadConfig();
     if (!configResult.ok) {
       return reply.status(400).send({ error: "Configuration unavailable" });
     }
     const config = configResult.value;
 
-    const { username } = listenBrainzCredentials(config);
+    const { username } = requestListenBrainzCredentials(
+      config,
+      request.headers,
+    );
     if (username === undefined) {
       return reply
         .status(400)

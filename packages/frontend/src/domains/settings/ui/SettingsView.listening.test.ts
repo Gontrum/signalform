@@ -39,6 +39,17 @@ vi.mock('@/platform/api/configApi', () => ({
   updateConfig: vi.fn(),
 }))
 
+vi.mock('@/platform/api/usersApi', async () => {
+  const { ok } = await import('@signalform/shared')
+  return {
+    getUsers: vi.fn().mockResolvedValue(ok({ users: [] })),
+    createUser: vi.fn(),
+    renameUser: vi.fn(),
+    deleteUser: vi.fn(),
+    setUserListenBrainz: vi.fn(),
+  }
+})
+
 vi.mock('@/platform/api/setupApi', async () => {
   const { ok } = await import('@signalform/shared')
   return {
@@ -47,12 +58,15 @@ vi.mock('@/platform/api/setupApi', async () => {
   }
 })
 
-const mountView = async (language: Language = 'en'): Promise<VueWrapper> => {
+const mountView = async (
+  language: Language = 'en',
+  overrides: Partial<typeof baseConfig> = {},
+): Promise<VueWrapper> => {
   const i18nStore = setupTestEnv()
   i18nStore.setLanguage(language)
   const { ok } = await import('@signalform/shared')
   const { getConfig } = await import('@/platform/api/configApi')
-  vi.mocked(getConfig).mockResolvedValue(ok({ ...baseConfig, language }))
+  vi.mocked(getConfig).mockResolvedValue(ok({ ...baseConfig, ...overrides, language }))
   const router = await createTestRouter(
     [
       { path: '/', name: 'home', component: { template: '<div />' } },
@@ -70,7 +84,7 @@ const mountView = async (language: Language = 'en'): Promise<VueWrapper> => {
 const isScrobblingDisabled = (wrapper: VueWrapper): boolean =>
   wrapper.find('[data-testid="scrobbling-toggle"]').attributes('disabled') !== undefined
 
-describe('SettingsView — one global ListenBrainz account', () => {
+describe('SettingsView — global ListenBrainz account', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
     isPhone.value = false
@@ -79,7 +93,7 @@ describe('SettingsView — one global ListenBrainz account', () => {
     vi.mocked(updateConfig).mockResolvedValue(ok(baseConfig))
   })
 
-  it('renders exactly the remaining sections, ending with ListenBrainz', async () => {
+  it('renders the settings sections followed by profiles', async () => {
     const wrapper = await mountView('en')
 
     expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
@@ -88,19 +102,32 @@ describe('SettingsView — one global ListenBrainz account', () => {
       'Language',
       'API Keys',
       'ListenBrainz',
+      'Profiles',
     ])
   })
 
-  it('renders no user list and no per-user account controls', async () => {
+  it('with no profiles shows only the add-profile control and no scrobble target', async () => {
     const wrapper = await mountView()
 
-    expect(wrapper.find('[data-testid="users-section"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="users-section"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="user-row"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="add-user-button"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="add-user-button"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="scrobble-target"]').exists()).toBe(false)
   })
 
-  it('offers only the fanart, Discogs and ListenBrainz credential fields', async () => {
+  it('labels the global ListenBrainz account as the shared discovery account in both languages', async () => {
+    const en = await mountView('en')
+    expect(en.find('[data-testid="listenbrainz-global-hint"]').text()).toBe(
+      'Shared account: used for discovery, and for scrobbling, loves and personal radio while there is at most one profile.',
+    )
+
+    const de = await mountView('de')
+    expect(de.find('[data-testid="listenbrainz-global-hint"]').text()).toBe(
+      'Gemeinsamer Account: wird für Discovery genutzt und für Scrobbling, Loves und persönliches Radio, solange es höchstens ein Profil gibt.',
+    )
+  })
+
+  it('offers the fanart, Discogs and global ListenBrainz credential fields plus the new-profile name', async () => {
     const wrapper = await mountView()
 
     const ids = wrapper
@@ -116,6 +143,7 @@ describe('SettingsView — one global ListenBrainz account', () => {
       'discogs-token',
       'listenbrainz-username',
       'listenbrainz-token',
+      'new-user-name',
     ])
   })
 
@@ -174,5 +202,84 @@ describe('SettingsView — one global ListenBrainz account', () => {
     await flushPromises()
 
     expect(isScrobblingDisabled(wrapper)).toBe(false)
+  })
+})
+
+describe('SettingsView — scrobbling per profile', () => {
+  const ada = {
+    id: 'u1',
+    name: 'Ada',
+    listenBrainzUsername: 'ada_lb',
+    hasListenBrainzToken: true,
+  }
+  const ben = { id: 'u2', name: 'Ben', hasListenBrainzToken: false }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    isPhone.value = false
+  })
+
+  const cleo = {
+    id: 'u3',
+    name: 'Cleo',
+    listenBrainzUsername: 'cleo_lb',
+    hasListenBrainzToken: false,
+  }
+
+  it('enables the server-wide switch when the selected profile has no account but another profile has a token', async () => {
+    const { ok } = await import('@signalform/shared')
+    const { getUsers } = await import('@/platform/api/usersApi')
+    const { SELECTED_USER_KEY } = await import('@/platform/api/userHeader')
+    localStorage.setItem(SELECTED_USER_KEY, 'u2')
+    vi.mocked(getUsers).mockResolvedValue(ok({ users: [ben, ada] }))
+
+    const wrapper = await mountView('en', { hasListenBrainzToken: false })
+
+    expect(isScrobblingDisabled(wrapper)).toBe(false)
+    expect(wrapper.find('[data-testid="scrobbling-row"]').classes()).not.toContain('opacity-50')
+  })
+
+  it('keeps the switch disabled from two profiles on when only the global account has a token', async () => {
+    const { ok } = await import('@signalform/shared')
+    const { getUsers } = await import('@/platform/api/usersApi')
+    vi.mocked(getUsers).mockResolvedValue(ok({ users: [ben, cleo] }))
+
+    const wrapper = await mountView('en', { hasListenBrainzToken: true })
+
+    expect(isScrobblingDisabled(wrapper)).toBe(true)
+  })
+
+  it('keeps the switch disabled when the sole profile has its own username but no token, despite a global token', async () => {
+    const { ok } = await import('@signalform/shared')
+    const { getUsers } = await import('@/platform/api/usersApi')
+    vi.mocked(getUsers).mockResolvedValue(ok({ users: [cleo] }))
+
+    const wrapper = await mountView('en', { hasListenBrainzToken: true })
+
+    expect(isScrobblingDisabled(wrapper)).toBe(true)
+  })
+
+  it('enables the switch from the global token when the sole profile has no own account', async () => {
+    const { ok } = await import('@signalform/shared')
+    const { getUsers } = await import('@/platform/api/usersApi')
+    vi.mocked(getUsers).mockResolvedValue(ok({ users: [ben] }))
+
+    const wrapper = await mountView('en', { hasListenBrainzToken: true })
+
+    expect(isScrobblingDisabled(wrapper)).toBe(false)
+  })
+
+  it('keeps the switch disabled when neither the global account nor any profile has a token', async () => {
+    const { ok } = await import('@signalform/shared')
+    const { getUsers } = await import('@/platform/api/usersApi')
+    const { SELECTED_USER_KEY } = await import('@/platform/api/userHeader')
+    localStorage.setItem(SELECTED_USER_KEY, 'u3')
+    vi.mocked(getUsers).mockResolvedValue(ok({ users: [ben, cleo] }))
+
+    const wrapper = await mountView('en', { hasListenBrainzToken: false })
+
+    expect(isScrobblingDisabled(wrapper)).toBe(true)
+    expect(wrapper.find('[data-testid="scrobbling-row"]').classes()).toContain('opacity-50')
   })
 })

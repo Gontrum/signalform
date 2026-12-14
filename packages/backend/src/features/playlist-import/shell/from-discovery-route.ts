@@ -3,8 +3,8 @@ import { z } from "zod";
 import type { LmsClient } from "../../../adapters/lms-client/index.js";
 import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import { loadConfig } from "../../../infrastructure/config/index.js";
-import type { AppConfig } from "../../../infrastructure/config/service.js";
-import { listenBrainzCredentials } from "../../config/core/service.js";
+import type { ListenBrainzCredentials } from "../../../adapters/discovery-client/index.js";
+import { requestListenBrainzCredentials } from "../../users/index.js";
 import { parsePlaylistName } from "../../playlists/core/service.js";
 import type { ParsedTrack } from "@signalform/shared";
 import { resolveWithMissing } from "./resolve-with-missing.js";
@@ -59,7 +59,7 @@ type CandidateFetchResult =
 
 const fetchCandidates = async (
   body: FromDiscoveryBody,
-  config: AppConfig,
+  credentials: ListenBrainzCredentials,
   discoveryClient: DiscoveryClient,
 ): Promise<CandidateFetchResult> => {
   if (body.source === "tag") {
@@ -85,7 +85,7 @@ const fetchCandidates = async (
     return { ok: true, value: result.value };
   }
 
-  const { username } = listenBrainzCredentials(config);
+  const { username } = credentials;
   if (username === undefined) {
     return {
       ok: false,
@@ -103,7 +103,7 @@ const fetchCandidates = async (
         )
       : body.source === "loved"
         ? await discoveryClient.getUserLovedTracks(username, body.limit)
-        : await discoveryClient.getRecommendedTracks(body.limit);
+        : await discoveryClient.getRecommendedTracks(username, body.limit);
   if (!result.ok) {
     return { ok: false, status: 503, error: "Discovery unavailable" };
   }
@@ -136,11 +136,9 @@ export const createDiscoveryPlaylistRoute = (
       if (!configResult.ok) {
         return reply.code(400).send({ error: "Configuration unavailable" });
       }
-      const config = configResult.value;
-
       const candidatesResult = await fetchCandidates(
         body,
-        config,
+        requestListenBrainzCredentials(configResult.value, request.headers),
         discoveryClient,
       );
       if (!candidatesResult.ok) {

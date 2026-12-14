@@ -542,8 +542,6 @@ describe("createServer", () => {
       url: "/api/playlists/from-lastfm",
     },
     { method: "GET", url: "/api/lastfm/auth/request" },
-    { method: "GET", url: "/api/users" },
-    { method: "POST", url: "/api/users" },
   ] as const)("no longer serves $method $url", async ({ method, url }) => {
     const { createServer } = await import("./server.js");
 
@@ -553,6 +551,41 @@ describe("createServer", () => {
     await server.close();
 
     expect(response.statusCode).toBe(404);
+  });
+
+  it("serves the users routes and masks tokens", async () => {
+    loadConfigMock.mockReturnValue(
+      ok({
+        ...DEFAULT_APP_CONFIG,
+        users: [
+          {
+            id: "u1",
+            name: "David",
+            listenBrainzUsername: "david-lb",
+            listenBrainzToken: "secret-token",
+          },
+        ],
+      }),
+    );
+    const { createServer } = await import("./server.js");
+
+    const server = await createServer();
+    await server.ready();
+    const response = await server.inject({ method: "GET", url: "/api/users" });
+    await server.close();
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      users: [
+        {
+          id: "u1",
+          name: "David",
+          listenBrainzUsername: "david-lb",
+          hasListenBrainzToken: true,
+        },
+      ],
+    });
+    expect(response.body).not.toContain("secret-token");
   });
 
   it("serves the renamed love and import routes", async () => {

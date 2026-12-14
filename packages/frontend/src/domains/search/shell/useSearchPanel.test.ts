@@ -7,6 +7,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { ok } from '@signalform/shared'
+import { createPinia, setActivePinia } from 'pinia'
 
 const { mockStartLovedRadio, mockStartPersonalRadio, mockStartGenreRadio, mockGetConfig } =
   vi.hoisted(() => ({
@@ -68,6 +69,7 @@ vi.mock('@/domains/playback/shell/usePlaybackStore', () => ({
 import { useSearchPanel } from './useSearchPanel'
 
 beforeEach(() => {
+  setActivePinia(createPinia())
   vi.clearAllMocks()
   mockGetConfig.mockResolvedValue(ok({ personalRadioEnabled: true }))
 })

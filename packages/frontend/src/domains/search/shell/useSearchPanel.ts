@@ -4,6 +4,14 @@ import { useDebounceFn } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { findTag } from '@signalform/shared'
 import { getConfig } from '@/platform/api/configApi'
+import type { MessageKey } from '@/i18n'
+import { LISTENBRAINZ_NOT_CONFIGURED } from '@/platform/api/listenBrainzNotConfigured'
+import {
+  NO_GLOBAL_LISTENBRAINZ,
+  showListenBrainzSetupHint,
+  toGlobalListenBrainz,
+} from '@/domains/user/core/service'
+import { useListenBrainzAvailability } from '@/domains/user/shell/useListenBrainzAvailability'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 import { playAlbum } from '@/platform/api/playbackApi'
 import { startGenreRadio } from '@/platform/api/genreRadioApi'
@@ -60,6 +68,9 @@ type UseSearchPanelResult = {
   readonly genreRadioError: Ref<boolean>
   readonly handleGenreRadioStart: () => Promise<void>
   readonly personalRadioEnabled: Ref<boolean>
+  readonly personalRadioAvailable: ComputedRef<boolean>
+  readonly showProfileListenBrainzHint: ComputedRef<boolean>
+  readonly listenBrainzHintKey: ComputedRef<MessageKey>
   readonly personalRadioLoading: Ref<boolean>
   readonly personalRadioError: Ref<boolean>
   readonly handlePersonalRadioStart: () => Promise<void>
@@ -89,6 +100,20 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   const personalRadioError = ref(false)
   const lovedRadioLoading = ref(false)
   const lovedRadioError = ref(false)
+  const radioListenBrainzMissing = ref(false)
+  const globalListenBrainz = ref(NO_GLOBAL_LISTENBRAINZ)
+  const { listenBrainz, hasMultipleProfiles } = useListenBrainzAvailability(globalListenBrainz)
+  const personalRadioAvailable = computed(() => listenBrainz.value.hasUsername)
+  const showProfileListenBrainzHint = computed(
+    () =>
+      showListenBrainzSetupHint(listenBrainz.value, personalRadioEnabled.value) ||
+      (personalRadioEnabled.value && radioListenBrainzMissing.value),
+  )
+  const listenBrainzHintKey = computed((): MessageKey =>
+    hasMultipleProfiles.value
+      ? 'settings.profileNoListenBrainz'
+      : 'playlists.import.errorDiscoveryNotConfigured',
+  )
 
   const activeTagId = computed(() =>
     typeof route.query.tag === 'string' ? findTag(route.query.tag)?.id : undefined,
@@ -357,8 +382,11 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   const handlePersonalRadioStart = async (): Promise<void> => {
     personalRadioLoading.value = true
     personalRadioError.value = false
+    radioListenBrainzMissing.value = false
     const result = await startPersonalRadio()
-    if (result === null) {
+    if (result === LISTENBRAINZ_NOT_CONFIGURED) {
+      radioListenBrainzMissing.value = true
+    } else if (result === null) {
       personalRadioError.value = true
     }
     personalRadioLoading.value = false
@@ -367,8 +395,11 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   const startLovedRadioMode = async (): Promise<void> => {
     lovedRadioLoading.value = true
     lovedRadioError.value = false
+    radioListenBrainzMissing.value = false
     const result = await startLovedRadio()
-    if (result === null) {
+    if (result === LISTENBRAINZ_NOT_CONFIGURED) {
+      radioListenBrainzMissing.value = true
+    } else if (result === null) {
       lovedRadioError.value = true
     }
     lovedRadioLoading.value = false
@@ -378,6 +409,7 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     const configResult = await getConfig()
     if (configResult.ok) {
       personalRadioEnabled.value = configResult.value.personalRadioEnabled ?? false
+      globalListenBrainz.value = toGlobalListenBrainz(configResult.value)
     }
 
     // Auto-focus the search input only when the primary input is not touch —
@@ -446,6 +478,9 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     genreRadioError,
     handleGenreRadioStart,
     personalRadioEnabled,
+    personalRadioAvailable,
+    showProfileListenBrainzHint,
+    listenBrainzHintKey,
     personalRadioLoading,
     personalRadioError,
     handlePersonalRadioStart,

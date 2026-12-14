@@ -203,27 +203,40 @@ export type DiscoveryClient = {
     limit?: number,
   ) => Promise<Result<readonly UserRecentTrack[], DiscoveryError>>;
   readonly getRecommendedTracks: (
+    username: string,
     limit?: number,
   ) => Promise<Result<readonly RecommendedTrack[], DiscoveryError>>;
-  readonly nowPlaying: (params: {
-    readonly artist: string;
-    readonly track: string;
-    readonly duration?: number;
-  }) => Promise<Result<void, DiscoveryError>>;
-  readonly scrobble: (params: {
-    readonly artist: string;
-    readonly track: string;
-    readonly timestamp: number;
-    readonly duration?: number;
-  }) => Promise<Result<void, DiscoveryError>>;
-  readonly love: (params: {
-    readonly artist: string;
-    readonly track: string;
-  }) => Promise<Result<void, DiscoveryError>>;
-  readonly unlove: (params: {
-    readonly artist: string;
-    readonly track: string;
-  }) => Promise<Result<void, DiscoveryError>>;
+  readonly nowPlaying: (
+    token: string,
+    params: {
+      readonly artist: string;
+      readonly track: string;
+      readonly duration?: number;
+    },
+  ) => Promise<Result<void, DiscoveryError>>;
+  readonly scrobble: (
+    token: string,
+    params: {
+      readonly artist: string;
+      readonly track: string;
+      readonly timestamp: number;
+      readonly duration?: number;
+    },
+  ) => Promise<Result<void, DiscoveryError>>;
+  readonly love: (
+    token: string,
+    params: {
+      readonly artist: string;
+      readonly track: string;
+    },
+  ) => Promise<Result<void, DiscoveryError>>;
+  readonly unlove: (
+    token: string,
+    params: {
+      readonly artist: string;
+      readonly track: string;
+    },
+  ) => Promise<Result<void, DiscoveryError>>;
 };
 
 export type ListenBrainzCredentials = {
@@ -243,7 +256,6 @@ export type DiscoveryClientDeps = {
   readonly wikimedia: WikimediaClient;
   readonly discogs: DiscogsClient;
   readonly cacheFilePath?: string;
-  readonly getListenBrainzCredentials: () => ListenBrainzCredentials;
   readonly breaker?: DiscoveryBreakerConfig;
   readonly onSourceError?: (
     source: DiscoverySource,

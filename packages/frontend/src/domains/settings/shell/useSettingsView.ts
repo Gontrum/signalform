@@ -1,5 +1,6 @@
-import { onMounted, ref } from 'vue'
-import type { Ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import type { ComputedRef, Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18nStore } from '@/app/i18nStore'
 import {
@@ -15,6 +16,8 @@ import {
   type LmsPlayer,
 } from '@/platform/api/setupApi'
 import type { Language } from '@/types/i18n'
+import { scrobblingToggleAvailable, toGlobalListenBrainz } from '@/domains/user/core/service'
+import { useUserStore } from '@/domains/user/shell/useUserStore'
 import {
   createSettingsConfigUpdate,
   parseSettingsPort,
@@ -49,6 +52,7 @@ type UseSettingsViewResult = {
   readonly loadError: Ref<string>
   readonly personalRadioEnabled: Ref<boolean>
   readonly scrobblingEnabled: Ref<boolean>
+  readonly scrobblingAvailable: ComputedRef<boolean>
   readonly personalRadioDiscovery: Ref<number>
   readonly t: (key: import('@/i18n').MessageKey) => string
   readonly goBack: () => void
@@ -148,6 +152,17 @@ export const useSettingsView = (): UseSettingsViewResult => {
   const personalRadioEnabled = ref(false)
   const scrobblingEnabled = ref(false)
   const personalRadioDiscovery = ref(50)
+
+  const { users } = storeToRefs(useUserStore())
+  const scrobblingAvailable = computed(() =>
+    scrobblingToggleAvailable(
+      users.value,
+      toGlobalListenBrainz({
+        listenBrainzUsername: listenBrainzUsername.value,
+        hasListenBrainzToken: hasListenBrainzToken.value,
+      }),
+    ),
+  )
 
   onMounted(async () => {
     loading.value = true
@@ -327,6 +342,7 @@ export const useSettingsView = (): UseSettingsViewResult => {
     loadError,
     personalRadioEnabled,
     scrobblingEnabled,
+    scrobblingAvailable,
     personalRadioDiscovery,
     t,
     goBack,

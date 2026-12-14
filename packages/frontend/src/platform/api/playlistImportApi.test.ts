@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { importPlaylist, importPlaylistFromDiscovery } from './playlistImportApi'
+import { SELECTED_USER_KEY, USER_HEADER_NAME } from './userHeader'
 
 const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<unknown>>()
 
@@ -266,6 +267,19 @@ describe('playlistImportApi', () => {
 
       expect(result.ok ? result.skippedLines : undefined).toBe(0)
       expect(result.ok ? result.total : undefined).toBe(5)
+    })
+  })
+
+  describe('selected-user header', () => {
+    it('sends the selected profile id on a discovery import', async () => {
+      localStorage.setItem(SELECTED_USER_KEY, 'u2')
+      fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) })
+
+      await importPlaylistFromDiscovery({ kind: 'loved' }, 25)
+
+      const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
+      expect(headers.get(USER_HEADER_NAME)).toBe('u2')
+      expect(headers.get('Content-Type')).toBe('application/json')
     })
   })
 })

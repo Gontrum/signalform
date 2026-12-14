@@ -355,7 +355,7 @@ describe("ConfigService", () => {
       expect(secondLoad.value.listenBrainzToken).toBe("lb-token");
     });
 
-    it("loads a legacy config with retired keys and drops them on the next save", () => {
+    it("loads a legacy config, keeps users and drops retired keys on the next save", () => {
       const testPaths = paths.current();
       fs.writeFileSync(
         testPaths.configPath,
@@ -400,6 +400,7 @@ describe("ConfigService", () => {
         personalRadioEnabled: false,
         scrobblingEnabled: false,
         personalRadioDiscovery: 50,
+        users: [{ id: "u1", name: "Alice" }],
       });
 
       const saveResult = saveConfig(loadResult.value, testPaths.configPath);
@@ -417,7 +418,9 @@ describe("ConfigService", () => {
         "personalRadioEnabled",
         "playerId",
         "scrobblingEnabled",
+        "users",
       ]);
+      expect(raw["users"]).toEqual([{ id: "u1", name: "Alice" }]);
     });
 
     it("writes configuredAt timestamp on save", () => {

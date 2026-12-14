@@ -96,6 +96,20 @@ const makeServer = (client: MockDiscoveryClient): FastifyInstance => {
 
 const PAYLOAD = { artist: "Madonna", track: "Like a Prayer" } as const;
 
+const ALICE = {
+  id: "u-alice",
+  name: "Alice",
+  listenBrainzUsername: "alice-lb",
+  listenBrainzToken: "alice-token",
+};
+const BOB = {
+  id: "u-bob",
+  name: "Bob",
+  listenBrainzUsername: "bob-lb",
+  listenBrainzToken: "bob-token",
+};
+const INNA = { id: "u-inna", name: "Inna" };
+
 const mockConfig = async (config: AppConfig): Promise<void> => {
   const configModule = await getConfigModule();
   configModule.loadConfig.mockReturnValue({ ok: true, value: config });
@@ -112,7 +126,7 @@ describe.each([
     vi.restoreAllMocks();
   });
 
-  it(`returns 204 and calls ${action} with artist and track only`, async () => {
+  it(`returns 204 and calls ${action} with the global token on an install without profiles`, async () => {
     await mockConfig(makeBaseConfig());
     const client = makeMockClient();
     const server = makeServer(client);
@@ -124,13 +138,13 @@ describe.each([
     });
 
     expect(response.statusCode).toBe(204);
-    expect(client[action]).toHaveBeenCalledWith({
+    expect(client[action]).toHaveBeenCalledWith("lb-token", {
       artist: "Madonna",
       track: "Like a Prayer",
     });
   });
 
-  it("ignores a legacy user header", async () => {
+  it("uses the global token for an unknown user header when no profiles exist", async () => {
     await mockConfig(makeBaseConfig());
     const client = makeMockClient();
     const server = makeServer(client);
@@ -143,7 +157,83 @@ describe.each([
     });
 
     expect(response.statusCode).toBe(204);
-    expect(client[action]).toHaveBeenCalledOnce();
+    expect(client[action]).toHaveBeenCalledWith("lb-token", PAYLOAD);
+  });
+
+  it("uses the requesting user's own token, never another user's or the global one", async () => {
+    await mockConfig({ ...makeBaseConfig(), users: [ALICE, BOB] });
+    const client = makeMockClient();
+    const server = makeServer(client);
+
+    const asAlice = await server.inject({
+      method,
+      url: "/api/love",
+      headers: { "x-signalform-user": ALICE.id },
+      payload: PAYLOAD,
+    });
+    const asBob = await server.inject({
+      method,
+      url: "/api/love",
+      headers: { "x-signalform-user": BOB.id },
+      payload: PAYLOAD,
+    });
+
+    expect(asAlice.statusCode).toBe(204);
+    expect(asBob.statusCode).toBe(204);
+    expect(client[action].mock.calls.map((call) => call[0])).toEqual([
+      "alice-token",
+      "bob-token",
+    ]);
+  });
+
+  it("returns 400 for a user without own credentials among two profiles", async () => {
+    await mockConfig({ ...makeBaseConfig(), users: [ALICE, INNA] });
+    const client = makeMockClient();
+    const server = makeServer(client);
+
+    const response = await server.inject({
+      method,
+      url: "/api/love",
+      headers: { "x-signalform-user": INNA.id },
+      payload: PAYLOAD,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: "No ListenBrainz token configured",
+    });
+    expect(client[action]).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 without a user header among two profiles", async () => {
+    await mockConfig({ ...makeBaseConfig(), users: [ALICE, BOB] });
+    const client = makeMockClient();
+    const server = makeServer(client);
+
+    const response = await server.inject({
+      method,
+      url: "/api/love",
+      payload: PAYLOAD,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(client[action]).not.toHaveBeenCalled();
+  });
+
+  it("uses the global token for the only profile without own credentials", async () => {
+    await mockConfig({ ...makeBaseConfig(), users: [INNA] });
+    const client = makeMockClient();
+    const server = makeServer(client);
+
+    const response = await server.inject({
+      method,
+      url: "/api/love",
+      headers: { "x-signalform-user": INNA.id },
+      payload: PAYLOAD,
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(client[action]).toHaveBeenCalledWith("lb-token", PAYLOAD);
   });
 
   it("returns 400 when artist is missing", async () => {

@@ -1723,7 +1723,9 @@ describe('SearchPanel', () => {
 
   describe('Loved Tracks Radio button', () => {
     const mountWithRadioEnabled = async (): Promise<VueWrapper> => {
-      mockGetConfig.mockResolvedValue(ok({ personalRadioEnabled: true }))
+      mockGetConfig.mockResolvedValue(
+        ok({ personalRadioEnabled: true, listenBrainzUsername: 'ada_lb' }),
+      )
       const router = await createRouter()
       const wrapper = mount(SearchPanel, { global: { plugins: [router] } })
       await flushPromises()

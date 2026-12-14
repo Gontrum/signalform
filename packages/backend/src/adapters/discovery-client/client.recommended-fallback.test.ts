@@ -14,7 +14,7 @@ const listensFor = (artist: string, count: number): readonly LbListen[] =>
   }));
 
 const fallbackFakes = (): ReturnType<typeof createFakes> => {
-  const fakes = createFakes({ username: "lb-user" });
+  const fakes = createFakes();
   fakes.listenBrainz.getCfRecommendations.mockResolvedValue(ok([]));
   fakes.musicBrainz.searchArtist.mockImplementation(async (name) =>
     ok([{ mbid: `mbid-${name}`, name, score: 100 }]),
@@ -47,7 +47,7 @@ describe("createDiscoveryClient getRecommendedTracks fallback", () => {
       ),
     );
 
-    const result = await fakes.client.getRecommendedTracks(10);
+    const result = await fakes.client.getRecommendedTracks("lb-user", 10);
 
     expect(result.ok).toBe(true);
     expect(
@@ -86,7 +86,7 @@ describe("createDiscoveryClient getRecommendedTracks fallback", () => {
       ]),
     );
 
-    await fakes.client.getRecommendedTracks(10);
+    await fakes.client.getRecommendedTracks("lb-user", 10);
 
     expect(
       fakes.listenBrainz.getTopRecordingsForArtist.mock.calls.map(
@@ -203,7 +203,7 @@ describe("createDiscoveryClient getRecommendedTracks fallback timing", () => {
       },
     );
 
-    const pending = fakes.client.getRecommendedTracks(3);
+    const pending = fakes.client.getRecommendedTracks("lb-user", 3);
     await vi.advanceTimersByTimeAsync(1000);
     const result = await pending;
 
@@ -251,10 +251,12 @@ describe("createDiscoveryClient getRecommendedTracks fallback timing", () => {
     );
     const settled = vi.fn();
 
-    const pending = fakes.client.getRecommendedTracks(10).then((result) => {
-      settled();
-      return result;
-    });
+    const pending = fakes.client
+      .getRecommendedTracks("lb-user", 10)
+      .then((result) => {
+        settled();
+        return result;
+      });
     await vi.advanceTimersByTimeAsync(11_999);
     expect(settled).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
@@ -279,10 +281,10 @@ describe("createDiscoveryClient getRecommendedTracks fallback timing", () => {
             ),
     );
 
-    const pending = fakes.client.getRecommendedTracks(10);
+    const pending = fakes.client.getRecommendedTracks("lb-user", 10);
     await vi.advanceTimersByTimeAsync(12_000);
     const partial = await pending;
-    const full = await fakes.client.getRecommendedTracks(10);
+    const full = await fakes.client.getRecommendedTracks("lb-user", 10);
 
     expect(partial.ok && partial.value.map(({ artist }) => artist)).toEqual([
       "mbid-Seed A-similar-0",
@@ -301,9 +303,9 @@ describe("createDiscoveryClient getRecommendedTracks fallback timing", () => {
       async (mbid) => ok([recordingOf(`own-${mbid}`, `Own ${mbid}`, mbid, 5)]),
     );
 
-    const first = await fakes.client.getRecommendedTracks(10);
+    const first = await fakes.client.getRecommendedTracks("lb-user", 10);
     vi.advanceTimersByTime(HOUR_MS - 1);
-    const second = await fakes.client.getRecommendedTracks(10);
+    const second = await fakes.client.getRecommendedTracks("lb-user", 10);
 
     expect(second).toEqual(first);
     expect(fakes.listenBrainz.getCfRecommendations).toHaveBeenCalledTimes(1);
@@ -315,7 +317,7 @@ describe("createDiscoveryClient getRecommendedTracks fallback timing", () => {
     expect(fakes.musicBrainz.searchArtist).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(1);
-    await fakes.client.getRecommendedTracks(10);
+    await fakes.client.getRecommendedTracks("lb-user", 10);
 
     expect(fakes.listenBrainz.getCfRecommendations).toHaveBeenCalledTimes(2);
     expect(fakes.listenBrainz.getSimilarArtists).toHaveBeenCalledTimes(2);
@@ -331,8 +333,8 @@ describe("createDiscoveryClient getRecommendedTracks fallback timing", () => {
       async (mbid) => ok([recordingOf(`own-${mbid}`, `Own ${mbid}`, mbid, 5)]),
     );
 
-    await fakes.client.getRecommendedTracks(10);
-    const smaller = await fakes.client.getRecommendedTracks(1);
+    await fakes.client.getRecommendedTracks("lb-user", 10);
+    const smaller = await fakes.client.getRecommendedTracks("lb-user", 1);
 
     expect(fakes.listenBrainz.getCfRecommendations).toHaveBeenCalledTimes(2);
     expect(smaller.ok && smaller.value).toHaveLength(1);
@@ -343,8 +345,8 @@ describe("createDiscoveryClient getRecommendedTracks fallback timing", () => {
     withOneSeed(fakes, 2);
     fakes.listenBrainz.getTopRecordingsForArtist.mockResolvedValue(ok([]));
 
-    const first = await fakes.client.getRecommendedTracks(10);
-    await fakes.client.getRecommendedTracks(10);
+    const first = await fakes.client.getRecommendedTracks("lb-user", 10);
+    await fakes.client.getRecommendedTracks("lb-user", 10);
 
     expect(first).toEqual(ok([]));
     expect(fakes.listenBrainz.getCfRecommendations).toHaveBeenCalledTimes(2);
@@ -359,8 +361,8 @@ describe("createDiscoveryClient getRecommendedTracks fallback timing", () => {
       failWith(networkError),
     );
 
-    const first = await fakes.client.getRecommendedTracks(10);
-    await fakes.client.getRecommendedTracks(10);
+    const first = await fakes.client.getRecommendedTracks("lb-user", 10);
+    await fakes.client.getRecommendedTracks("lb-user", 10);
 
     expect(first.ok).toBe(false);
     expect(fakes.listenBrainz.getCfRecommendations).toHaveBeenCalledTimes(2);

@@ -1,5 +1,5 @@
 import { loadConfig } from "../../../infrastructure/config/index.js";
-import { listenBrainzCredentials } from "../../config/core/service.js";
+import { activeListenBrainzCredentials } from "../../users/shell/credentials.js";
 import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import type { LmsPlayerStatus } from "../../../infrastructure/websocket/handlers.js";
 import {
@@ -19,6 +19,7 @@ type ScrobbleState = {
 
 export const createScrobbler = (
   discoveryClient: DiscoveryClient,
+  getActiveListenerId: () => string | undefined,
 ): {
   readonly onStatusUpdate: (
     previousStatus: LmsPlayerStatus | null,
@@ -37,10 +38,15 @@ export const createScrobbler = (
       return;
     }
     const config = configResult.value;
+    const { token } = activeListenBrainzCredentials(
+      config,
+      getActiveListenerId(),
+    );
     if (
+      token === undefined ||
       !isScrobblingActive({
         scrobblingEnabled: config.scrobblingEnabled,
-        listenBrainzToken: listenBrainzCredentials(config).token,
+        listenBrainzToken: token,
       })
     ) {
       return;
@@ -74,7 +80,7 @@ export const createScrobbler = (
     if (!s.nowPlayingSent) {
       stateRef.current = { ...s, nowPlayingSent: true };
       void discoveryClient
-        .nowPlaying({
+        .nowPlaying(token, {
           artist: s.artist,
           track: s.title,
           duration: s.duration > 0 ? s.duration : undefined,
@@ -92,7 +98,7 @@ export const createScrobbler = (
           stateRef.current = { ...updated, scrobbled: true };
         }
         void discoveryClient
-          .scrobble({
+          .scrobble(token, {
             artist: s.artist,
             track: s.title,
             timestamp: s.startedAt,

@@ -12,6 +12,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { ref } from 'vue'
 import { ok } from '@signalform/shared'
+import { createPinia, setActivePinia } from 'pinia'
 
 // getConfig is resolved (and its vi.mock factory invoked) before this file's
 // own top-level `const` statements run, so the mock function it needs must
@@ -69,6 +70,7 @@ vi.mock('@/domains/playback/shell/usePlaybackStore', () => ({
 import { useSearchPanel } from './useSearchPanel'
 
 beforeEach(() => {
+  setActivePinia(createPinia())
   vi.clearAllMocks()
   mockGetConfig.mockResolvedValue(ok({ personalRadioEnabled: false }))
   fullResults.value = null

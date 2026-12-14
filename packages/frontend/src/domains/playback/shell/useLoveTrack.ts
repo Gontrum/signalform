@@ -1,11 +1,13 @@
-import { onScopeDispose, ref, watch } from 'vue'
-import type { Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import { usePlaybackStore } from './usePlaybackStore'
 import { getConfig, onConfigUpdated } from '@/platform/api/configApi'
 import { loveTrack, unloveTrack } from '@/platform/api/loveApi'
+import { NO_GLOBAL_LISTENBRAINZ, toGlobalListenBrainz } from '@/domains/user/core/service'
+import { useListenBrainzAvailability } from '@/domains/user/shell/useListenBrainzAvailability'
 
 type UseLoveTrackResult = {
-  readonly canLove: Ref<boolean>
+  readonly canLove: ComputedRef<boolean>
   readonly isLoved: Ref<boolean>
   readonly isLoving: Ref<boolean>
   readonly toggleLove: () => Promise<void>
@@ -13,21 +15,25 @@ type UseLoveTrackResult = {
 
 export const useLoveTrack = (): UseLoveTrackResult => {
   const playbackStore = usePlaybackStore()
-  const canLove = ref(false)
+  const globalListenBrainz = ref(NO_GLOBAL_LISTENBRAINZ)
+  const { listenBrainz } = useListenBrainzAvailability(globalListenBrainz)
+  const canLove = computed(() => listenBrainz.value.hasToken)
   const isLoved = ref(false)
   const isLoving = ref(false)
 
   const hasSavedConfig = { current: false }
   const unsubscribe = onConfigUpdated((config) => {
     hasSavedConfig.current = true
-    canLove.value = config.hasListenBrainzToken
+    globalListenBrainz.value = toGlobalListenBrainz(config)
   })
   onScopeDispose(unsubscribe, true)
 
   void getConfig().then((result) => {
     // A save that landed first is newer than this initial read.
     if (!hasSavedConfig.current) {
-      canLove.value = result.ok && result.value.hasListenBrainzToken
+      globalListenBrainz.value = result.ok
+        ? toGlobalListenBrainz(result.value)
+        : NO_GLOBAL_LISTENBRAINZ
     }
   })
 

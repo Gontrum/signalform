@@ -122,7 +122,7 @@ describe("POST /api/playlists/from-discovery ListenBrainz gate", () => {
     );
   });
 
-  it("serves recommended with only the limit", async () => {
+  it("serves recommended with the username and limit", async () => {
     vi.mocked(loadConfig).mockReturnValue({ ok: true, value: makeConfig() });
 
     const response = await server.inject({
@@ -132,7 +132,10 @@ describe("POST /api/playlists/from-discovery ListenBrainz gate", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(mockDiscoveryClient.getRecommendedTracks).toHaveBeenCalledWith(11);
+    expect(mockDiscoveryClient.getRecommendedTracks).toHaveBeenCalledWith(
+      "lb-user",
+      11,
+    );
   });
 
   it.each(["top-tracks", "loved", "recommended"] as const)(

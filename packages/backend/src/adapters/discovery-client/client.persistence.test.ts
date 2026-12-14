@@ -44,10 +44,7 @@ describe("discovery persistent cache", () => {
     vi.useFakeTimers();
     const paths = makePaths();
     try {
-      const first = createFakes(
-        { username: "lb-user" },
-        { cacheFilePath: paths.file },
-      );
+      const first = createFakes({ cacheFilePath: paths.file });
       first.musicBrainz.searchArtist.mockResolvedValue(
         ok([{ mbid: RADIOHEAD_MBID, name: "Radiohead", score: 100 }]),
       );
@@ -56,10 +53,7 @@ describe("discovery persistent cache", () => {
       const persisted = fs.existsSync(paths.file);
       expect(persisted).toBe(true);
 
-      const second = createFakes(
-        { username: "lb-user" },
-        { cacheFilePath: paths.file },
-      );
+      const second = createFakes({ cacheFilePath: paths.file });
       await second.client.getSimilarArtists("radiohead");
 
       expect(second.musicBrainz.searchArtist).not.toHaveBeenCalled();
@@ -75,10 +69,7 @@ describe("discovery persistent cache", () => {
     vi.useFakeTimers();
     const paths = makePaths();
     try {
-      const fakes = createFakes(
-        { username: "lb-user" },
-        { cacheFilePath: paths.file },
-      );
+      const fakes = createFakes({ cacheFilePath: paths.file });
       fakes.musicBrainz.searchArtist.mockResolvedValue({
         ok: false,
         error: { type: "NetworkError", message: "offline" },
@@ -101,10 +92,7 @@ describe("discovery persistent cache", () => {
     try {
       fs.writeFileSync(paths.file, "{not json", "utf8");
 
-      const fakes = createFakes(
-        { username: "lb-user" },
-        { cacheFilePath: paths.file },
-      );
+      const fakes = createFakes({ cacheFilePath: paths.file });
       await fakes.client.getSimilarArtists("Radiohead");
 
       expect(fakes.onCacheError).toHaveBeenCalledTimes(1);
@@ -118,10 +106,7 @@ describe("discovery persistent cache", () => {
   it("stays silent when the cache file does not exist yet", () => {
     const paths = makePaths();
     try {
-      const fakes = createFakes(
-        { username: "lb-user" },
-        { cacheFilePath: paths.file },
-      );
+      const fakes = createFakes({ cacheFilePath: paths.file });
 
       expect(fakes.onCacheError).not.toHaveBeenCalled();
     } finally {
@@ -135,10 +120,9 @@ describe("discovery persistent cache", () => {
     try {
       const blocker = path.join(paths.directory, "blocker");
       fs.writeFileSync(blocker, "", "utf8");
-      const fakes = createFakes(
-        { username: "lb-user" },
-        { cacheFilePath: path.join(blocker, "cache.json") },
-      );
+      const fakes = createFakes({
+        cacheFilePath: path.join(blocker, "cache.json"),
+      });
 
       await fakes.client.getSimilarArtists("Radiohead");
       await vi.advanceTimersByTimeAsync(250);

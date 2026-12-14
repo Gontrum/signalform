@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { listTidalPlaylists, getTidalPlaylistTracks, playTidalPlaylist } from './tidalPlaylistsApi'
+import { SELECTED_USER_KEY, USER_HEADER_NAME } from './userHeader'
 
 const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<unknown>>()
 
@@ -174,6 +175,17 @@ describe('tidalPlaylistsApi', () => {
       })
 
       expect(await playTidalPlaylist('3.0')).toBe(true)
+    })
+  })
+
+  describe('selected-user header', () => {
+    it('sends the selected profile id when starting a Tidal playlist', async () => {
+      localStorage.setItem(SELECTED_USER_KEY, 'u2')
+      fetchMock.mockResolvedValue({ ok: true })
+
+      await playTidalPlaylist('3.1')
+
+      expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get(USER_HEADER_NAME)).toBe('u2')
     })
   })
 })

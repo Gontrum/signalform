@@ -7,11 +7,7 @@ import type { ListenBrainzClient } from "../listenbrainz-client/index.js";
 import type { MusicBrainzClient } from "../musicbrainz-client/index.js";
 import type { WikimediaClient } from "../wikimedia-client/index.js";
 import { createDiscoveryClient } from "./client.js";
-import type {
-  DiscoveryClient,
-  DiscoveryClientDeps,
-  ListenBrainzCredentials,
-} from "./types.js";
+import type { DiscoveryClient, DiscoveryClientDeps } from "./types.js";
 
 export const networkError: HttpSourceError = {
   type: "NetworkError",
@@ -85,10 +81,6 @@ export const createNotConfiguredDiscogs = (): MockDiscogsClient => {
 };
 
 export const createFakes = (
-  credentials: ListenBrainzCredentials = {
-    username: LB_USERNAME,
-    token: LB_TOKEN,
-  },
   options: {
     readonly cacheFilePath?: string;
     readonly discogs?: MockDiscogsClient;
@@ -223,7 +215,6 @@ export const createFakes = (
     musicBrainz,
     listenBrainz,
     wikimedia,
-    getListenBrainzCredentials: () => credentials,
     ...(options.cacheFilePath !== undefined
       ? { cacheFilePath: options.cacheFilePath }
       : {}),

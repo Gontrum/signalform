@@ -257,7 +257,7 @@ describe("POST /api/personal-radio/start", () => {
     expect(mockDiscoveryClient.getUserLovedTracks).not.toHaveBeenCalled();
   });
 
-  it("uses the ListenBrainz username and ignores a legacy user header", async () => {
+  it("uses the global ListenBrainz username for an unknown user header without profiles", async () => {
     vi.mocked(loadConfig).mockReturnValue(makeEnabledConfig());
     mockDiscoveryClient.getUserLovedTracks.mockResolvedValue(
       ok([makeLovedTrack("Creep", "Radiohead")]),

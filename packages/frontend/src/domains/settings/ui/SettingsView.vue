@@ -2,6 +2,7 @@
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
+import UserProfilesSection from '@/domains/user/ui/UserProfilesSection.vue'
 import { useSettingsView } from '../shell/useSettingsView'
 
 const {
@@ -32,6 +33,7 @@ const {
   loadError,
   personalRadioEnabled,
   scrobblingEnabled,
+  scrobblingAvailable,
   personalRadioDiscovery,
   t,
   discover,
@@ -315,6 +317,9 @@ const appVersion = __APP_VERSION__
                 data-testid="listenbrainz-username-input"
                 class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
               />
+              <p data-testid="listenbrainz-global-hint" class="mt-1 text-xs text-neutral-500">
+                {{ t('settings.listenBrainzGlobalHint') }}
+              </p>
             </div>
 
             <div>
@@ -409,7 +414,7 @@ const appVersion = __APP_VERSION__
             <!-- Scrobbling toggle -->
             <div
               class="flex items-start justify-between gap-4"
-              :class="!hasListenBrainzToken ? 'opacity-50' : ''"
+              :class="!scrobblingAvailable ? 'opacity-50' : ''"
               data-testid="scrobbling-row"
             >
               <div>
@@ -423,7 +428,7 @@ const appVersion = __APP_VERSION__
                 role="switch"
                 :aria-checked="scrobblingEnabled"
                 :aria-label="t('settings.scrobbling')"
-                :disabled="!hasListenBrainzToken"
+                :disabled="!scrobblingAvailable"
                 data-testid="scrobbling-toggle"
                 class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors hover:opacity-90 focus:outline-none disabled:cursor-not-allowed"
                 :class="scrobblingEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"
@@ -474,6 +479,8 @@ const appVersion = __APP_VERSION__
           </button>
         </div>
       </form>
+
+      <UserProfilesSection v-if="!loading && !loadError" class="mt-6" />
 
       <p data-testid="app-version" class="mt-8 text-center text-xs text-neutral-400">
         Signalform v{{ appVersion }}

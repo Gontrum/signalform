@@ -41,6 +41,11 @@ import {
   createDiscoveryPlaylistRoute,
 } from "./features/playlist-import/index.js";
 import { createScrobbler } from "./features/scrobbling/index.js";
+import {
+  createUsersRoute,
+  getActiveListenerId,
+  registerActiveListenerClaim,
+} from "./features/users/index.js";
 import { loadConfig } from "./infrastructure/config/index.js";
 import type { AppConfig } from "./infrastructure/config/index.js";
 import { getLmsRegistry } from "./infrastructure/lms-registry.js";
@@ -261,7 +266,6 @@ export const createServer = async (): Promise<FastifyInstance> => {
       getToken: () => listenBrainzCredentials(currentConfig()).token,
     }),
     wikimedia: createWikimediaClient({ timeout: DISCOVERY_TIMEOUT_MS }),
-    getListenBrainzCredentials: () => listenBrainzCredentials(currentConfig()),
     onSourceError: (source, method, error) => {
       logger.warn(`Discovery source ${source} failed in ${method}`, {
         event: "discovery.source_error",
@@ -295,7 +299,7 @@ export const createServer = async (): Promise<FastifyInstance> => {
     logger,
   );
 
-  const scrobbler = createScrobbler(discoveryClient);
+  const scrobbler = createScrobbler(discoveryClient, getActiveListenerId);
 
   const registry = getLmsRegistry();
   registry.init(
@@ -356,6 +360,9 @@ export const createServer = async (): Promise<FastifyInstance> => {
   createPlaylistsRoute(server, lmsProxy);
   createPlaylistImportRoute(server, lmsProxy);
   createDiscoveryPlaylistRoute(server, lmsProxy, discoveryClient);
+
+  createUsersRoute(server);
+  registerActiveListenerClaim(server);
 
   void server.addHook("onClose", async () => {
     registry.stopAll();

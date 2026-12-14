@@ -74,10 +74,7 @@ describe("discovery client with a MetaBrainz browser challenge", () => {
     );
     const file = path.join(directory, "cache.json");
     try {
-      const fakes = createFakes(
-        { username: "lb-user" },
-        { cacheFilePath: file },
-      );
+      const fakes = createFakes({ cacheFilePath: file });
       fakes.listenBrainz.getUserTopArtists.mockResolvedValue(ok([]));
       fakes.listenBrainz.getUserListens
         .mockImplementationOnce(failWith(challenge))
@@ -85,8 +82,8 @@ describe("discovery client with a MetaBrainz browser challenge", () => {
           ok([{ artist: "Low", track: "Words", listenedAt: 1_000 }]),
         );
 
-      const first = await fakes.client.getUserTopArtists("u", "overall");
-      const second = await fakes.client.getUserTopArtists("u", "overall");
+      const first = await fakes.client.getUserTopArtists("lb-user", "overall");
+      const second = await fakes.client.getUserTopArtists("lb-user", "overall");
       await vi.advanceTimersByTimeAsync(1000);
 
       expect(first).toEqual(err(challenge));

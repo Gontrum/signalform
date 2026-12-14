@@ -13,7 +13,7 @@ const MBID_C = "1a2b3c4d-0000-4000-8000-00000000000c";
 const MBID_D = "1a2b3c4d-0000-4000-8000-00000000000d";
 
 describe("createDiscoveryClient getUserTopArtists", () => {
-  it("queries the configured ListenBrainz user with the mapped range and maps playcounts", async () => {
+  it("queries the requested ListenBrainz user with the mapped range and maps playcounts", async () => {
     const { client, listenBrainz } = createFakes();
     listenBrainz.getUserTopArtists.mockResolvedValue(
       ok([
@@ -22,7 +22,7 @@ describe("createDiscoveryClient getUserTopArtists", () => {
       ]),
     );
 
-    const result = await client.getUserTopArtists("ignored-user", "7day", 10);
+    const result = await client.getUserTopArtists(LB_USERNAME, "7day", 10);
 
     expect(listenBrainz.getUserTopArtists).toHaveBeenCalledWith(
       LB_USERNAME,
@@ -50,7 +50,7 @@ describe("createDiscoveryClient getUserTopArtists", () => {
   it("maps an omitted period to all_time", async () => {
     const { client, listenBrainz } = createFakes();
 
-    await client.getUserTopArtists("ignored-user");
+    await client.getUserTopArtists(LB_USERNAME);
 
     expect(listenBrainz.getUserTopArtists).toHaveBeenCalledWith(
       LB_USERNAME,
@@ -59,10 +59,10 @@ describe("createDiscoveryClient getUserTopArtists", () => {
     );
   });
 
-  it("returns ok([]) without calling ListenBrainz when no username is configured", async () => {
-    const { client, listenBrainz } = createFakes({});
+  it("returns ok([]) without calling ListenBrainz when the username is blank", async () => {
+    const { client, listenBrainz } = createFakes();
 
-    const result = await client.getUserTopArtists("ignored-user", "overall");
+    const result = await client.getUserTopArtists("", "overall");
 
     expect(result).toEqual(ok([]));
     expect(listenBrainz.getUserTopArtists).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe("createDiscoveryClient getUserTopArtists", () => {
     const { client, listenBrainz, onSourceError } = createFakes();
     listenBrainz.getUserTopArtists.mockImplementation(failWith(networkError));
 
-    const result = await client.getUserTopArtists("ignored-user", "overall");
+    const result = await client.getUserTopArtists(LB_USERNAME, "overall");
 
     expect(result).toEqual({ ok: false, error: networkError });
     expect(onSourceError).toHaveBeenCalledWith(
@@ -86,12 +86,13 @@ describe("createDiscoveryClient getUserTopArtists", () => {
     const { client, listenBrainz } = createFakes();
     listenBrainz.getUserTopArtists.mockImplementation(failWith(networkError));
     await [1, 2, 3, 4, 5].reduce(
-      (chain) => chain.then(() => client.getUserTopArtists("u", "overall")),
+      (chain) =>
+        chain.then(() => client.getUserTopArtists(LB_USERNAME, "overall")),
       Promise.resolve<unknown>(undefined),
     );
     listenBrainz.getUserTopArtists.mockClear();
 
-    const result = await client.getUserTopArtists("u", "overall");
+    const result = await client.getUserTopArtists(LB_USERNAME, "overall");
 
     expect(listenBrainz.getUserTopArtists).not.toHaveBeenCalled();
     expect(!result.ok && result.error.type).toBe("CircuitOpenError");
@@ -99,7 +100,7 @@ describe("createDiscoveryClient getUserTopArtists", () => {
 });
 
 describe("createDiscoveryClient getUserTopTracks", () => {
-  it("queries the configured user with the mapped range and maps listen counts", async () => {
+  it("queries the requested user with the mapped range and maps listen counts", async () => {
     const { client, listenBrainz } = createFakes();
     listenBrainz.getUserTopRecordings.mockResolvedValue(
       ok([
@@ -108,7 +109,7 @@ describe("createDiscoveryClient getUserTopTracks", () => {
       ]),
     );
 
-    const result = await client.getUserTopTracks("someone-else", "3month", 5);
+    const result = await client.getUserTopTracks(LB_USERNAME, "3month", 5);
 
     expect(listenBrainz.getUserTopRecordings).toHaveBeenCalledWith(
       LB_USERNAME,
@@ -126,10 +127,10 @@ describe("createDiscoveryClient getUserTopTracks", () => {
     );
   });
 
-  it("returns ok([]) when no username is configured", async () => {
-    const { client, listenBrainz } = createFakes({});
+  it("returns ok([]) when the username is blank", async () => {
+    const { client, listenBrainz } = createFakes();
 
-    expect(await client.getUserTopTracks("x", "overall")).toEqual(ok([]));
+    expect(await client.getUserTopTracks("", "overall")).toEqual(ok([]));
     expect(listenBrainz.getUserTopRecordings).not.toHaveBeenCalled();
   });
 
@@ -139,14 +140,14 @@ describe("createDiscoveryClient getUserTopTracks", () => {
       failWith({ type: "ApiError", code: 500, message: "boom" }),
     );
 
-    const result = await client.getUserTopTracks("x", "overall");
+    const result = await client.getUserTopTracks(LB_USERNAME, "overall");
 
     expect(!result.ok && result.error.type).toBe("ApiError");
   });
 });
 
 describe("createDiscoveryClient getUserLovedTracks", () => {
-  it("reads loved feedback for the configured user", async () => {
+  it("reads loved feedback for the requested user", async () => {
     const { client, listenBrainz } = createFakes();
     listenBrainz.getUserLovedFeedback.mockResolvedValue(
       ok([
@@ -158,7 +159,7 @@ describe("createDiscoveryClient getUserLovedTracks", () => {
       ]),
     );
 
-    const result = await client.getUserLovedTracks("ignored-user", 30);
+    const result = await client.getUserLovedTracks(LB_USERNAME, 30);
 
     expect(listenBrainz.getUserLovedFeedback).toHaveBeenCalledWith(
       LB_USERNAME,
@@ -176,10 +177,10 @@ describe("createDiscoveryClient getUserLovedTracks", () => {
     );
   });
 
-  it("returns ok([]) when no username is configured", async () => {
-    const { client, listenBrainz } = createFakes({ token: "t" });
+  it("returns ok([]) when the username is blank", async () => {
+    const { client, listenBrainz } = createFakes();
 
-    expect(await client.getUserLovedTracks("x")).toEqual(ok([]));
+    expect(await client.getUserLovedTracks("")).toEqual(ok([]));
     expect(listenBrainz.getUserLovedFeedback).not.toHaveBeenCalled();
   });
 
@@ -189,7 +190,7 @@ describe("createDiscoveryClient getUserLovedTracks", () => {
       failWith(networkError),
     );
 
-    expect(await client.getUserLovedTracks("x")).toEqual({
+    expect(await client.getUserLovedTracks(LB_USERNAME)).toEqual({
       ok: false,
       error: networkError,
     });
@@ -197,13 +198,13 @@ describe("createDiscoveryClient getUserLovedTracks", () => {
 });
 
 describe("createDiscoveryClient getUserRecentTracks", () => {
-  it("reads listens for the configured user", async () => {
+  it("reads listens for the requested user", async () => {
     const { client, listenBrainz } = createFakes();
     listenBrainz.getUserListens.mockResolvedValue(
       ok([{ listenedAt: 1700000000, artist: "Portishead", track: "Roads" }]),
     );
 
-    const result = await client.getUserRecentTracks("ignored-user", 30);
+    const result = await client.getUserRecentTracks(LB_USERNAME, 30);
 
     expect(listenBrainz.getUserListens).toHaveBeenCalledWith(LB_USERNAME, 30);
     expect(result).toEqual(
@@ -217,10 +218,10 @@ describe("createDiscoveryClient getUserRecentTracks", () => {
     );
   });
 
-  it("returns ok([]) when no username is configured", async () => {
-    const { client, listenBrainz } = createFakes({});
+  it("returns ok([]) when the username is blank", async () => {
+    const { client, listenBrainz } = createFakes();
 
-    expect(await client.getUserRecentTracks("x")).toEqual(ok([]));
+    expect(await client.getUserRecentTracks("")).toEqual(ok([]));
     expect(listenBrainz.getUserListens).not.toHaveBeenCalled();
   });
 
@@ -228,7 +229,7 @@ describe("createDiscoveryClient getUserRecentTracks", () => {
     const { client, listenBrainz } = createFakes();
     listenBrainz.getUserListens.mockImplementation(failWith(networkError));
 
-    expect((await client.getUserRecentTracks("x")).ok).toBe(false);
+    expect((await client.getUserRecentTracks(LB_USERNAME)).ok).toBe(false);
   });
 });
 
@@ -253,7 +254,7 @@ describe("createDiscoveryClient getRecommendedTracks", () => {
       ),
     );
 
-    const result = await client.getRecommendedTracks(2);
+    const result = await client.getRecommendedTracks(LB_USERNAME, 2);
 
     expect(listenBrainz.getCfRecommendations).toHaveBeenCalledWith(
       LB_USERNAME,
@@ -284,16 +285,16 @@ describe("createDiscoveryClient getRecommendedTracks", () => {
   it("returns ok([]) without a metadata call when CF recommendations are empty", async () => {
     const { client, listenBrainz } = createFakes();
 
-    const result = await client.getRecommendedTracks(10);
+    const result = await client.getRecommendedTracks(LB_USERNAME, 10);
 
     expect(result).toEqual(ok([]));
     expect(listenBrainz.getRecordingMetadata).not.toHaveBeenCalled();
   });
 
-  it("returns ok([]) when no username is configured", async () => {
-    const { client, listenBrainz } = createFakes({});
+  it("returns ok([]) when the username is blank", async () => {
+    const { client, listenBrainz } = createFakes();
 
-    expect(await client.getRecommendedTracks()).toEqual(ok([]));
+    expect(await client.getRecommendedTracks("")).toEqual(ok([]));
     expect(listenBrainz.getCfRecommendations).not.toHaveBeenCalled();
   });
 
@@ -303,7 +304,7 @@ describe("createDiscoveryClient getRecommendedTracks", () => {
       failWith(networkError),
     );
 
-    expect(await client.getRecommendedTracks()).toEqual({
+    expect(await client.getRecommendedTracks(LB_USERNAME)).toEqual({
       ok: false,
       error: networkError,
     });
@@ -318,6 +319,6 @@ describe("createDiscoveryClient getRecommendedTracks", () => {
       failWith(networkError),
     );
 
-    expect((await client.getRecommendedTracks()).ok).toBe(false);
+    expect((await client.getRecommendedTracks(LB_USERNAME)).ok).toBe(false);
   });
 });
