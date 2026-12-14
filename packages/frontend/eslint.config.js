@@ -136,6 +136,15 @@ export default [
     },
   },
 
+  // Component tests mock platform/api on purpose to isolate the component.
+  {
+    name: 'domain-ui-tests',
+    files: ['src/domains/*/ui/**/*.test.ts'],
+    rules: {
+      'boundaries/dependencies': 'off',
+    },
+  },
+
   // Domain core: no Vue imports, no try/throw, no platform API
   {
     name: 'domain-core-hardening',
