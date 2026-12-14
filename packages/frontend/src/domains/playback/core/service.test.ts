@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { getMessage } from '@/i18n'
 import type { SourceTranslator } from '@/utils/sourceInfo'
-import { createAlsoAvailableText, createTrackAnnouncement } from './service'
+import type { QueueTrack } from '@signalform/shared'
+import {
+  createAlsoAvailableText,
+  createTrackAnnouncement,
+  mapQueueTracksToQueuePreview,
+} from './service'
 import type { TrackInfo } from './types'
 
 const english: SourceTranslator = (key) => getMessage('en', key)
@@ -26,6 +31,60 @@ const namedTrack = (title: string, artist: string): TrackInfo => ({
   artist,
   album: 'L.A. Woman',
   url: 'local:track-2',
+})
+
+const queueWithCurrentAt = (currentIndex: number): readonly QueueTrack[] =>
+  ['delta', 'alpha', 'echo', 'charlie', 'bravo'].map((name, index) => ({
+    id: `id-${name}`,
+    position: index + 1,
+    title: `Title ${name}`,
+    artist: `Artist ${name}`,
+    album: 'Album',
+    duration: 180,
+    isCurrent: index === currentIndex,
+  }))
+
+describe('mapQueueTracksToQueuePreview', () => {
+  it('keeps only the tracks after a current track in the middle of the queue', () => {
+    const preview = mapQueueTracksToQueuePreview(queueWithCurrentAt(2))
+
+    expect(preview).toEqual([
+      { id: 'id-charlie', title: 'Title charlie', artist: 'Artist charlie' },
+      { id: 'id-bravo', title: 'Title bravo', artist: 'Artist bravo' },
+    ])
+
+    const ids = preview.map((item) => item.id)
+    expect(ids).not.toContain('id-delta')
+    expect(ids).not.toContain('id-alpha')
+    expect(ids).not.toContain('id-echo')
+  })
+
+  it('returns nothing when the current track is the last one', () => {
+    expect(mapQueueTracksToQueuePreview(queueWithCurrentAt(4))).toEqual([])
+  })
+
+  it('returns every remaining track when the current track is the first one', () => {
+    expect(mapQueueTracksToQueuePreview(queueWithCurrentAt(0)).map((item) => item.id)).toEqual([
+      'id-alpha',
+      'id-echo',
+      'id-charlie',
+      'id-bravo',
+    ])
+  })
+
+  it('returns every track when none is current', () => {
+    expect(mapQueueTracksToQueuePreview(queueWithCurrentAt(-1)).map((item) => item.id)).toEqual([
+      'id-delta',
+      'id-alpha',
+      'id-echo',
+      'id-charlie',
+      'id-bravo',
+    ])
+  })
+
+  it('returns nothing for an empty queue', () => {
+    expect(mapQueueTracksToQueuePreview([])).toEqual([])
+  })
 })
 
 describe('createTrackAnnouncement', () => {

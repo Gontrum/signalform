@@ -41,13 +41,11 @@ export const mapStatusTrackToTrackInfo = (
 export const mapQueueTracksToQueuePreview = (
   tracks: readonly QueueTrack[],
 ): readonly QueuePreviewItem[] =>
-  tracks
-    .filter((track) => !track.isCurrent)
-    .map((track) => ({
-      id: track.id,
-      title: track.title,
-      artist: track.artist,
-    }))
+  tracks.slice(tracks.findIndex((track) => track.isCurrent) + 1).map((track) => ({
+    id: track.id,
+    title: track.title,
+    artist: track.artist,
+  }))
 
 export const calculateProgressPercent = (
   currentTime: number,
