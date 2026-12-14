@@ -35,7 +35,7 @@ graph TD
   lms["Lyrion Music Server (LMS)\nJSON-RPC API\nLibrary, playback, streaming plugins"]
   tidal["Tidal\n(via LMS plugin)"]
   qobuz["Qobuz\n(via LMS plugin)"]
-  discovery["ListenBrainz · Deezer · MusicBrainz · Wikipedia\nSimilar artists, top tracks, biographies, scrobbling"]
+  discovery["ListenBrainz · Deezer · MusicBrainz · Wikipedia · Discogs\nSimilar artists, top tracks, biographies, album tags, scrobbling"]
   fanart["Fanart.tv API\nArtist images, album artwork"]
 
   user -->|"HTTP + WebSocket"| sf
@@ -137,7 +137,7 @@ only, all properties `readonly`.
 
 ```
 packages/backend/src/
-├── adapters/              external system clients (LMS, ListenBrainz, Deezer, MusicBrainz, Wikimedia, Fanart.tv)
+├── adapters/              external system clients (LMS, ListenBrainz, Deezer, MusicBrainz, Wikimedia, Discogs, Fanart.tv)
 ├── features/              feature modules, each with core/ and shell/
 │   └── {feature}/
 │       ├── core/          pure logic: no await, no Fastify, no I/O
