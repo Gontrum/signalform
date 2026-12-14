@@ -5,6 +5,26 @@ All notable changes to Signalform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.2] - 2026-12-14
+
+### Fixed
+
+- starting a radio station, clearing the queue or switching radio off while
+  radio is refilling the queue no longer leaves tracks of the previous station
+  or wrong radio highlights behind
+- starting a radio station no longer hangs for a long time when the player
+  stops answering; it starts with the tracks queued up to that point
+- switching radio off keeps the radio highlights correct even when the queue
+  could not be reloaded afterwards
+- after a restart, radio highlights saved for tracks that are no longer in the
+  queue are discarded
+
+### Changed
+
+- Artist Radio queues its tracks one after another in a fixed order
+- switching radio on while a radio station is still starting is refused until
+  the start has finished
+
 ## [1.5.1] - 2026-12-14
 
 ### Fixed
