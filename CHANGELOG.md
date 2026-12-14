@@ -5,6 +5,47 @@ All notable changes to Signalform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-14
+
+### Changed
+
+- artist pages, similar artists, top tracks and radio no longer depend on
+  Last.fm. Last.fm stopped answering for free accounts on 1 December, which
+  left biographies empty and radio without suggestions. Biographies and album
+  texts now come from Wikipedia, genres from ListenBrainz and MusicBrainz,
+  similar artists and top tracks from ListenBrainz and Deezer
+- scrobbling, loved tracks, Personal Radio and Loved Tracks Radio now use your
+  ListenBrainz account. Enter your ListenBrainz username and token in Settings;
+  Last.fm credentials are no longer used
+- Personal Radio works even while ListenBrainz has not yet computed statistics
+  for your account: Signalform counts your listens itself and finds
+  recommendations through artists similar to the ones you play most
+
+### Added
+
+- artist and album texts from Discogs when Wikipedia has none, and a Discogs
+  token field in the setup wizard. A token saved in Settings now takes effect
+  without a restart
+
+### Fixed
+
+- artist pages load reliably while MusicBrainz is overloaded. Lookups are kept
+  in a cache on disk (`discovery-cache.json` next to `config.json`, safe to
+  delete), busy answers are retried as MusicBrainz asks, and ListenBrainz
+  supplies most artist details so far fewer MusicBrainz requests are needed
+- album browsing by tag says that a Discogs token is missing instead of quietly
+  showing nothing. Discogs refuses every request without a token
+- top tracks and Personal Radio no longer come up empty when ListenBrainz
+  refuses anonymous requests: Signalform sends your ListenBrainz token with
+  every request once it is saved
+- a "verifying your browser" page from ListenBrainz or MusicBrainz is treated
+  as a temporary hiccup and retried later, instead of marking the artist as
+  unknown for a day
+
+### Removed
+
+- the Last.fm integration and its settings
+
 ## [1.3.1] - 2026-11-12
 
 ### Fixed
