@@ -148,7 +148,6 @@ export const createPersonalRadioRoute = (
       return reply.status(404).send({ error: "No playable tracks found" });
     }
 
-    // Step 9: Start playback; the radio context is set as soon as the first track plays
     const started = await playAndQueue(
       { lmsClient },
       playableUrls,

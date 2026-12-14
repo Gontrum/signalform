@@ -20,6 +20,7 @@ import { DEFAULT_DIVERSITY_CONFIG } from "../core/types.js";
 import type { StartPipelineDeps } from "./start-pipeline.js";
 import {
   annotateRadioQueueTracks,
+  clearRadioQueueRuntimeState,
   getRadioQueueState,
   recordRadioUrls,
   resetRadioRuntimeState,
@@ -571,6 +572,50 @@ describe("playAndQueue", () => {
     });
     expect(state.recentArtists).toEqual(["Fleetwood Mac"]);
     expect(state.genreRadioContext).toEqual({ genreName: "jazz", page: 3 });
+  });
+
+  it("stops adding once its marks were wiped, reports what was queued until then and skips the clamp", async () => {
+    const mockLmsClient = createMockLmsClient();
+    mockLmsClient.addToQueue
+      .mockResolvedValueOnce(ok(undefined))
+      .mockImplementationOnce(async () => {
+        clearRadioQueueRuntimeState({ isEnabled: false });
+        return ok(undefined);
+      });
+
+    const result = await playAndQueue({ lmsClient: mockLmsClient }, [
+      "file:///1.flac",
+      "file:///2.flac",
+      "file:///3.flac",
+      "file:///4.flac",
+      "file:///5.flac",
+      "file:///6.flac",
+    ]);
+
+    expect(result).toEqual(ok({ tracksAdded: 3 }));
+    expect(mockLmsClient.addToQueue.mock.calls).toEqual([
+      ["file:///2.flac"],
+      ["file:///3.flac"],
+    ]);
+    expect(mockLmsClient.getQueue).not.toHaveBeenCalled();
+    expect(getRadioQueueState().radioUrlCounts).toEqual({});
+  });
+
+  it("adds nothing when its marks were wiped while LMS was starting playback", async () => {
+    const mockLmsClient = createMockLmsClient();
+    mockLmsClient.play.mockImplementationOnce(async () => {
+      clearRadioQueueRuntimeState({ isEnabled: false });
+      return ok(undefined);
+    });
+
+    const result = await playAndQueue({ lmsClient: mockLmsClient }, [
+      "file:///1.flac",
+      "file:///2.flac",
+    ]);
+
+    expect(result).toEqual(ok({ tracksAdded: 1 }));
+    expect(mockLmsClient.addToQueue).not.toHaveBeenCalled();
+    expect(mockLmsClient.getQueue).not.toHaveBeenCalled();
   });
 
   it("keeps the surplus counts when an add fails and the queue cannot be fetched either", async () => {

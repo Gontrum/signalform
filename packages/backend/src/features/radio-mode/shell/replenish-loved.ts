@@ -30,6 +30,7 @@ export const replenishLovedRadioQueue = async (
   deps: ReplenishLovedDeps,
   lovedContext: LovedRadioContext,
   trigger: ReplenishTrigger,
+  marksGeneration: number,
 ): Promise<ReplenishOutcome> => {
   const { discoveryClient, logger, io, playerId } = deps;
   const { username } = lovedContext;
@@ -71,6 +72,7 @@ export const replenishLovedRadioQueue = async (
   return runReplenishPipeline(deps, {
     candidates: diversityFiltered,
     trigger,
+    marksGeneration,
     logContext: { username },
     refreshFailureError: "Queue refresh failed after loved radio add",
   });

@@ -26,6 +26,7 @@ export const replenishGenreQueue = async (
   deps: ReplenishGenreDeps,
   genreContext: { readonly genreName: string; readonly page: number },
   trigger: ReplenishTrigger,
+  marksGeneration: number,
 ): Promise<ReplenishOutcome> => {
   const { discoveryClient, logger, io, playerId } = deps;
   const { genreName, page } = genreContext;
@@ -68,6 +69,7 @@ export const replenishGenreQueue = async (
   return runReplenishPipeline(deps, {
     candidates: diversityFiltered,
     trigger,
+    marksGeneration,
     logContext: { genreName, page },
     onCommit: incrementGenreRadioPage,
     refreshFailureError: "Queue refresh failed after genre radio add",

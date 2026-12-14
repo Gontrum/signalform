@@ -348,7 +348,7 @@ export const createQueueRoute = (
 
       const result = await addUrlsSequentially(lmsClient, urls);
 
-      if (!result.ok) {
+      if (result.error !== undefined) {
         return sendLmsError(
           reply,
           request,
@@ -383,7 +383,7 @@ export const createQueueRoute = (
 
       const fallbackResult = await addUrlsSequentially(lmsClient, trackUrls);
 
-      if (!fallbackResult.ok) {
+      if (fallbackResult.error !== undefined) {
         return sendLmsError(
           reply,
           request,
@@ -563,10 +563,9 @@ export const createQueueRoute = (
   );
 
   fastify.post("/api/queue/clear", async (request: FastifyRequest, reply) => {
+    recordUserTransportCommand();
     // Keeps radio from refilling the queue while LMS is emptying it.
     beginQueueClear();
-
-    recordUserTransportCommand();
     const mutationResult = await lmsClient
       .clearQueue()
       .then((result) => {

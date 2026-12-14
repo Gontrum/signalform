@@ -39,6 +39,7 @@ export const replenishPersonalRadioQueue = async (
   deps: ReplenishPersonalDeps,
   context: PersonalRadioContext,
   trigger: ReplenishTrigger,
+  marksGeneration: number,
 ): Promise<ReplenishOutcome> => {
   const { discoveryClient, logger, io, playerId } = deps;
   const { username, seedArtists, cycle } = context;
@@ -125,6 +126,7 @@ export const replenishPersonalRadioQueue = async (
   return runReplenishPipeline(deps, {
     candidates: diversityFiltered,
     trigger,
+    marksGeneration,
     logContext: { username, seedArtist, cycle },
     onCommit: incrementPersonalRadioCycle,
     refreshFailureError: "Queue refresh failed after personal radio add",

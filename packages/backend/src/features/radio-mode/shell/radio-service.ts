@@ -36,6 +36,7 @@ import {
   annotateRadioQueueTracks,
   clampRadioUrlsToQueue,
   clearRadioQueueRuntimeState,
+  getRadioMarksGeneration,
   recordQueueRemovals,
   getRadioQueueState,
   isRadioModeEnabledForReplenishment,
@@ -139,6 +140,7 @@ export const createRadioEngine = (
       return { status: "skipped", reason: "already-processing" };
     }
     acquireRadioProcessing();
+    const marksGeneration = getRadioMarksGeneration();
     // Top-level try/catch: guards against unexpected JS errors (TypeErrors, etc.).
     // Radio must not crash the server. handleQueueEnd is called with void() from
     // status-poller — unhandled promise rejections are fatal in Node.js 15+.
@@ -148,7 +150,12 @@ export const createRadioEngine = (
         // Dispatch to genre-specific replenish when genre radio mode is active
         const genreContext = getRadioQueueState().genreRadioContext;
         if (genreContext !== undefined) {
-          return replenishGenreQueue(modeDeps, genreContext, trigger);
+          return replenishGenreQueue(
+            modeDeps,
+            genreContext,
+            trigger,
+            marksGeneration,
+          );
         }
 
         // Dispatch to personal radio replenish when personal radio mode is active
@@ -158,13 +165,19 @@ export const createRadioEngine = (
             modeDeps,
             personalContext,
             trigger,
+            marksGeneration,
           );
         }
 
         // Dispatch to loved radio replenish when loved radio mode is active
         const lovedContext = getRadioQueueState().lovedRadioContext;
         if (lovedContext !== undefined) {
-          return replenishLovedRadioQueue(modeDeps, lovedContext, trigger);
+          return replenishLovedRadioQueue(
+            modeDeps,
+            lovedContext,
+            trigger,
+            marksGeneration,
+          );
         }
 
         logger.info("Radio replenish triggered", {
@@ -329,6 +342,7 @@ export const createRadioEngine = (
         return runReplenishPipeline(pipelineDeps, {
           candidates: seedArtistFiltered,
           trigger,
+          marksGeneration,
           logContext: { seedArtist, seedTitle },
           checkDisabled: () =>
             getDisabledReplenishOutcome(trigger, seedArtist, seedTitle) ?? null,

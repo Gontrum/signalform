@@ -11,9 +11,10 @@
  */
 
 import { ok, type Result } from "@signalform/shared";
-import type {
-  LmsClient,
-  LmsError,
+import {
+  addUrlsSequentially,
+  type LmsClient,
+  type LmsError,
 } from "../../../adapters/lms-client/index.js";
 import { recordUserTransportCommand } from "../../../infrastructure/transport-commands.js";
 import {
@@ -29,6 +30,7 @@ import {
   clearRadioModeContexts,
   acquireRadioProcessing,
   getRadioMarks,
+  getRadioMarksGeneration,
   releaseRadioProcessing,
   setRadioMarks,
 } from "./radio-state.js";
@@ -130,32 +132,6 @@ const clampRadioUrlsToLmsQueue = async (
   }
 };
 
-type QueueAdds = {
-  readonly queued: number;
-  readonly failed: boolean;
-};
-
-// Stops at the first failed add: against a stalled LMS every further attempt costs a full timeout while the start holds the guard.
-const addUntilFirstFailure = async (
-  lmsClient: LmsClient,
-  urls: readonly string[],
-): Promise<number> => {
-  const { queued } = await urls.reduce<Promise<QueueAdds>>(
-    async (prev, url) => {
-      const adds = await prev;
-      if (adds.failed) {
-        return adds;
-      }
-      const addResult = await lmsClient.addToQueue(url);
-      return addResult.ok
-        ? { queued: adds.queued + 1, failed: false }
-        : { ...adds, failed: true };
-    },
-    Promise.resolve({ queued: 0, failed: false }),
-  );
-  return queued;
-};
-
 const startRadio = async (
   { lmsClient }: StartPipelineDeps,
   playableUrls: readonly string[],
@@ -165,6 +141,10 @@ const startRadio = async (
   recordUserTransportCommand();
   const previousMarks = getRadioMarks();
   recordRadioStart(playableUrls, artists);
+  const startGeneration = getRadioMarksGeneration();
+  // A queue clear, radio disable or other queue replacement wiped this start's marks.
+  const ownsMarks = (): boolean =>
+    getRadioMarksGeneration() === startGeneration;
   const playResult = await lmsClient.play(playableUrls[0]!);
   if (!playResult.ok) {
     setRadioMarks(previousMarks);
@@ -174,11 +154,16 @@ const startRadio = async (
   onPlaying?.();
 
   const restUrls = playableUrls.slice(1);
-  const queuedCount = await addUntilFirstFailure(lmsClient, restUrls);
-  if (queuedCount < restUrls.length) {
+  // Stops at the first failed add: against a stalled LMS every further attempt costs a full timeout while the start holds the guard.
+  const { addedCount } = await addUrlsSequentially(
+    lmsClient,
+    restUrls,
+    ownsMarks,
+  );
+  if (ownsMarks() && addedCount < restUrls.length) {
     await clampRadioUrlsToLmsQueue(lmsClient);
   }
-  return ok({ tracksAdded: queuedCount + 1 });
+  return ok({ tracksAdded: addedCount + 1 });
 };
 
 /**

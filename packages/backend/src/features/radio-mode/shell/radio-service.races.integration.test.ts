@@ -23,6 +23,7 @@ import { playAndQueue, recordRadioStart } from "./start-pipeline.js";
 import {
   acquireRadioProcessing,
   annotateRadioQueueTracks,
+  getRadioMarksGeneration,
   getRadioQueueState,
   isRadioModeEnabledForReplenishment,
   recordQueueReplaced,
@@ -331,6 +332,7 @@ describe("a replenish whose marks are wiped while an add is in flight", () => {
           },
         ],
         trigger: "queue-end",
+        marksGeneration: getRadioMarksGeneration(),
         recheckQueueFreshness: true,
       },
     );

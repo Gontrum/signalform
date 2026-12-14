@@ -1,20 +1,95 @@
 import { describe, expect, it, vi } from "vitest";
 import { err, ok } from "@signalform/shared";
 import { createLmsClient, type LmsClient } from "./index.js";
-import { removeIndexesSequentially } from "./queue-helpers.js";
+import {
+  addUrlsSequentially,
+  removeIndexesSequentially,
+} from "./queue-helpers.js";
 
 const lmsDown = { type: "NetworkError", message: "ECONNREFUSED" } as const;
 
-const createClient = (
-  removeFromQueue: LmsClient["removeFromQueue"],
-): LmsClient => ({
-  ...createLmsClient({
+const baseClient = (): LmsClient =>
+  createLmsClient({
     host: "localhost",
     port: 9000,
     playerId: "player-1",
     timeout: 1000,
-  }),
-  removeFromQueue,
+  });
+
+const createClient = (
+  removeFromQueue: LmsClient["removeFromQueue"],
+): LmsClient => ({ ...baseClient(), removeFromQueue });
+
+const createAddClient = (addToQueue: LmsClient["addToQueue"]): LmsClient => ({
+  ...baseClient(),
+  addToQueue,
+});
+
+describe("addUrlsSequentially", () => {
+  it("adds every URL in the given order and reports the count", async () => {
+    const addToQueue = vi
+      .fn<LmsClient["addToQueue"]>()
+      .mockResolvedValue(ok(undefined));
+
+    const adds = await addUrlsSequentially(createAddClient(addToQueue), [
+      "tidal://c.flc",
+      "tidal://a.flc",
+      "tidal://b.flc",
+    ]);
+
+    expect(addToQueue.mock.calls).toEqual([
+      ["tidal://c.flc"],
+      ["tidal://a.flc"],
+      ["tidal://b.flc"],
+    ]);
+    expect(adds).toEqual({ addedCount: 3 });
+  });
+
+  it("stops at the first failure and reports the adds before it with the error", async () => {
+    const addToQueue = vi
+      .fn<LmsClient["addToQueue"]>()
+      .mockResolvedValueOnce(ok(undefined))
+      .mockResolvedValueOnce(ok(undefined))
+      .mockResolvedValueOnce(err(lmsDown))
+      .mockResolvedValue(ok(undefined));
+
+    const adds = await addUrlsSequentially(createAddClient(addToQueue), [
+      "tidal://1.flc",
+      "tidal://2.flc",
+      "tidal://3.flc",
+      "tidal://4.flc",
+    ]);
+
+    expect(addToQueue).toHaveBeenCalledTimes(3);
+    expect(adds).toEqual({ addedCount: 2, error: lmsDown });
+  });
+
+  it("leaves out the remaining URLs without an error once shouldContinue says no", async () => {
+    const addToQueue = vi
+      .fn<LmsClient["addToQueue"]>()
+      .mockResolvedValue(ok(undefined));
+
+    const adds = await addUrlsSequentially(
+      createAddClient(addToQueue),
+      ["tidal://1.flc", "tidal://2.flc", "tidal://3.flc"],
+      () => addToQueue.mock.calls.length < 2,
+    );
+
+    expect(addToQueue.mock.calls).toEqual([
+      ["tidal://1.flc"],
+      ["tidal://2.flc"],
+    ]);
+    expect(adds).toEqual({ addedCount: 2 });
+  });
+
+  it("touches nothing for an empty URL list", async () => {
+    const addToQueue = vi.fn<LmsClient["addToQueue"]>();
+
+    const adds = await addUrlsSequentially(createAddClient(addToQueue), []);
+
+    expect(addToQueue).not.toHaveBeenCalled();
+    expect(adds).toEqual({ addedCount: 0 });
+  });
 });
 
 describe("removeIndexesSequentially", () => {

@@ -113,6 +113,8 @@ export type ReplenishPipelineInput = {
   /** Final candidate list — already shuffled, filtered, and seed-excluded per mode. */
   readonly candidates: readonly CandidateTrack[];
   readonly trigger: ReplenishTrigger;
+  /** Marks generation captured when the replenish took the processing guard, before any discovery fetch. */
+  readonly marksGeneration: number;
   /** Extra fields merged into every pipeline log call (e.g. seedArtist/seedTitle). */
   readonly logContext?: Readonly<Record<string, unknown>>;
   /** Mode commit hook (page/cycle counter) — called with the sliding-window write on success. */
@@ -133,9 +135,8 @@ export const runReplenishPipeline = async (
   input: ReplenishPipelineInput,
 ): Promise<ReplenishOutcome> => {
   const { lmsClient, logger, io, playerId } = deps;
-  const { candidates, trigger } = input;
+  const { candidates, trigger, marksGeneration } = input;
   const logContext = input.logContext ?? {};
-  const marksGeneration = getRadioMarksGeneration();
   // The marks were wiped or replaced since this run began: the queue it was filling is gone.
   const isSuperseded = (): boolean =>
     getRadioMarksGeneration() !== marksGeneration;
@@ -151,6 +152,11 @@ export const runReplenishPipeline = async (
     });
     return { status: "skipped", reason: "superseded" };
   };
+
+  const stoodDownOnEntry = standDownOutcome();
+  if (stoodDownOnEntry !== null) {
+    return stoodDownOnEntry;
+  }
 
   // Capture pre-radio queue snapshot for repeat protection. LMS keeps
   // previously played tracks in the queue even after mode→stop, so we measure

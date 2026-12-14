@@ -6,23 +6,32 @@
  * Callers add their own error handling around the result.
  */
 
-import { ok, type Result } from "@signalform/shared";
 import type { LmsClient } from "./client.js";
 import type { LmsError } from "./types.js";
 
+export type SequentialAdd = {
+  readonly addedCount: number;
+  readonly error?: LmsError;
+};
+
+// `shouldContinue` is asked before every add; once it says no, the remaining URLs are left out without an error.
 export const addUrlsSequentially = async (
   lmsClient: LmsClient,
   urls: readonly string[],
-): Promise<Result<void, LmsError>> =>
-  urls.reduce<Promise<Result<void, LmsError>>>(
+  shouldContinue: () => boolean = () => true,
+): Promise<SequentialAdd> =>
+  urls.reduce<Promise<SequentialAdd>>(
     async (prevPromise, url) => {
       const prev = await prevPromise;
-      if (!prev.ok) {
+      if (prev.error !== undefined || !shouldContinue()) {
         return prev;
       }
-      return lmsClient.addToQueue(url);
+      const result = await lmsClient.addToQueue(url);
+      return result.ok
+        ? { addedCount: prev.addedCount + 1 }
+        : { ...prev, error: result.error };
     },
-    Promise.resolve(ok(undefined)),
+    Promise.resolve({ addedCount: 0 }),
   );
 
 export type SequentialRemoval = {

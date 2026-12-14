@@ -69,7 +69,7 @@ const playUrlsSequentially = async (
 
   const addResult = await addUrlsSequentially(lmsClient, restUrls);
 
-  if (!addResult.ok) {
+  if (addResult.error !== undefined) {
     return sendLmsError(
       reply,
       request,
