@@ -113,11 +113,15 @@ const dedupeKey = (rec: ResolvedRecommendation): string => {
 
 const dedupeRecommendations = (
   recs: readonly ResolvedRecommendation[],
-): readonly ResolvedRecommendation[] =>
-  recs.filter(
-    (rec, index) =>
-      recs.findIndex((other) => dedupeKey(other) === dedupeKey(rec)) === index,
+): readonly ResolvedRecommendation[] => {
+  const keys = recs.map(dedupeKey);
+  const firstIndexByKey: ReadonlyMap<string, number> = new Map(
+    [...keys.entries()].reverse().map(([index, key]) => [key, index]),
   );
+  return recs.filter(
+    (_, index) => firstIndexByKey.get(keys[index] ?? "") === index,
+  );
+};
 
 export const toRecommendedTracks = (
   recs: readonly LbCfRecommendation[],

@@ -1,13 +1,64 @@
-import { ok, err, type Result } from "@signalform/shared";
+import { ok, err, fromThrowable, type Result } from "@signalform/shared";
+import fs from "node:fs";
 import type { Language } from "../../infrastructure/config/index.js";
 import type { DeezerArtist } from "../deezer-client/index.js";
+import type {
+  MusicBrainzEntityDetails,
+  MusicBrainzReleaseGroup,
+} from "../musicbrainz-client/index.js";
+import type {
+  DiscogsArtistProfile,
+  DiscogsError,
+} from "../discogs-client/index.js";
+import { writeFileAtomic } from "../../infrastructure/jsonFileStore.js";
 import type { HttpSourceError } from "../http-source.js";
+import { pickReleaseGroup, pickSitelink } from "./core/info.js";
+import { createDebouncedTask } from "./cache-persistence.js";
 import {
-  pickReleaseGroup,
-  pickSitelink,
-  toAlbumInfo,
-  toArtistInfo,
-} from "./core/info.js";
+  parseCacheSnapshot,
+  restoreEntries,
+  serializeCacheSnapshot,
+  type CacheSnapshot,
+  type PersistedEntry,
+} from "./core/persistent-cache.js";
+import {
+  exactDiscogsArtist,
+  exactDiscogsMaster,
+} from "./core/discogs-matches.js";
+import {
+  isListenArray,
+  isMusicBrainzDetails,
+  isMusicBrainzReleaseGroup,
+  toHttpSourceError,
+} from "./core/guards.js";
+import {
+  albumLookupName,
+  artistInfoFromDiscogs,
+  artistInfoFromIdentity,
+  discogsArtistBio,
+  mergeAlbumInfoSources,
+  mergeArtistInfoSources,
+  needsDiscogsAlbumInfo,
+  needsDiscogsText,
+  needsMbDetails,
+  toDiscogsAlbumInfo,
+  type DiscogsAlbumInfo,
+} from "./core/info-merge.js";
+import {
+  recommendedTracksFromSimilarArtists,
+  selectFallbackArtists,
+  type SeedSimilarArtists,
+} from "./core/recommended-fallback.js";
+import {
+  periodToLbRange,
+  toRecommendedTracks,
+  toUserTopArtists,
+  toUserTopTracks,
+} from "./core/user-stats.js";
+import {
+  topArtistsFromListens,
+  topTracksFromListens,
+} from "./core/listen-stats.js";
 import {
   toDeezerRadioTracks,
   toDeezerRelatedArtists,
@@ -37,8 +88,20 @@ import {
   toDeezerTagTracks,
   toLbTagTracks,
 } from "./core/tags.js";
+import {
+  firstListenPage,
+  nextListenPage,
+  type ListenPageLimits,
+  type ListenPageStep,
+} from "./core/listen-paging.js";
 import { createListenBrainzUserMethods } from "./listenbrainz-user.js";
+import {
+  createDeadline,
+  mapWithinDeadline,
+  type Deadline,
+} from "./bounded-map.js";
 import { createSourceBreaker, type SourceBreaker } from "./source-breaker.js";
+import type { LbListen, LbTopRecording } from "../listenbrainz-client/index.js";
 import type {
   ArtistTopAlbum,
   ArtistTopTrack,
@@ -47,25 +110,44 @@ import type {
   DiscoveryError,
   DiscoveryMethod,
   DiscoverySource,
+  RecommendedTrack,
   SimilarArtist,
   SimilarTrack,
   TagTopTrack,
 } from "./types.js";
 
 const DEFAULT_LIMIT = 50;
+const MAX_LISTENS_FALLBACK = 1000;
+const LISTEN_PAGE_SIZE = 100;
+const MAX_LISTEN_PAGES = 10;
+const LISTEN_PAGE_LIMITS: ListenPageLimits = {
+  maxListens: MAX_LISTENS_FALLBACK,
+  maxPages: MAX_LISTEN_PAGES,
+  pageSize: LISTEN_PAGE_SIZE,
+};
+const RECOMMENDATION_OVERFETCH = 2;
+const LISTEN_HISTORY_CACHE_TTL_MS = 60 * 60 * 1000;
+const PERSISTED_CACHE_MAX_ENTRIES = 2000;
 const DEFAULT_TAG_SEARCH_LIMIT = 10;
 const DEEZER_SEARCH_LIMIT = 10;
 const DEEZER_ALBUM_FETCH_LIMIT = 100;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CACHE_OPTIONS = {
   maxEntries: 2000,
-  positiveTtlMs: 7 * DAY_MS,
+  positiveTtlMs: 90 * DAY_MS,
   negativeTtlMs: DAY_MS,
 };
+const FALLBACK_SEED_ARTISTS = 5;
+const FALLBACK_RELATED_ARTISTS = 20;
+const FALLBACK_CONCURRENCY = 4;
+const FALLBACK_BUDGET_MS = 12_000;
+const FALLBACK_CACHE_TTL_MS = 60 * 60 * 1000;
+const FALLBACK_CACHE_MAX_ENTRIES = 8;
 const GENRE_LIST_TTL_MS = 7 * DAY_MS;
 const GENRE_LIST_KEY = "all";
 const DEFAULT_BREAKER = { failureThreshold: 5, resetTimeoutMs: 60_000 };
-
+const isString = (value: unknown): value is string => typeof value === "string";
+const isNumber = (value: unknown): value is number => typeof value === "number";
 type Attempt<T> = Promise<Result<T, Miss>>;
 
 const nonEmpty = <T>(items: readonly T[]): Result<readonly T[], Miss> =>
@@ -77,19 +159,163 @@ export const createDiscoveryClient = (
   const breakerConfig = deps.breaker ?? DEFAULT_BREAKER;
   const breakers: Readonly<Record<DiscoverySource, SourceBreaker>> = {
     deezer: createSourceBreaker(breakerConfig),
+    discogs: createSourceBreaker(breakerConfig),
     musicbrainz: createSourceBreaker(breakerConfig),
     listenbrainz: createSourceBreaker(breakerConfig),
     wikimedia: createSourceBreaker(breakerConfig),
   };
   const mbArtistCache = createResolutionCache<string>(CACHE_OPTIONS);
   const mbRecordingCache = createResolutionCache<string>(CACHE_OPTIONS);
+  const mbArtistDetailsCache =
+    createResolutionCache<MusicBrainzEntityDetails>(CACHE_OPTIONS);
+  const mbReleaseGroupCache =
+    createResolutionCache<MusicBrainzEntityDetails>(CACHE_OPTIONS);
+  const mbReleaseGroupResolutionCache =
+    createResolutionCache<MusicBrainzReleaseGroup>(CACHE_OPTIONS);
   const deezerArtistCache = createResolutionCache<DeezerArtist>(CACHE_OPTIONS);
   const deezerTagPlaylistCache = createResolutionCache<number>(CACHE_OPTIONS);
+  const listenHistoryCache = createResolutionCache<readonly LbListen[]>({
+    maxEntries: 1,
+    positiveTtlMs: LISTEN_HISTORY_CACHE_TTL_MS,
+    negativeTtlMs: LISTEN_HISTORY_CACHE_TTL_MS,
+  });
   const genreListCache = createResolutionCache<readonly string[]>({
     maxEntries: 1,
     positiveTtlMs: GENRE_LIST_TTL_MS,
     negativeTtlMs: 0,
   });
+  const recommendedFallbackCache = createResolutionCache<
+    readonly RecommendedTrack[]
+  >({
+    maxEntries: FALLBACK_CACHE_MAX_ENTRIES,
+    positiveTtlMs: FALLBACK_CACHE_TTL_MS,
+    negativeTtlMs: 0,
+  });
+  const discogsArtistCache = createResolutionCache<number>(CACHE_OPTIONS);
+  const discogsMasterCache = createResolutionCache<number>(CACHE_OPTIONS);
+  const entriesOf = <T>(
+    cache: ResolutionCache<T>,
+  ): readonly PersistedEntry<unknown>[] =>
+    cache.entries().map(([key, entry]) => [
+      key,
+      {
+        ...(entry.value !== undefined ? { value: entry.value } : {}),
+        expiresAt: entry.expiresAt,
+      },
+    ]);
+
+  const buildSnapshot = (): CacheSnapshot => ({
+    mbArtists: entriesOf(mbArtistCache),
+    mbRecordings: entriesOf(mbRecordingCache),
+    mbArtistDetails: entriesOf(mbArtistDetailsCache),
+    mbReleaseGroups: entriesOf(mbReleaseGroupCache),
+    mbReleaseGroupResolutions: entriesOf(mbReleaseGroupResolutionCache),
+    discogsArtists: entriesOf(discogsArtistCache),
+    discogsMasters: entriesOf(discogsMasterCache),
+    listenCounts: entriesOf(listenHistoryCache),
+  });
+
+  const persist = (): void => {
+    if (deps.cacheFilePath === undefined) {
+      return;
+    }
+    const written = writeFileAtomic(
+      deps.cacheFilePath,
+      serializeCacheSnapshot(buildSnapshot()),
+      ".signalform-discovery-cache",
+    );
+    if (!written.ok) {
+      deps.onCacheError?.(
+        `Could not write discovery cache ${deps.cacheFilePath}: ${written.error}`,
+      );
+    }
+  };
+
+  const persistence = createDebouncedTask(persist, 250);
+  const schedulePersist = (): void => {
+    if (deps.cacheFilePath !== undefined) {
+      persistence.schedule();
+    }
+  };
+
+  const loadPersistedCaches = (filePath: string): void => {
+    if (!fs.existsSync(filePath)) {
+      return;
+    }
+    const raw = fromThrowable(
+      () => fs.readFileSync(filePath, "utf8"),
+      (error): string =>
+        error instanceof Error ? error.message : String(error),
+    );
+    const parsed = raw.ok
+      ? parseCacheSnapshot(raw.value, Date.now(), PERSISTED_CACHE_MAX_ENTRIES)
+      : raw;
+    if (!parsed.ok) {
+      deps.onCacheError?.(
+        `Could not load discovery cache ${filePath}: ${parsed.error}`,
+      );
+      return;
+    }
+    restoreCache(mbArtistCache, parsed.value["mbArtists"] ?? [], isString);
+    restoreCache(
+      mbRecordingCache,
+      parsed.value["mbRecordings"] ?? [],
+      isString,
+    );
+    restoreCache(
+      mbArtistDetailsCache,
+      parsed.value["mbArtistDetails"] ?? [],
+      isMusicBrainzDetails,
+    );
+    restoreCache(
+      mbReleaseGroupCache,
+      parsed.value["mbReleaseGroups"] ?? [],
+      isMusicBrainzDetails,
+    );
+    restoreCache(
+      mbReleaseGroupResolutionCache,
+      parsed.value["mbReleaseGroupResolutions"] ?? [],
+      isMusicBrainzReleaseGroup,
+    );
+    restoreCache(
+      discogsArtistCache,
+      parsed.value["discogsArtists"] ?? [],
+      isNumber,
+    );
+    restoreCache(
+      discogsMasterCache,
+      parsed.value["discogsMasters"] ?? [],
+      isNumber,
+    );
+    const restoredListens = restoreEntries(
+      parsed.value["listenCounts"] ?? [],
+      isListenArray,
+    );
+    listenHistoryCache.restore(
+      restoredListens.flatMap(([key, entry]) =>
+        entry.value === undefined
+          ? []
+          : [[key, { value: entry.value, expiresAt: entry.expiresAt }]],
+      ),
+    );
+  };
+
+  const restoreCache = <T>(
+    cache: ResolutionCache<T>,
+    entries: readonly PersistedEntry<unknown>[],
+    isValue: (value: unknown) => value is T,
+  ): void => {
+    cache.restore(
+      restoreEntries(entries, isValue).map(([key, entry]) => [
+        key,
+        { value: entry.value, expiresAt: entry.expiresAt },
+      ]),
+    );
+  };
+
+  if (deps.cacheFilePath !== undefined) {
+    loadPersistedCaches(deps.cacheFilePath);
+  }
 
   const call = async <T>(
     source: DiscoverySource,
@@ -112,6 +338,9 @@ export const createDiscoveryClient = (
     }
     if (result.error.type === "NotFoundError") {
       return err(NONE);
+    }
+    if (result.error.type === "NotConfigured") {
+      return err({ kind: "error", error: result.error });
     }
     deps.onSourceError?.(source, method, result.error);
     return err({ kind: "error", error: result.error });
@@ -138,12 +367,33 @@ export const createDiscoveryClient = (
     const result = await call(source, method, lookup);
     if (result.ok) {
       cache.set(key, result.value);
+      schedulePersist();
       return result.value === undefined ? err(NONE) : ok(result.value);
     }
     if (result.error.kind === "none") {
       cache.set(key, undefined);
+      schedulePersist();
     }
     return result;
+  };
+
+  const resolveMusicBrainzDetails = (
+    cache: ResolutionCache<MusicBrainzEntityDetails>,
+    mbid: string,
+    method: DiscoveryMethod,
+    request: () => Promise<Result<MusicBrainzEntityDetails, HttpSourceError>>,
+  ): Attempt<MusicBrainzEntityDetails> => {
+    const cached = cache.get(mbid);
+    if (cached.hit && cached.value !== undefined) {
+      return Promise.resolve(ok(cached.value));
+    }
+    return call("musicbrainz", method, request).then((result) => {
+      if (result.ok) {
+        cache.set(mbid, result.value);
+        schedulePersist();
+      }
+      return result;
+    });
   };
 
   const resolveMbArtist = (
@@ -178,6 +428,29 @@ export const createDiscoveryClient = (
         ? ok(pickRecording(artist, track, result.value)?.mbid)
         : result;
     });
+  };
+
+  const resolveMbReleaseGroup = (
+    artist: string,
+    album: string,
+    method: DiscoveryMethod,
+  ): Attempt<MusicBrainzReleaseGroup> => {
+    const key = recordingKey(artist, album);
+    if (key === "") {
+      return Promise.resolve(err(NONE));
+    }
+    return resolve(
+      mbReleaseGroupResolutionCache,
+      key,
+      "musicbrainz",
+      method,
+      async () => {
+        const groups = await deps.musicBrainz.searchReleaseGroup(artist, album);
+        return groups.ok
+          ? ok(pickReleaseGroup(artist, album, groups.value))
+          : groups;
+      },
+    );
   };
 
   const resolveDeezerArtist = (
@@ -228,6 +501,47 @@ export const createDiscoveryClient = (
     );
     if (result.ok) {
       genreListCache.set(GENRE_LIST_KEY, result.value);
+    }
+    return result;
+  };
+
+  const getListenHistory = async (
+    username: string,
+    method: "getUserTopArtists" | "getUserTopTracks" | "getRecommendedTracks",
+  ): Attempt<readonly LbListen[]> => {
+    const cacheKey = username;
+    const cached = listenHistoryCache.get(cacheKey);
+    if (cached.hit && cached.value !== undefined) {
+      return ok(cached.value);
+    }
+    const fetchPage = async (
+      step: ListenPageStep,
+      collected: readonly LbListen[],
+    ): Promise<Result<readonly LbListen[], HttpSourceError>> => {
+      if (step.done) {
+        return ok(collected);
+      }
+      const request = step.next;
+      const batch = await deps.listenBrainz.getUserListens(
+        username,
+        request.count,
+        request.maxTs,
+      );
+      if (!batch.ok) {
+        return batch;
+      }
+      const next = [...collected, ...batch.value];
+      return fetchPage(
+        nextListenPage(request, batch.value, next.length, LISTEN_PAGE_LIMITS),
+        next,
+      );
+    };
+    const result = await call("listenbrainz", method, () =>
+      fetchPage(firstListenPage(LISTEN_PAGE_LIMITS), []),
+    );
+    if (result.ok) {
+      listenHistoryCache.set(cacheKey, result.value);
+      schedulePersist();
     }
     return result;
   };
@@ -454,6 +768,95 @@ export const createDiscoveryClient = (
     return ok(rankGenreMatches(query, genres.value, limit));
   };
 
+  const discogsCall = <T>(
+    method: DiscoveryMethod,
+    request: () => Promise<Result<T, DiscogsError>>,
+  ): Attempt<T> =>
+    call("discogs", method, async () => {
+      const result = await request();
+      return result.ok ? result : err(toHttpSourceError(result.error));
+    });
+
+  const resolveDiscogsArtist = (
+    name: string,
+    method: DiscoveryMethod,
+    knownId?: number,
+  ): Attempt<number> => {
+    if (knownId !== undefined) {
+      return Promise.resolve(ok(knownId));
+    }
+    const key = normalizeName(name);
+    if (key === "") {
+      return Promise.resolve(err(NONE));
+    }
+    return resolve(
+      discogsArtistCache,
+      `discogs-artist:${key}`,
+      "discogs",
+      method,
+      async () => {
+        const search = await deps.discogs.searchArtists(name);
+        return search.ok
+          ? ok(exactDiscogsArtist(name, search.value)?.id)
+          : err(toHttpSourceError(search.error));
+      },
+    );
+  };
+
+  const getDiscogsArtistProfile = async (
+    name: string,
+    method: DiscoveryMethod,
+    knownId?: number,
+  ): Attempt<DiscogsArtistProfile> => {
+    const id = await resolveDiscogsArtist(name, method, knownId);
+    if (!id.ok) {
+      return id;
+    }
+    return discogsCall(method, () => deps.discogs.getArtistProfile(id.value));
+  };
+
+  const resolveDiscogsMaster = (
+    artist: string,
+    title: string,
+    method: DiscoveryMethod,
+    knownId?: number,
+  ): Attempt<number> => {
+    if (knownId !== undefined) {
+      return Promise.resolve(ok(knownId));
+    }
+    const key = recordingKey(artist, title);
+    if (key === "") {
+      return Promise.resolve(err(NONE));
+    }
+    return resolve(
+      discogsMasterCache,
+      `discogs-master:${key}`,
+      "discogs",
+      method,
+      async () => {
+        const search = await deps.discogs.searchMasters(artist, title);
+        return search.ok
+          ? ok(exactDiscogsMaster(artist, title, search.value)?.id)
+          : err(toHttpSourceError(search.error));
+      },
+    );
+  };
+
+  const getDiscogsAlbumInfo = async (
+    artist: string,
+    title: string,
+    knownId: number | undefined,
+    method: DiscoveryMethod,
+  ): Promise<DiscogsAlbumInfo> => {
+    const id = await resolveDiscogsMaster(artist, title, method, knownId);
+    if (!id.ok) {
+      return toDiscogsAlbumInfo(id);
+    }
+    return toDiscogsAlbumInfo(
+      await discogsCall(method, () => deps.discogs.getMaster(id.value)),
+    );
+  };
+
   const fetchExtract = async (
     wikidataId: string | undefined,
     language: Language,
@@ -484,28 +887,49 @@ export const createDiscoveryClient = (
   ) => {
     const method = "getArtistInfo";
     const mbid = await resolveMbArtist(artist, method);
-    if (!mbid.ok) {
-      return err(combineMisses(mbid.error, mbid.error));
+    const listenBrainz = mbid.ok
+      ? await call("listenbrainz", method, () =>
+          deps.listenBrainz.getArtistMetadata(mbid.value),
+        )
+      : undefined;
+    const lbMetadata = listenBrainz?.ok ? listenBrainz.value : undefined;
+    const mbDetails =
+      mbid.ok && needsMbDetails(lbMetadata)
+        ? await resolveMusicBrainzDetails(
+            mbArtistDetailsCache,
+            mbid.value,
+            method,
+            () => deps.musicBrainz.getArtistDetails(mbid.value),
+          )
+        : undefined;
+    const identity = mergeArtistInfoSources({
+      artist,
+      mbid,
+      ...(lbMetadata !== undefined ? { lbMetadata } : {}),
+      ...(mbDetails !== undefined ? { mbDetails } : {}),
+    });
+    if (!identity.ok) {
+      return artistInfoFromDiscogs(
+        identity.error,
+        await getDiscogsArtistProfile(artist, method),
+      );
     }
-    const details = await call("musicbrainz", method, () =>
-      deps.musicBrainz.getArtistDetails(mbid.value),
-    );
-    if (!details.ok) {
-      return err(combineMisses(details.error, details.error));
-    }
-    const extract = await fetchExtract(
-      details.value.wikidataId,
+    const wikiText = await fetchExtract(
+      identity.value.wikidataId,
       language,
       method,
     );
-    return ok(
-      toArtistInfo({
-        name: details.value.name,
-        mbid: details.value.mbid,
-        genres: details.value.genres,
-        extract,
-      }),
-    );
+    const profile = needsDiscogsText(wikiText)
+      ? await getDiscogsArtistProfile(
+          identity.value.name,
+          method,
+          identity.value.discogsId,
+        )
+      : undefined;
+    const discogsBio = profile?.ok
+      ? discogsArtistBio(profile.value)
+      : undefined;
+    return ok(artistInfoFromIdentity(identity.value, wikiText, discogsBio));
   };
 
   const getAlbumInfo: DiscoveryClient["getAlbumInfo"] = async (
@@ -514,35 +938,220 @@ export const createDiscoveryClient = (
     language = "en",
   ) => {
     const method = "getAlbumInfo";
-    const groups = await call("musicbrainz", method, () =>
-      deps.musicBrainz.searchReleaseGroup(artist, album),
-    );
-    if (!groups.ok) {
-      return err(combineMisses(groups.error, groups.error));
+    const releaseGroup = await resolveMbReleaseGroup(artist, album, method);
+    const mbDetails = releaseGroup.ok
+      ? await resolveMusicBrainzDetails(
+          mbReleaseGroupCache,
+          releaseGroup.value.mbid,
+          method,
+          () =>
+            deps.musicBrainz.getReleaseGroupDetails(releaseGroup.value.mbid),
+        )
+      : undefined;
+    const details = mbDetails?.ok ? mbDetails.value : undefined;
+    const extract =
+      details === undefined
+        ? undefined
+        : await fetchExtract(details.wikidataId, language, method);
+    const discogs = needsDiscogsAlbumInfo(extract, details)
+      ? await getDiscogsAlbumInfo(
+          artist,
+          albumLookupName(album, details),
+          details?.discogsId,
+          method,
+        )
+      : { tags: [] };
+    return mergeAlbumInfoSources({
+      album,
+      releaseGroup,
+      ...(mbDetails !== undefined ? { mbDetails } : {}),
+      ...(extract !== undefined ? { extract } : {}),
+      discogs,
+    });
+  };
+
+  const userMethods = createListenBrainzUserMethods({
+    listenBrainz: deps.listenBrainz,
+    getCredentials: deps.getListenBrainzCredentials,
+    call,
+  });
+
+  const userStatsWithListenFallback = async <S, T>(
+    method: "getUserTopArtists" | "getUserTopTracks",
+    fetchStats: (
+      username: string,
+    ) => Promise<Result<readonly S[], HttpSourceError>>,
+    fromStats: (stats: readonly S[]) => readonly T[],
+    fromListens: (
+      listens: readonly LbListen[],
+      nowSeconds: number,
+    ) => readonly T[],
+  ): Promise<Result<readonly T[], DiscoveryError>> => {
+    const username = deps.getListenBrainzCredentials().username;
+    if (username === undefined) {
+      return ok([]);
     }
-    const group = pickReleaseGroup(artist, album, groups.value);
-    if (group === undefined) {
-      return err(combineMisses(NONE, NONE));
-    }
-    const details = await call("musicbrainz", method, () =>
-      deps.musicBrainz.getReleaseGroupDetails(group.mbid),
+    const stats = await call("listenbrainz", method, () =>
+      fetchStats(username),
     );
-    if (!details.ok) {
-      return err(combineMisses(details.error, details.error));
+    if (!stats.ok) {
+      return err(combineMisses(stats.error, stats.error));
     }
-    const extract = await fetchExtract(
-      details.value.wikidataId,
-      language,
-      method,
+    if (stats.value.length > 0) {
+      return ok(fromStats(stats.value));
+    }
+    const listens = await getListenHistory(username, method);
+    return listens.ok
+      ? ok(fromListens(listens.value, Math.floor(Date.now() / 1000)))
+      : err(combineMisses(listens.error, listens.error));
+  };
+
+  const getUserTopArtists: DiscoveryClient["getUserTopArtists"] = (
+    _username,
+    period,
+    limit = DEFAULT_LIMIT,
+  ) =>
+    userStatsWithListenFallback(
+      "getUserTopArtists",
+      (username) =>
+        deps.listenBrainz.getUserTopArtists(
+          username,
+          periodToLbRange(period),
+          limit,
+        ),
+      toUserTopArtists,
+      (listens, now) => topArtistsFromListens(listens, period, now, limit),
     );
-    return ok(
-      toAlbumInfo({
-        name: details.value.name,
-        mbid: details.value.mbid,
-        genres: details.value.genres,
-        extract,
+
+  const getUserTopTracks: DiscoveryClient["getUserTopTracks"] = (
+    _username,
+    period,
+    limit = DEFAULT_LIMIT,
+  ) =>
+    userStatsWithListenFallback(
+      "getUserTopTracks",
+      (username) =>
+        deps.listenBrainz.getUserTopRecordings(
+          username,
+          periodToLbRange(period),
+          limit,
+        ),
+      toUserTopTracks,
+      (listens, now) => topTracksFromListens(listens, period, now, limit),
+    );
+
+  const recommendedFromListens = async (
+    username: string,
+    limit: number,
+    deadline: Deadline,
+  ): Promise<
+    Result<
+      {
+        readonly tracks: readonly RecommendedTrack[];
+        readonly complete: boolean;
+      },
+      DiscoveryError
+    >
+  > => {
+    const listens = await getListenHistory(username, "getRecommendedTracks");
+    if (!listens.ok) {
+      return err(combineMisses(listens.error, listens.error));
+    }
+    const seedArtists = topArtistsFromListens(
+      listens.value,
+      undefined,
+      Math.floor(Date.now() / 1000),
+      FALLBACK_SEED_ARTISTS,
+    );
+    const similarBySeed = await mapWithinDeadline(
+      seedArtists,
+      FALLBACK_CONCURRENCY,
+      deadline,
+      async (artist) => {
+        const mbid = await resolveMbArtist(artist.name, "getRecommendedTracks");
+        const result = mbid.ok
+          ? await call("listenbrainz", "getRecommendedTracks", () =>
+              deps.listenBrainz.getSimilarArtists(mbid.value),
+            )
+          : undefined;
+        return result?.ok ? result.value : [];
+      },
+    );
+    const seeds: readonly SeedSimilarArtists[] = seedArtists.map(
+      (artist, index) => ({
+        seed: artist.name,
+        similar: similarBySeed.results[index] ?? [],
       }),
     );
+    const relatedArtists = selectFallbackArtists(
+      seeds,
+      FALLBACK_RELATED_ARTISTS,
+    );
+    const recordingsByArtist = await mapWithinDeadline(
+      relatedArtists,
+      FALLBACK_CONCURRENCY,
+      deadline,
+      async (artist) => {
+        const result = await call("listenbrainz", "getRecommendedTracks", () =>
+          deps.listenBrainz.getTopRecordingsForArtist(artist.mbid),
+        );
+        return result.ok ? result.value : [];
+      },
+    );
+    const tracks = recordingsByArtist.results.flatMap(
+      (recordings): readonly LbTopRecording[] => recordings ?? [],
+    );
+    return ok({
+      tracks: recommendedTracksFromSimilarArtists(tracks, limit),
+      complete: similarBySeed.complete && recordingsByArtist.complete,
+    });
+  };
+
+  const getRecommendedTracks: DiscoveryClient["getRecommendedTracks"] = async (
+    limit = DEFAULT_LIMIT,
+  ) => {
+    const username = deps.getListenBrainzCredentials().username;
+    if (username === undefined) {
+      return ok([]);
+    }
+    const cacheKey = `${username}\u0000${limit}`;
+    const cached = recommendedFallbackCache.get(cacheKey);
+    if (cached.hit && cached.value !== undefined) {
+      return ok(cached.value);
+    }
+    const recommendations = await call(
+      "listenbrainz",
+      "getRecommendedTracks",
+      () =>
+        deps.listenBrainz.getCfRecommendations(
+          username,
+          limit * RECOMMENDATION_OVERFETCH,
+        ),
+    );
+    if (!recommendations.ok) {
+      return err(combineMisses(recommendations.error, recommendations.error));
+    }
+    if (recommendations.value.length > 0) {
+      const metadata = await call("listenbrainz", "getRecommendedTracks", () =>
+        deps.listenBrainz.getRecordingMetadata(
+          recommendations.value.map((item) => item.mbid),
+        ),
+      );
+      return metadata.ok
+        ? ok(toRecommendedTracks(recommendations.value, metadata.value, limit))
+        : err(combineMisses(metadata.error, metadata.error));
+    }
+
+    const deadline = createDeadline(FALLBACK_BUDGET_MS);
+    const fallback = await recommendedFromListens(username, limit, deadline);
+    deadline.cancel();
+    if (!fallback.ok) {
+      return fallback;
+    }
+    if (fallback.value.complete && fallback.value.tracks.length > 0) {
+      recommendedFallbackCache.set(cacheKey, fallback.value.tracks);
+    }
+    return ok(fallback.value.tracks);
   };
 
   return {
@@ -554,10 +1163,9 @@ export const createDiscoveryClient = (
     getArtistTopAlbums,
     getTagTopTracks,
     searchTags,
-    ...createListenBrainzUserMethods({
-      listenBrainz: deps.listenBrainz,
-      getCredentials: deps.getListenBrainzCredentials,
-      call,
-    }),
+    ...userMethods,
+    getUserTopArtists,
+    getUserTopTracks,
+    getRecommendedTracks,
   };
 };

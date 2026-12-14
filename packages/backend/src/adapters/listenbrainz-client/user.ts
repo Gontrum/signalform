@@ -8,7 +8,12 @@ import {
   validMbid,
   type JsonRecord,
 } from "./parse.js";
-import { SERVICE, fetchBody, fetchOptionalBody } from "./request.js";
+import {
+  SERVICE,
+  fetchBody,
+  fetchOptionalBody,
+  type RequestOptions,
+} from "./request.js";
 import type {
   LbCfRecommendation,
   LbListen,
@@ -157,7 +162,7 @@ const userPath = (user: string): string | undefined => {
 
 export const createUserMethods = (
   baseUrl: string,
-  timeout: number,
+  requestOptions: () => RequestOptions,
 ): UserMethods => {
   const fetchList = async <T>(
     user: string,
@@ -172,8 +177,8 @@ export const createUserMethods = (
     }
     const url = buildRequestUrl(encodedUser);
     const bodyResult = allowNoContent
-      ? await fetchOptionalBody(url, { timeout })
-      : await fetchBody(url, { timeout });
+      ? await fetchOptionalBody(url, requestOptions())
+      : await fetchBody(url, requestOptions());
     if (!bodyResult.ok) {
       return bodyResult;
     }
@@ -208,10 +213,14 @@ export const createUserMethods = (
         parseTopRecording,
         true,
       ),
-    getUserListens: (user, count) =>
+    getUserListens: (user, count, maxTs) =>
       fetchList(
         user,
-        (encoded) => buildUrl(baseUrl, `/user/${encoded}/listens`, { count }),
+        (encoded) =>
+          buildUrl(baseUrl, `/user/${encoded}/listens`, {
+            count,
+            ...(maxTs !== undefined ? { max_ts: maxTs } : {}),
+          }),
         ["payload", "listens"],
         parseListen,
         false,

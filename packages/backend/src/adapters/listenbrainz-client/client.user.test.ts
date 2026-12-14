@@ -159,6 +159,15 @@ describe("createListenBrainzClient - getUserTopRecordings", () => {
 });
 
 describe("createListenBrainzClient - getUserListens", () => {
+  it("adds max_ts to paginated listen requests", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ payload: { listens: [] } }));
+
+    await makeClient().getUserListens("rob", 100, 1765630000);
+
+    expect(requestUrl().searchParams.get("count")).toBe("100");
+    expect(requestUrl().searchParams.get("max_ts")).toBe("1765630000");
+  });
+
   it("maps timestamp, track metadata and mapped recording mbid", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({

@@ -250,7 +250,7 @@ describe("createDeezerClient - playlist errors", () => {
   });
 
   it("maps malformed JSON to ParseError", async () => {
-    fetchMock.mockResolvedValue(textResponse("<html>"));
+    fetchMock.mockResolvedValue(textResponse("{not json"));
 
     const result = await makeClient().searchPlaylists("x", 10);
 

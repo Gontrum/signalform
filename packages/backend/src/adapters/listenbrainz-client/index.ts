@@ -7,6 +7,7 @@ export type {
   LbCfRecommendation,
   LbFeedbackScore,
   LbListen,
+  LbArtistMetadata,
   LbListenSubmission,
   LbLovedRecording,
   LbRecordingMetadata,

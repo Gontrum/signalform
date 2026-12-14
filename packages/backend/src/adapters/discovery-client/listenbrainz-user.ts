@@ -11,14 +11,7 @@ import {
   toWriteResult,
   type WriteTrack,
 } from "./core/listenbrainz-write.js";
-import {
-  periodToLbRange,
-  toRecommendedTracks,
-  toUserLovedTracks,
-  toUserRecentTracks,
-  toUserTopArtists,
-  toUserTopTracks,
-} from "./core/user-stats.js";
+import { toUserLovedTracks, toUserRecentTracks } from "./core/user-stats.js";
 import type {
   DiscoveryClient,
   DiscoveryError,
@@ -28,9 +21,6 @@ import type {
   ListenBrainzWriteMethod,
 } from "./types.js";
 
-const DEFAULT_LIMIT = 50;
-const RECOMMENDATION_OVERFETCH = 2;
-
 type SourceCall = <T>(
   source: DiscoverySource,
   method: DiscoveryMethod,
@@ -39,12 +29,7 @@ type SourceCall = <T>(
 
 type UserMethods = Pick<
   DiscoveryClient,
-  | "getUserTopArtists"
-  | "getUserTopTracks"
-  | "getUserLovedTracks"
-  | "getUserRecentTracks"
-  | "getRecommendedTracks"
-  | ListenBrainzWriteMethod
+  "getUserLovedTracks" | "getUserRecentTracks" | ListenBrainzWriteMethod
 >;
 
 type UserMethodsDeps = {
@@ -128,71 +113,19 @@ export const createListenBrainzUserMethods = (
       );
     });
 
-  const getRecommendedTracks: UserMethods["getRecommendedTracks"] = async (
-    limit = DEFAULT_LIMIT,
-  ) => {
-    const method = "getRecommendedTracks";
-    const username = deps.getCredentials().username;
-    if (username === undefined) {
-      return ok([]);
-    }
-    const recs = await deps.call("listenbrainz", method, () =>
-      deps.listenBrainz.getCfRecommendations(
-        username,
-        limit * RECOMMENDATION_OVERFETCH,
-      ),
-    );
-    if (!recs.ok) {
-      return err(missToError(recs.error));
-    }
-    if (recs.value.length === 0) {
-      return ok([]);
-    }
-    const metadata = await deps.call("listenbrainz", method, () =>
-      deps.listenBrainz.getRecordingMetadata(recs.value.map((r) => r.mbid)),
-    );
-    if (!metadata.ok) {
-      return err(missToError(metadata.error));
-    }
-    return ok(toRecommendedTracks(recs.value, metadata.value, limit));
-  };
-
   return {
-    getUserTopArtists: (_username, period, limit = DEFAULT_LIMIT) =>
-      readForUser(
-        "getUserTopArtists",
-        (user) =>
-          deps.listenBrainz.getUserTopArtists(
-            user,
-            periodToLbRange(period),
-            limit,
-          ),
-        toUserTopArtists,
-      ),
-    getUserTopTracks: (_username, period, limit = DEFAULT_LIMIT) =>
-      readForUser(
-        "getUserTopTracks",
-        (user) =>
-          deps.listenBrainz.getUserTopRecordings(
-            user,
-            periodToLbRange(period),
-            limit,
-          ),
-        toUserTopTracks,
-      ),
-    getUserLovedTracks: (_username, limit = DEFAULT_LIMIT) =>
+    getUserLovedTracks: (_username, limit = 50) =>
       readForUser(
         "getUserLovedTracks",
         (user) => deps.listenBrainz.getUserLovedFeedback(user, limit),
         toUserLovedTracks,
       ),
-    getUserRecentTracks: (_username, limit = DEFAULT_LIMIT) =>
+    getUserRecentTracks: (_username, limit = 50) =>
       readForUser(
         "getUserRecentTracks",
         (user) => deps.listenBrainz.getUserListens(user, limit),
         toUserRecentTracks,
       ),
-    getRecommendedTracks,
     scrobble: (params) =>
       submit({
         ...toSubmissionTrack(params),

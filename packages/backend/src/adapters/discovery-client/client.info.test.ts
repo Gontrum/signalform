@@ -30,6 +30,25 @@ const enExtract = {
 };
 
 describe("createDiscoveryClient getArtistInfo", () => {
+  it("uses an exact Discogs artist search when MusicBrainz cannot resolve the artist", async () => {
+    const { client, musicBrainz, discogs } = createFakes();
+    musicBrainz.searchArtist.mockResolvedValue(ok([]));
+    discogs.searchArtists.mockResolvedValue(
+      ok([
+        { id: 9, name: "Radioheads" },
+        { id: 3840, name: "Radiohead" },
+      ]),
+    );
+    discogs.getArtistProfile.mockResolvedValue(
+      ok({ name: "Radiohead", profile: "English rock band." }),
+    );
+
+    const result = await client.getArtistInfo("Radiohead");
+
+    expect(result.ok && result.value.bio).toBe("English rock band.");
+    expect(discogs.getArtistProfile).toHaveBeenCalledWith(3840);
+  });
+
   it("builds artist info from MusicBrainz details and the Wikipedia intro", async () => {
     const { client, musicBrainz, wikimedia } = createFakes();
     musicBrainz.getArtistDetails.mockResolvedValue(
@@ -170,7 +189,7 @@ describe("createDiscoveryClient getArtistInfo", () => {
     expect(musicBrainz.getArtistDetails).not.toHaveBeenCalled();
   });
 
-  it("returns NotFoundError when the artist details lookup is a 404", async () => {
+  it("degrades to an empty biography when MusicBrainz and Discogs have no profile", async () => {
     const { client, musicBrainz } = createFakes();
     musicBrainz.getArtistDetails.mockImplementation(
       failWith({ type: "NotFoundError", message: "gone" }),
@@ -178,17 +197,27 @@ describe("createDiscoveryClient getArtistInfo", () => {
 
     const result = await client.getArtistInfo("Radiohead");
 
-    expect(result).toEqual(err(notFound));
+    expect(result).toEqual(
+      ok({
+        name: "Radiohead",
+        mbid: RADIOHEAD_MBID,
+        listeners: 0,
+        playcount: 0,
+        tags: [],
+        bio: "",
+      }),
+    );
   });
 
-  it("returns the MusicBrainz error and reports it when MusicBrainz is down", async () => {
-    const { client, musicBrainz, onSourceError } = createFakes();
+  it("returns the MusicBrainz error and reports it when both metadata sources are down", async () => {
+    const { client, musicBrainz, listenBrainz, onSourceError } = createFakes();
     const serverError = {
       type: "ApiError",
       code: 503,
       message: "down",
     } as const;
-    musicBrainz.searchArtist.mockImplementation(failWith(serverError));
+    listenBrainz.getArtistMetadata.mockImplementation(failWith(serverError));
+    musicBrainz.getArtistDetails.mockImplementation(failWith(serverError));
 
     const result = await client.getArtistInfo("Radiohead");
 
@@ -203,6 +232,9 @@ describe("createDiscoveryClient getArtistInfo", () => {
   it("opens the Wikimedia breaker after repeated transient failures and still returns info", async () => {
     const fakes = createFakes();
     const { client } = fakes;
+    fakes.listenBrainz.getArtistMetadata.mockResolvedValue(
+      ok({ name: "Radiohead", wikidataId: RADIOHEAD_QID, tags: [] }),
+    );
     fakes.musicBrainz.getArtistDetails.mockResolvedValue(
       ok({
         mbid: RADIOHEAD_MBID,
@@ -303,8 +335,38 @@ describe("createDiscoveryClient getAlbumInfo", () => {
     );
   });
 
-  it("returns NotFoundError when no release group matches", async () => {
-    const { client, musicBrainz } = createFakes();
+  it("falls back to an exact Discogs master when MusicBrainz cannot find the album", async () => {
+    const { client, musicBrainz, discogs } = createFakes();
+    musicBrainz.searchReleaseGroup.mockResolvedValue(ok([]));
+    discogs.searchMasters.mockResolvedValue(
+      ok([{ id: 21491, title: "Radiohead - OK Computer" }]),
+    );
+    discogs.getMaster.mockResolvedValue(
+      ok({
+        title: "Radiohead - OK Computer",
+        notes: "The third studio album.",
+        genres: ["Rock"],
+        styles: ["Alternative Rock"],
+      }),
+    );
+
+    const result = await client.getAlbumInfo("Radiohead", "OK Computer");
+
+    expect(result).toEqual(
+      ok({
+        name: "OK Computer",
+        listeners: 0,
+        playcount: 0,
+        tags: ["Alternative Rock", "Rock"],
+        wiki: "The third studio album.",
+      }),
+    );
+    expect(discogs.getMaster).toHaveBeenCalledWith(21491);
+  });
+
+  it("returns NotFoundError when neither MusicBrainz nor Discogs finds an exact match", async () => {
+    const { client, musicBrainz, discogs } = createFakes();
+    discogs.searchMasters.mockResolvedValue(ok([]));
     musicBrainz.searchReleaseGroup.mockResolvedValue(
       ok([
         {
@@ -319,12 +381,17 @@ describe("createDiscoveryClient getAlbumInfo", () => {
     const result = await client.getAlbumInfo("Radiohead", "OK Computer");
 
     expect(result).toEqual(err(notFound));
+    expect(discogs.searchMasters).toHaveBeenCalledWith(
+      "Radiohead",
+      "OK Computer",
+    );
     expect(musicBrainz.getReleaseGroupDetails).not.toHaveBeenCalled();
   });
 
-  it("returns the MusicBrainz error and reports it when the search fails", async () => {
-    const { client, musicBrainz, onSourceError } = createFakes();
+  it("uses the MusicBrainz error when neither source has an album fallback", async () => {
+    const { client, musicBrainz, discogs, onSourceError } = createFakes();
     musicBrainz.searchReleaseGroup.mockImplementation(failWith(networkError));
+    discogs.searchMasters.mockResolvedValue(ok([]));
 
     const result = await client.getAlbumInfo("Radiohead", "OK Computer");
 

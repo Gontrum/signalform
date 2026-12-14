@@ -105,6 +105,7 @@ describe("createMusicBrainzClient - getArtistDetails", () => {
         mbid: RADIOHEAD_MBID,
         name: "Radiohead",
         wikidataId: "Q44190",
+        discogsId: 3840,
         genres: [
           { name: "rock", count: 9 },
           { name: "alternative rock", count: 24 },
@@ -122,6 +123,25 @@ describe("createMusicBrainzClient - getArtistDetails", () => {
       "User-Agent": USER_AGENT,
       Accept: "application/json",
     });
+  });
+
+  it("omits discogsId when the relation URL does not match the artist entity", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        radioheadBody({
+          relations: [
+            {
+              type: "discogs",
+              url: { resource: "https://www.discogs.com/master/21491" },
+            },
+          ],
+        }),
+      ),
+    );
+
+    const result = await makeClient().getArtistDetails(RADIOHEAD_MBID);
+
+    expect(result.ok && "discogsId" in result.value).toBe(false);
   });
 
   it("omits wikidataId when there is no wikidata relation", async () => {
@@ -300,6 +320,7 @@ describe("createMusicBrainzClient - getReleaseGroupDetails", () => {
         mbid: OK_COMPUTER_MBID,
         name: "OK Computer",
         wikidataId: "Q202996",
+        discogsId: 21491,
         genres: [
           { name: "art rock", count: 7 },
           { name: "alternative rock", count: 12 },
@@ -315,6 +336,24 @@ describe("createMusicBrainzClient - getReleaseGroupDetails", () => {
     expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({
       "User-Agent": USER_AGENT,
     });
+  });
+
+  it("omits discogsId when the relation URL does not match a master", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        ...okComputerBody,
+        relations: [
+          {
+            type: "discogs",
+            url: { resource: "https://www.discogs.com/release/42" },
+          },
+        ],
+      }),
+    );
+
+    const result = await makeClient().getReleaseGroupDetails(OK_COMPUTER_MBID);
+
+    expect(result.ok && "discogsId" in result.value).toBe(false);
   });
 
   it("maps a body with name but no title to ParseError", async () => {
@@ -344,7 +383,7 @@ describe("createMusicBrainzClient - getReleaseGroupDetails", () => {
   });
 
   it("maps broken JSON to ParseError", async () => {
-    fetchMock.mockResolvedValue(textResponse("<html>"));
+    fetchMock.mockResolvedValue(textResponse("{not json"));
 
     const result = await makeClient().getReleaseGroupDetails(OK_COMPUTER_MBID);
 

@@ -6,6 +6,7 @@ import type { TagCandidate } from "../core/types.js";
 export type TagLookupError = {
   readonly type: "DiscogsUnavailable";
   readonly message: string;
+  readonly code?: "NOT_CONFIGURED";
 };
 
 export type TagLookup = {
@@ -87,6 +88,9 @@ export const getTagCandidates = async (
     return err({
       type: "DiscogsUnavailable",
       message: releasesResult.error.message,
+      ...(releasesResult.error.type === "NotConfigured"
+        ? { code: "NOT_CONFIGURED" as const }
+        : {}),
     });
   }
 

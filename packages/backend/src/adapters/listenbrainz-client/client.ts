@@ -14,7 +14,12 @@ import {
   parseRecords,
   type JsonRecord,
 } from "./parse.js";
-import { SERVICE, fetchBody as fetchLbBody } from "./request.js";
+import {
+  SERVICE,
+  fetchBody as fetchLbBody,
+  readOptions,
+  type RequestOptions,
+} from "./request.js";
 import { createUserMethods } from "./user.js";
 import type {
   LbRecordingMetadata,
@@ -31,6 +36,7 @@ const DEFAULT_BASE_URL = "https://api.listenbrainz.org/1";
 const DEFAULT_LABS_BASE_URL = "https://labs.api.listenbrainz.org";
 const MAX_TAG_LENGTH = 100;
 const METADATA_BATCH_SIZE = 50;
+const WIKIDATA_URL = /^https?:\/\/(?:www\.)?wikidata\.org\/wiki\/(Q\d+)$/;
 
 const parseSimilarArtist = (entry: JsonRecord): readonly LbSimilarArtist[] => {
   const mbid = nonEmptyString(entry["artist_mbid"]);
@@ -166,10 +172,13 @@ export const createListenBrainzClient = (
   const baseUrl = config.baseUrl ?? DEFAULT_BASE_URL;
   const labsBaseUrl = config.labsBaseUrl ?? DEFAULT_LABS_BASE_URL;
 
+  const requestOptions = (): RequestOptions =>
+    readOptions(config.timeout, config.getToken);
+
   const fetchBody = (
     url: string,
   ): Promise<Result<unknown, ListenBrainzError>> =>
-    fetchLbBody(url, { timeout: config.timeout });
+    fetchLbBody(url, requestOptions());
 
   const fetchArray = async <T>(
     url: string,
@@ -237,8 +246,55 @@ export const createListenBrainzClient = (
     return fetchMetadataBatches(rest, [...collected, ...batchResult.value]);
   };
 
+  const getArtistMetadata: ListenBrainzClient["getArtistMetadata"] = async (
+    artistMbid,
+  ) => {
+    if (!UUID_PATTERN.test(artistMbid)) {
+      return err(invalidMbid(artistMbid));
+    }
+    const metadataUrl = buildUrl(baseUrl, "/metadata/artist/", {
+      artist_mbids: artistMbid.toLowerCase(),
+    });
+    const result = await fetchBody(`${metadataUrl}&inc=artist+tag`);
+    if (!result.ok) {
+      return result;
+    }
+    const [artist] = Array.isArray(result.value) ? result.value : [];
+    if (!isRecord(artist)) {
+      return err(shapeError(SERVICE));
+    }
+    const name = nonEmptyString(artist["name"]);
+    if (name === undefined) {
+      return err(shapeError(SERVICE));
+    }
+    const rels = isRecord(artist["rels"]) ? artist["rels"] : {};
+    const wikidataUrl = nonEmptyString(rels["wikidata"]);
+    const wikidataId = wikidataUrl
+      ? WIKIDATA_URL.exec(wikidataUrl)?.[1]
+      : undefined;
+    const tagData = isRecord(artist["tag"]) ? artist["tag"] : {};
+    const tag = tagData["artist"];
+    const tags = Array.isArray(tag)
+      ? [
+          ...new Set(
+            tag.flatMap((entry) => {
+              const tagName = isRecord(entry)
+                ? nonEmptyString(entry["tag"])
+                : undefined;
+              return tagName === undefined ? [] : [tagName];
+            }),
+          ),
+        ]
+      : [];
+    return ok({
+      name,
+      ...(wikidataId !== undefined ? { wikidataId } : {}),
+      tags,
+    });
+  };
+
   return {
-    ...createUserMethods(baseUrl, config.timeout),
+    ...createUserMethods(baseUrl, requestOptions),
     ...createAuthenticatedMethods(baseUrl, config.timeout),
     getSimilarArtists: (artistMbid) =>
       withMbid(
@@ -300,6 +356,7 @@ export const createListenBrainzClient = (
             parseTagRadioRecording,
           );
     },
+    getArtistMetadata,
     getRecordingMetadata: (
       mbids,
     ): Promise<

@@ -6,6 +6,7 @@ export type HttpSourceError =
   | { readonly type: "RateLimitError"; readonly message: string }
   | { readonly type: "ParseError"; readonly message: string }
   | { readonly type: "NotFoundError"; readonly message: string }
+  | { readonly type: "NotConfigured"; readonly message: string }
   | {
       readonly type: "ApiError";
       readonly code: number;
@@ -56,13 +57,24 @@ export const fetchResponse = (
       return err({ type: "NetworkError", message });
     });
 
-const parseJson = (text: string): Result<unknown, HttpSourceError> =>
+const isHtmlDocument = (text: string): boolean =>
+  text.trimStart().startsWith("<");
+
+const invalidJsonError = (text: string, service: string): HttpSourceError =>
+  isHtmlDocument(text)
+    ? {
+        type: "RateLimitError",
+        message: `${service} returned an HTML page instead of JSON (browser challenge)`,
+      }
+    : { type: "ParseError", message: `Invalid JSON: ${text.slice(0, 100)}` };
+
+const parseJson = (
+  text: string,
+  service: string,
+): Result<unknown, HttpSourceError> =>
   fromThrowable(
     () => JSON.parse(text),
-    () => ({
-      type: "ParseError",
-      message: `Invalid JSON: ${text.slice(0, 100)}`,
-    }),
+    () => invalidJsonError(text, service),
   );
 
 export const readText = (
@@ -81,12 +93,13 @@ export const readText = (
 
 export const readJson = async (
   response: Response,
+  service: string,
 ): Promise<Result<unknown, HttpSourceError>> => {
   const textResult = await readText(response);
   if (!textResult.ok) {
     return textResult;
   }
-  return parseJson(textResult.value);
+  return parseJson(textResult.value, service);
 };
 
 export const statusError = (

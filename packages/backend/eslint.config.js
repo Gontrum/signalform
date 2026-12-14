@@ -159,6 +159,8 @@ export default [
   // mechanism — equivalent to a functional lens over a single mutable cell.
   {
     files: [
+      "src/adapters/discovery-client/bounded-map.ts",
+      "src/adapters/discovery-client/cache-persistence.ts",
       "src/adapters/discovery-client/resolution-cache.ts",
       "src/adapters/discovery-client/source-breaker.ts",
       "src/adapters/throttle.ts",

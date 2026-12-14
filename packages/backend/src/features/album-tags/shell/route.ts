@@ -29,7 +29,8 @@ const TagPageQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(15).default(12),
 });
 
-type TagPageError = "INVALID_INPUT" | "DISCOGS_UNREACHABLE";
+type TagPageError =
+  "INVALID_INPUT" | "DISCOGS_UNREACHABLE" | "DISCOGS_NOT_CONFIGURED";
 
 const baseUrlOf = (config: LmsConfig): string =>
   `http://${config.host}:${config.port}`;
@@ -37,14 +38,21 @@ const baseUrlOf = (config: LmsConfig): string =>
 const sendPageError = (
   reply: FastifyReply,
   error: TagPageError,
-): FastifyReply =>
-  error === "INVALID_INPUT"
-    ? reply
-        .code(400)
-        .send({ message: "Invalid request", code: "INVALID_INPUT" })
-    : reply
-        .code(503)
-        .send({ message: "Discogs unavailable", code: "DISCOGS_UNREACHABLE" });
+): FastifyReply => {
+  if (error === "INVALID_INPUT") {
+    return reply
+      .code(400)
+      .send({ message: "Invalid request", code: "INVALID_INPUT" });
+  }
+  if (error === "DISCOGS_NOT_CONFIGURED") {
+    return reply
+      .code(503)
+      .send({ message: "Discogs token is not configured", code: error });
+  }
+  return reply
+    .code(503)
+    .send({ message: "Discogs unavailable", code: "DISCOGS_UNREACHABLE" });
+};
 
 const loadTagPage = async (
   discogsClient: DiscogsClient,
@@ -63,7 +71,11 @@ const loadTagPage = async (
 
   const lookupResult = await getTagCandidates(discogsClient, descriptor, q);
   if (!lookupResult.ok) {
-    return err("DISCOGS_UNREACHABLE");
+    return err(
+      lookupResult.error.code === "NOT_CONFIGURED"
+        ? "DISCOGS_NOT_CONFIGURED"
+        : "DISCOGS_UNREACHABLE",
+    );
   }
 
   return ok(sliceCandidatePage(lookupResult.value.candidates, offset, limit));

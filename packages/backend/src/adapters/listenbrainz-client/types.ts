@@ -3,6 +3,7 @@ import type { HttpSourceConfig, HttpSourceError } from "../http-source.js";
 
 export type ListenBrainzConfig = HttpSourceConfig & {
   readonly labsBaseUrl?: string;
+  readonly getToken?: () => string | undefined;
 };
 
 export type ListenBrainzError = HttpSourceError;
@@ -34,6 +35,12 @@ export type LbTopReleaseGroup = {
   readonly name: string;
   readonly artist: string;
   readonly listenCount: number;
+};
+
+export type LbArtistMetadata = {
+  readonly name: string;
+  readonly wikidataId?: string;
+  readonly tags: readonly string[];
 };
 
 export type LbRecordingMetadata = {
@@ -122,6 +129,9 @@ export type ListenBrainzClient = {
     tag: string,
     count: number,
   ) => Promise<Result<readonly string[], ListenBrainzError>>;
+  readonly getArtistMetadata: (
+    artistMbid: string,
+  ) => Promise<Result<LbArtistMetadata, ListenBrainzError>>;
   readonly getRecordingMetadata: (
     mbids: readonly string[],
   ) => Promise<
@@ -140,6 +150,7 @@ export type ListenBrainzClient = {
   readonly getUserListens: (
     user: string,
     count: number,
+    maxTs?: number,
   ) => Promise<Result<readonly LbListen[], ListenBrainzError>>;
   readonly getUserLovedFeedback: (
     user: string,

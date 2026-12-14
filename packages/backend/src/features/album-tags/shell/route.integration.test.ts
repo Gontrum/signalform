@@ -33,7 +33,7 @@ type MockLmsClient = LmsClient & {
   >;
 };
 
-type MockDiscogsClient = DiscogsClient & {
+type MockDiscogsClient = Readonly<DiscogsClient> & {
   readonly searchReleases: ReturnType<
     typeof vi.fn<DiscogsClient["searchReleases"]>
   >;
@@ -393,6 +393,24 @@ describe("GET /api/tags/discogs/albums", () => {
     expect(JSON.parse(response.body)).toEqual({
       message: "Invalid request",
       code: "INVALID_INPUT",
+    });
+  });
+
+  it("asks for the Discogs token when the client reports it is not configured", async () => {
+    mockDiscogsClient.searchReleases.mockResolvedValue(
+      err({
+        type: "NotConfigured",
+        message: "Discogs token is not configured",
+      }),
+    );
+    server = await startServer(mockLmsClient, mockDiscogsClient);
+
+    const response = await getAlbums(server, "tag=qsound&q=missing-token");
+
+    expect(response.statusCode).toBe(503);
+    expect(JSON.parse(response.body)).toEqual({
+      message: "Discogs token is not configured",
+      code: "DISCOGS_NOT_CONFIGURED",
     });
   });
 

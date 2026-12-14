@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { classifyError, type TagAlbumsApiError } from './error'
 
 describe('classifyError', () => {
+  it('classifies a SERVER_ERROR with code DISCOGS_NOT_CONFIGURED as discogs-config', () => {
+    expect(
+      classifyError({
+        type: 'SERVER_ERROR',
+        status: 503,
+        message: 'Discogs token is not configured',
+        code: 'DISCOGS_NOT_CONFIGURED',
+      }),
+    ).toBe('discogs-config')
+  })
+
   it('classifies a SERVER_ERROR with code DISCOGS_UNREACHABLE as discogs', () => {
     const error: TagAlbumsApiError = {
       type: 'SERVER_ERROR',

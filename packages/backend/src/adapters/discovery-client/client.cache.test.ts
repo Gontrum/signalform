@@ -125,11 +125,11 @@ describe("createDiscoveryClient name resolution cache", () => {
     );
   });
 
-  it("re-resolves a positive entry after 7 days", async () => {
+  it("re-resolves a positive entry after 90 days", async () => {
     const { client, musicBrainz } = createFakes();
 
     await client.getSimilarArtists("Radiohead");
-    vi.advanceTimersByTime(7 * DAY_MS - 1);
+    vi.advanceTimersByTime(90 * DAY_MS - 1);
     await client.getSimilarArtists("Radiohead");
     expect(musicBrainz.searchArtist).toHaveBeenCalledTimes(1);
 

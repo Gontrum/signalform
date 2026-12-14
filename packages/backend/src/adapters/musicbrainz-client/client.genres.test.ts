@@ -143,7 +143,7 @@ describe("createMusicBrainzClient - getGenreNames retry on 503", () => {
     expect(startedAt.mock.calls.map(([time]) => time)).toStrictEqual([0, 1100]);
   });
 
-  it("returns RateLimitError after a second 503 with a JSON busy body", async () => {
+  it("returns RateLimitError after exhausting retries for a JSON busy body", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     fetchMock.mockImplementation(async () => busy());
@@ -156,6 +156,6 @@ describe("createMusicBrainzClient - getGenreNames retry on 503", () => {
       ok: false,
       error: { type: "RateLimitError", message: "MusicBrainz server is busy" },
     });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 });

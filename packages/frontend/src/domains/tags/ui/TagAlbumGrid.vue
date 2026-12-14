@@ -26,6 +26,7 @@ const t = (key: MessageKey): string => i18nStore.t(key)
 
 const ERROR_KEYS: Record<TagAlbumsErrorKind, MessageKey> = {
   discogs: 'tags.errorDiscogs',
+  'discogs-config': 'tags.errorDiscogsConfig',
   other: 'tags.errorGeneric',
 }
 

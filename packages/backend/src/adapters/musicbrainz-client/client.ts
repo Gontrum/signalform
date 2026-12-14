@@ -10,6 +10,7 @@ import {
   statusError,
 } from "../http-source.js";
 import { createThrottle } from "../throttle.js";
+import { nextRetryDelay, parseRetryAfter } from "./core/retry-delay.js";
 import type {
   MusicBrainzArtist,
   MusicBrainzClient,
@@ -28,6 +29,9 @@ const USER_AGENT = "Signalform ( https://github.com/Gontrum/signalform )";
 // Hard limit is 1 request per second per client.
 const MIN_INTERVAL_MS = 1100;
 const DEFAULT_LIMIT = 5;
+const MAX_RETRIES = 3;
+const RETRY_BASE_MS = 500;
+const RETRY_BUDGET_MS = 6000;
 const LUCENE_SPECIAL = /[+\-&|!(){}[\]^"~*?:\\/]/g;
 
 type JsonRecord = Readonly<Record<string, unknown>>;
@@ -113,6 +117,10 @@ const parseReleaseGroup = (
 };
 
 const WIKIDATA_URL = /^https?:\/\/(?:www\.)?wikidata\.org\/wiki\/(Q\d+)$/;
+const DISCOGS_ARTIST_URL =
+  /^https?:\/\/(?:www\.)?discogs\.com\/artist\/(\d+)(?:$|[/?#])/;
+const DISCOGS_MASTER_URL =
+  /^https?:\/\/(?:www\.)?discogs\.com\/master\/(\d+)(?:$|[/?#])/;
 
 const wikidataIdOf = (relation: unknown): readonly string[] => {
   if (!isRecord(relation) || relation["type"] !== "wikidata") {
@@ -127,6 +135,28 @@ const wikidataIdOf = (relation: unknown): readonly string[] => {
 
 const findWikidataId = (relations: unknown): string | undefined =>
   Array.isArray(relations) ? relations.flatMap(wikidataIdOf)[0] : undefined;
+
+const discogsIdOf = (
+  relations: unknown,
+  entity: "artist" | "release-group",
+): number | undefined => {
+  if (!Array.isArray(relations)) {
+    return undefined;
+  }
+  const pattern = entity === "artist" ? DISCOGS_ARTIST_URL : DISCOGS_MASTER_URL;
+  const relation = relations.find(
+    (entry) => isRecord(entry) && entry["type"] === "discogs",
+  );
+  const url =
+    isRecord(relation) && isRecord(relation["url"])
+      ? relation["url"]["resource"]
+      : undefined;
+  const match = typeof url === "string" ? pattern.exec(url) : null;
+  const id = match?.[1] === undefined ? undefined : Number(match[1]);
+  return id !== undefined && Number.isSafeInteger(id) && id > 0
+    ? id
+    : undefined;
+};
 
 const parseGenre = (entry: unknown): readonly MusicBrainzGenre[] => {
   if (!isRecord(entry)) {
@@ -145,6 +175,7 @@ const parseGenres = (value: unknown): readonly MusicBrainzGenre[] =>
   Array.isArray(value) ? value.flatMap(parseGenre) : [];
 
 const parseDetails =
+  (entity: "artist" | "release-group") =>
   (nameKey: "name" | "title") =>
   (body: JsonRecord): MusicBrainzEntityDetails | undefined => {
     const mbid = nonEmptyString(body["id"]);
@@ -153,16 +184,18 @@ const parseDetails =
       return undefined;
     }
     const wikidataId = findWikidataId(body["relations"]);
+    const discogsId = discogsIdOf(body["relations"], entity);
     return {
       mbid,
       name,
       ...(wikidataId !== undefined ? { wikidataId } : {}),
+      ...(discogsId !== undefined ? { discogsId } : {}),
       genres: parseGenres(body["genres"]),
     };
   };
 
-const parseArtistDetails = parseDetails("name");
-const parseReleaseGroupDetails = parseDetails("title");
+const parseArtistDetails = parseDetails("artist")("name");
+const parseReleaseGroupDetails = parseDetails("release-group")("title");
 
 // A text endpoint that answers with markup or JSON has failed upstream.
 const looksStructured = (text: string): boolean => /^\s*[<{[]/.test(text);
@@ -191,6 +224,7 @@ export const createMusicBrainzClient = (
     url: string,
     accept: string,
   ): Promise<Result<Response, MusicBrainzError>> => {
+    const startedAt = Date.now();
     const request = (): Promise<Result<Response, MusicBrainzError>> =>
       throttle(() =>
         fetchResponse(url, {
@@ -199,20 +233,42 @@ export const createMusicBrainzClient = (
           headers: { "User-Agent": USER_AGENT, Accept: accept },
         }),
       );
-    const firstResult = await request();
-    // MusicBrainz sheds load with 503 well below the documented rate limit.
-    const responseResult =
-      firstResult.ok && firstResult.value.status === 503
-        ? await request()
-        : firstResult;
-    if (!responseResult.ok) {
-      return responseResult;
-    }
-    const response = responseResult.value;
-    if (!isOkStatus(response.status)) {
-      return err(toStatusError(response.status));
-    }
-    return ok(response);
+
+    const attemptRequest = async (
+      attempt: number,
+    ): Promise<Result<Response, MusicBrainzError>> => {
+      const responseResult = await request();
+      if (!responseResult.ok) {
+        return responseResult;
+      }
+      const response = responseResult.value;
+      if (isOkStatus(response.status)) {
+        return ok(response);
+      }
+      if (response.status !== 429 && response.status !== 503) {
+        return err(toStatusError(response.status));
+      }
+
+      const delayMs = nextRetryDelay({
+        attempt,
+        retryAfterMs: parseRetryAfter(
+          response.headers?.get?.("retry-after") ?? null,
+          Date.now(),
+        ),
+        minimumIntervalMs: MIN_INTERVAL_MS,
+        baseMs: RETRY_BASE_MS,
+        maxRetries: MAX_RETRIES,
+        elapsedMs: Date.now() - startedAt,
+        budgetMs: RETRY_BUDGET_MS,
+      });
+      if (delayMs === undefined) {
+        return err(toStatusError(response.status));
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+      return attemptRequest(attempt + 1);
+    };
+
+    return attemptRequest(0);
   };
 
   const search = async <T>(
@@ -229,7 +285,7 @@ export const createMusicBrainzClient = (
     if (!responseResult.ok) {
       return responseResult;
     }
-    const jsonResult = await readJson(responseResult.value);
+    const jsonResult = await readJson(responseResult.value, SERVICE);
     if (!jsonResult.ok) {
       return jsonResult;
     }
@@ -264,7 +320,7 @@ export const createMusicBrainzClient = (
           })
         : responseResult;
     }
-    const jsonResult = await readJson(responseResult.value);
+    const jsonResult = await readJson(responseResult.value, SERVICE);
     if (!jsonResult.ok) {
       return jsonResult;
     }

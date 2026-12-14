@@ -1,5 +1,6 @@
 import type { Result } from "@signalform/shared";
 import type { Language } from "../../infrastructure/config/index.js";
+import type { DiscogsClient } from "../discogs-client/index.js";
 import type { DeezerClient } from "../deezer-client/index.js";
 import type { HttpSourceError } from "../http-source.js";
 import type { ListenBrainzClient } from "../listenbrainz-client/index.js";
@@ -15,7 +16,8 @@ export type DiscoveryError =
       readonly code: number;
       readonly message: string;
     }
-  | { readonly type: "CircuitOpenError"; readonly message: string };
+  | { readonly type: "CircuitOpenError"; readonly message: string }
+  | { readonly type: "NotConfigured"; readonly message: string };
 
 export type DiscoveryPeriod =
   "overall" | "7day" | "1month" | "3month" | "6month" | "12month";
@@ -126,7 +128,7 @@ export type RecommendedTrack = {
 };
 
 export type DiscoverySource =
-  "deezer" | "musicbrainz" | "listenbrainz" | "wikimedia";
+  "deezer" | "discogs" | "musicbrainz" | "listenbrainz" | "wikimedia";
 
 export type DiscoveryMethod =
   | "getSimilarTracks"
@@ -239,6 +241,8 @@ export type DiscoveryClientDeps = {
   readonly musicBrainz: MusicBrainzClient;
   readonly listenBrainz: ListenBrainzClient;
   readonly wikimedia: WikimediaClient;
+  readonly discogs: DiscogsClient;
+  readonly cacheFilePath?: string;
   readonly getListenBrainzCredentials: () => ListenBrainzCredentials;
   readonly breaker?: DiscoveryBreakerConfig;
   readonly onSourceError?: (
@@ -246,4 +250,5 @@ export type DiscoveryClientDeps = {
     method: DiscoveryMethod,
     error: HttpSourceError,
   ) => void;
+  readonly onCacheError?: (message: string) => void;
 };

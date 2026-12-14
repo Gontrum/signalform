@@ -155,7 +155,7 @@ export const createDeezerClient = (config: DeezerConfig): DeezerClient => {
     if (!isOkStatus(response.status)) {
       return err(statusError(SERVICE, response.status));
     }
-    const jsonResult = await readJson(response);
+    const jsonResult = await readJson(response, SERVICE);
     if (!jsonResult.ok) {
       return jsonResult;
     }

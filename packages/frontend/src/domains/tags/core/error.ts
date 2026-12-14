@@ -19,9 +19,14 @@ type TagAlbumsServerError = {
 export type TagAlbumsApiError =
   NetworkError | TimeoutError | AbortError | TagAlbumsServerError | ParseError
 
-export type TagAlbumsErrorKind = 'discogs' | 'other'
+export type TagAlbumsErrorKind = 'discogs' | 'discogs-config' | 'other'
 
-// Discogs unreachable gets its own copy; every other failure (LMS, network,
-// parse) shares one generic message — the user cannot act differently on them.
+// Discogs unreachable and Discogs not configured each get their own copy; every
+// other failure (LMS, network, parse) shares one generic message — the user
+// cannot act differently on them.
 export const classifyError = (error: TagAlbumsApiError): TagAlbumsErrorKind =>
-  error.type === 'SERVER_ERROR' && error.code === 'DISCOGS_UNREACHABLE' ? 'discogs' : 'other'
+  error.type === 'SERVER_ERROR' && error.code === 'DISCOGS_NOT_CONFIGURED'
+    ? 'discogs-config'
+    : error.type === 'SERVER_ERROR' && error.code === 'DISCOGS_UNREACHABLE'
+      ? 'discogs'
+      : 'other'

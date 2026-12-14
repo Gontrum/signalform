@@ -81,7 +81,12 @@ const dedupeBy = <T>(
   key: (item: T) => string,
 ): readonly T[] => {
   const keys = items.map(key);
-  return items.filter((_, index) => keys.indexOf(keys[index] ?? "") === index);
+  const firstIndexByKey: ReadonlyMap<string, number> = new Map(
+    [...keys.entries()].reverse().map(([index, k]) => [k, index]),
+  );
+  return items.filter(
+    (_, index) => firstIndexByKey.get(keys[index] ?? "") === index,
+  );
 };
 
 export const toLbTagTracks = (

@@ -121,6 +121,7 @@ export type MessageKey =
   | 'setup.hint.connection'
   | 'setup.hint.keys'
   | 'setup.hint.fanart'
+  | 'setup.hint.discogs'
   | 'setup.playerOnline'
   | 'setup.doneConnected'
   | 'queue.loading'
@@ -206,6 +207,7 @@ export type MessageKey =
   | 'tags.emptyTitle'
   | 'tags.emptyDescription'
   | 'tags.errorDiscogs'
+  | 'tags.errorDiscogsConfig'
   | 'tags.errorGeneric'
   | 'tags.badgeLocal'
   | 'tags.badgeTidal'
@@ -328,6 +330,7 @@ export type MessageKey =
   | 'settings.listenBrainzTokenHint'
   | 'setup.fanartKeyLabel'
   | 'setup.fanartKeyPlaceholder'
+  | 'setup.discogsTokenPlaceholder'
   | 'library.sourceTabsLabel'
   | 'library.sortOrderLabel'
   | 'library.decadeFilterLabel'
@@ -508,6 +511,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'setup.hint.connection': 'Use the host and port of your Logitech Media Server.',
     'setup.hint.keys': 'API keys are optional but improve artwork and scrobbling.',
     'setup.hint.fanart': 'Free. Log in to Fanart.tv and copy your personal API key from ',
+    'setup.hint.discogs':
+      'Free. Enables browsing albums by tag and fills in artist and album texts Wikipedia lacks. Generate a personal access token at ',
     'setup.playerOnline': 'online',
     'setup.doneConnected': 'Signalform is connected to {host} · {player}.',
     'settings.section.integration': 'Integrations',
@@ -584,6 +589,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'tags.emptyTitle': 'No albums found',
     'tags.emptyDescription': 'Discogs has no candidates for this tag.',
     'tags.errorDiscogs': 'Discogs is unreachable — please try again.',
+    'tags.errorDiscogsConfig': 'Add a Discogs token in Settings to load albums.',
     'tags.errorGeneric': 'This could not be loaded — please try again.',
     'tags.badgeLocal': 'Local',
     'tags.badgeTidal': 'Tidal',
@@ -712,6 +718,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.listenBrainzTokenHint': 'Find your user token at listenbrainz.org/settings.',
     'setup.fanartKeyLabel': 'Fanart.tv API key',
     'setup.fanartKeyPlaceholder': 'Optional — enables artist hero images',
+    'setup.discogsTokenPlaceholder': 'Optional — enables browsing albums by tag',
     'library.sourceTabsLabel': 'Music source',
     'library.sortOrderLabel': 'Sort order',
     'library.decadeFilterLabel': 'Filter by decade',
@@ -891,6 +898,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'setup.error.saveFailed': 'Das Speichern der Konfiguration ist fehlgeschlagen.',
     'setup.hint.connection': 'Verwende Host und Port deines Logitech Media Servers.',
     'setup.hint.keys': 'API-Schlüssel sind optional, verbessern aber Cover und Scrobbling.',
+    'setup.hint.discogs':
+      'Kostenlos. Ermöglicht das Stöbern in Alben nach Tag und ergänzt Künstler- und Albumtexte, die Wikipedia fehlen. Erzeuge ein persönliches Token unter ',
     'setup.hint.fanart':
       'Kostenlos. Melde dich bei Fanart.tv an und kopiere deinen persönlichen API-Key aus deinem Profil: ',
     'setup.playerOnline': 'online',
@@ -970,6 +979,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'tags.emptyTitle': 'Keine Alben gefunden',
     'tags.emptyDescription': 'Discogs hat keine Kandidaten für diesen Tag.',
     'tags.errorDiscogs': 'Discogs nicht erreichbar — bitte erneut versuchen.',
+    'tags.errorDiscogsConfig': 'Trage in den Einstellungen einen Discogs-Token ein.',
     'tags.errorGeneric': 'Das konnte nicht geladen werden — bitte erneut versuchen.',
     'tags.badgeLocal': 'Lokal',
     'tags.badgeTidal': 'Tidal',
@@ -1100,6 +1110,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
       'Dein Benutzertoken findest du unter listenbrainz.org/settings.',
     'setup.fanartKeyLabel': 'Fanart.tv-API-Schlüssel',
     'setup.fanartKeyPlaceholder': 'Optional — aktiviert Künstlerbilder',
+    'setup.discogsTokenPlaceholder': 'Optional — aktiviert das Stöbern in Alben nach Tag',
     'library.sourceTabsLabel': 'Musikquelle',
     'library.sortOrderLabel': 'Sortierung',
     'library.decadeFilterLabel': 'Nach Dekade filtern',

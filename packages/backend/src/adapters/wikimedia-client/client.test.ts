@@ -316,7 +316,7 @@ describe("createWikimediaClient - transport errors", () => {
   });
 
   it("maps malformed JSON to ParseError", async () => {
-    fetchMock.mockResolvedValue(textResponse("<html>not json</html>"));
+    fetchMock.mockResolvedValue(textResponse("{not json"));
 
     const result = await makeClient().getSitelinks("Q44190", ["en"]);
 

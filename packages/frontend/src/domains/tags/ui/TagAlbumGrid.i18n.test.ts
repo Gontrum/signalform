@@ -93,6 +93,17 @@ describe('TagAlbumGrid — translated visible text', () => {
     )
   })
 
+  it('shows the missing Discogs-token hint in both languages', () => {
+    const errorProps: GridOverrides = { status: 'error', errorKind: 'discogs-config', albums: [] }
+
+    expect(mountGrid('en', errorProps).get('[data-testid="error-state"]').text()).toBe(
+      'Add a Discogs token in Settings to load albums.',
+    )
+    expect(mountGrid('de', errorProps).get('[data-testid="error-state"]').text()).toBe(
+      'Trage in den Einstellungen einen Discogs-Token ein.',
+    )
+  })
+
   it('shows the Discogs-unreachable error text in both languages', () => {
     const errorProps: GridOverrides = { status: 'error', errorKind: 'discogs', albums: [] }
 

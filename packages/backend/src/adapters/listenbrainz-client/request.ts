@@ -18,6 +18,18 @@ export type RequestOptions = {
   readonly headers?: Headers;
 };
 
+export const authHeaders = (token: string): Headers => ({
+  Authorization: `Token ${token}`,
+});
+
+export const readOptions = (
+  timeout: number,
+  getToken: (() => string | undefined) | undefined,
+): RequestOptions => {
+  const token = getToken?.()?.trim();
+  return token ? { timeout, headers: authHeaders(token) } : { timeout };
+};
+
 const toFetchError = (cause: unknown): ListenBrainzError => {
   if (cause instanceof DOMException && cause.name === "TimeoutError") {
     return { type: "TimeoutError", message: `${SERVICE} request timed out` };
@@ -55,7 +67,7 @@ const readOkBody = (
   if (allowNoContent && response.status === NO_CONTENT) {
     return Promise.resolve(ok(undefined));
   }
-  return readJson(response);
+  return readJson(response, SERVICE);
 };
 
 const fetchGet = async (

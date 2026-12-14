@@ -2,7 +2,7 @@ import { ok, err, type Result } from "@signalform/shared";
 import { isRecord } from "../lms-client/execute.js";
 import { buildUrl, shapeError } from "../http-source.js";
 import { UUID_PATTERN, validMbid } from "./parse.js";
-import { SERVICE, fetchBody, postJson } from "./request.js";
+import { SERVICE, authHeaders, fetchBody, postJson } from "./request.js";
 import type {
   LbListenSubmission,
   ListenBrainzClient,
@@ -41,10 +41,6 @@ const redact = <T>(
   token: string,
 ): Result<T, ListenBrainzError> =>
   result.ok ? result : err(redactError(result.error, token));
-
-const authHeaders = (token: string): Readonly<Record<string, string>> => ({
-  Authorization: `Token ${token}`,
-});
 
 const toSubmissionBody = (listen: LbListenSubmission): unknown => ({
   listen_type: listen.listenType,

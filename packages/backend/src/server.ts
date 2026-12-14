@@ -1,3 +1,4 @@
+import path from "node:path";
 import Fastify, { type FastifyInstance } from "fastify";
 import { createLogger } from "./infrastructure/logger.js";
 import { createSearchRoute } from "./features/search/index.js";
@@ -245,16 +246,22 @@ export const createServer = async (): Promise<FastifyInstance> => {
     : fallbackConfigFromEnv();
 
   const io = setupWebSocket(server);
+  const currentConfig = (): AppConfig => {
+    const current = loadConfig();
+    return current.ok ? current.value : appConfig;
+  };
+  const discogsClient = createDiscogsClient(() => currentConfig().discogsToken);
   const discoveryClient = createDiscoveryClient({
     deezer: createDeezerClient({ timeout: DISCOVERY_TIMEOUT_MS }),
+    discogs: discogsClient,
+    cacheFilePath: path.join(process.cwd(), "discovery-cache.json"),
     musicBrainz: createMusicBrainzClient({ timeout: DISCOVERY_TIMEOUT_MS }),
-    listenBrainz: createListenBrainzClient({ timeout: DISCOVERY_TIMEOUT_MS }),
+    listenBrainz: createListenBrainzClient({
+      timeout: DISCOVERY_TIMEOUT_MS,
+      getToken: () => listenBrainzCredentials(currentConfig()).token,
+    }),
     wikimedia: createWikimediaClient({ timeout: DISCOVERY_TIMEOUT_MS }),
-    getListenBrainzCredentials: () => {
-      const current = loadConfig();
-      const config = current.ok ? current.value : appConfig;
-      return listenBrainzCredentials(config);
-    },
+    getListenBrainzCredentials: () => listenBrainzCredentials(currentConfig()),
     onSourceError: (source, method, error) => {
       logger.warn(`Discovery source ${source} failed in ${method}`, {
         event: "discovery.source_error",
@@ -263,9 +270,11 @@ export const createServer = async (): Promise<FastifyInstance> => {
         errorType: error.type,
       });
     },
+    onCacheError: (message) => {
+      logger.warn(message, { event: "discovery.cache_error" });
+    },
   });
   const fanartClient = createFanartClient(appConfig.fanartApiKey);
-  const discogsClient = createDiscogsClient(appConfig.discogsToken);
   warnForMissingOptionalApiKeys(logger, appConfig);
 
   const lmsProxy = createLmsProxy();

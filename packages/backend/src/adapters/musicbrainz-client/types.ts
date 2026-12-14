@@ -35,6 +35,7 @@ export type MusicBrainzEntityDetails = {
   readonly mbid: string;
   readonly name: string;
   readonly wikidataId?: string;
+  readonly discogsId?: number;
   readonly genres: readonly MusicBrainzGenre[];
 };
 

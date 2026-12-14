@@ -84,7 +84,7 @@ export const createWikimediaClient = (
     if (!isOkStatus(response.status)) {
       return err(statusError(SERVICE, response.status));
     }
-    return readJson(response);
+    return readJson(response, SERVICE);
   };
 
   const getSitelinks = async (

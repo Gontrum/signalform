@@ -263,11 +263,22 @@ describe("createMusicBrainzClient - errors", () => {
   });
 
   it("maps malformed JSON to ParseError", async () => {
-    fetchMock.mockResolvedValue(textResponse("<html>"));
+    fetchMock.mockResolvedValue(textResponse("{not json"));
 
     const result = await makeClient().searchArtist("Sting");
 
     expect(!result.ok && result.error.type).toBe("ParseError");
+  });
+
+  it("maps a 200 HTML browser-challenge page to RateLimitError without retrying", async () => {
+    fetchMock.mockResolvedValue(
+      textResponse("<!DOCTYPE html><title>Verifying your browser</title>"),
+    );
+
+    const result = await makeClient().searchArtist("Sting");
+
+    expect(!result.ok && result.error.type).toBe("RateLimitError");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("maps a body without the expected list key to ParseError", async () => {
@@ -319,7 +330,7 @@ describe("createMusicBrainzClient - retry on 503", () => {
     return vi.fn<(time: number) => void>();
   };
 
-  it("retries once through the throttle and returns the mapped data", async () => {
+  it("retries through the shared throttle and returns the mapped data", async () => {
     const startedAt = startClock();
     const responses = [
       busy(),
@@ -343,7 +354,47 @@ describe("createMusicBrainzClient - retry on 503", () => {
     expect(startedAt.mock.calls.map(([time]) => time)).toStrictEqual([0, 1100]);
   });
 
-  it("returns RateLimitError after a second 503 without a third attempt", async () => {
+  it("honors retry-after while preserving the minimum MusicBrainz interval", async () => {
+    const startedAt = startClock();
+    const responses = [
+      {
+        status: 503,
+        headers: { get: (): string => "2" },
+        text: async (): Promise<string> => JSON.stringify({ error: "busy" }),
+      },
+      jsonResponse({ artists: [] }),
+    ];
+    fetchMock.mockImplementation(async (): Promise<unknown> => {
+      startedAt(Date.now());
+      return responses[startedAt.mock.calls.length - 1];
+    });
+
+    const pending = makeClient().searchArtist("Sting");
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+
+    expect(startedAt.mock.calls.map(([time]) => time)).toEqual([0, 2000]);
+  });
+
+  it("gives up after the first response when retry-after exceeds the 6 s budget", async () => {
+    startClock();
+    fetchMock.mockResolvedValue({
+      status: 429,
+      headers: { get: (): string => "7" },
+      text: async (): Promise<string> => JSON.stringify({ error: "slow down" }),
+    });
+
+    const pending = makeClient().searchArtist("Sting");
+    await vi.advanceTimersByTimeAsync(10_000);
+    const result = await pending;
+
+    expect(!result.ok && result.error.type).toBe("RateLimitError");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns RateLimitError after exhausting three retries", async () => {
     startClock();
     fetchMock.mockImplementation(async () => busy());
 
@@ -352,7 +403,7 @@ describe("createMusicBrainzClient - retry on 503", () => {
     const result = await pending;
 
     expect(!result.ok && result.error.type).toBe("RateLimitError");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("does not retry other error statuses", async () => {

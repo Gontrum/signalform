@@ -5,6 +5,8 @@ type CacheLookup<T> =
 export type ResolutionCache<T> = {
   readonly get: (key: string) => CacheLookup<T>;
   readonly set: (key: string, value: T | undefined) => void;
+  readonly entries: () => readonly (readonly [string, Entry<T>])[];
+  readonly restore: (entries: readonly (readonly [string, Entry<T>])[]) => void;
 };
 
 export type ResolutionCacheOptions = {
@@ -52,5 +54,15 @@ export const createResolutionCache = <T>(
     );
   };
 
-  return { get, set };
+  const entries = (): readonly (readonly [string, Entry<T>])[] => [
+    ...ref.current.entries(),
+  ];
+
+  const restore = (
+    restored: readonly (readonly [string, Entry<T>])[],
+  ): void => {
+    ref.current = new Map(restored);
+  };
+
+  return { get, set, entries, restore };
 };
