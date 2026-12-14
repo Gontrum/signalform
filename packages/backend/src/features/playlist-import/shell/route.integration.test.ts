@@ -9,6 +9,32 @@ import type {
   SearchResult,
 } from "../../../adapters/lms-client/index.js";
 
+import {
+  annotateRadioQueueTracks,
+  getRadioQueueState,
+  recordRadioUrls,
+  resetRadioRuntimeState,
+  setRadioRecentArtists,
+} from "../../radio-mode/shell/radio-state.js";
+
+const addedByInQueue = (
+  urls: readonly string[],
+): Readonly<Record<string, string | undefined>> =>
+  Object.fromEntries(
+    annotateRadioQueueTracks(
+      urls.map((url, index) => ({
+        id: url,
+        position: index + 1,
+        title: "Title reported by LMS",
+        artist: "Artist reported by LMS",
+        album: "Album",
+        duration: 200,
+        isCurrent: index === 0,
+        url,
+      })),
+    ).tracks.map((track) => [track.id, track.addedBy]),
+  );
+
 const defaultLmsConfig: LmsConfig = {
   host: "localhost",
   port: 9000,
@@ -89,6 +115,83 @@ describe("POST /api/playlists/import", () => {
     const parsed = parseJson(response.body);
     expect(isRecord(parsed) && parsed["imported"]).toBe(3);
     expect(isRecord(parsed) && parsed["missing"]).toEqual([]);
+  });
+
+  describe("with radio tracks in the queue that is replaced", () => {
+    beforeEach(() => {
+      resetRadioRuntimeState();
+      recordRadioUrls(["tidal://old-radio.flc"]);
+      setRadioRecentArtists(["Fleetwood Mac"]);
+    });
+
+    afterEach(() => {
+      resetRadioRuntimeState();
+    });
+
+    const resolveEveryLine = (): void => {
+      mockLmsClient.search.mockImplementation(async (query: string) =>
+        ok({
+          tracks: [
+            makeSearchResult(
+              `file:///${query.replace(/\s+/g, "_")}.flac`,
+              query.split(" ").slice(0, 2).join(" "),
+            ),
+          ],
+          tidalAvailable: true,
+        }),
+      );
+    };
+
+    it("keeps the radio marks and recent artists when LMS fails to play (503)", async () => {
+      resolveEveryLine();
+      mockLmsClient.play.mockResolvedValue(
+        err({ type: "NetworkError", message: "ECONNREFUSED" }),
+      );
+
+      const response = await server.inject({
+        method: "POST",
+        url: "/api/playlists/import",
+        payload: { text: [trackLine(1), trackLine(2)].join("\n") },
+      });
+
+      expect(response.statusCode).toBe(503);
+      expect(addedByInQueue(["tidal://old-radio.flc"])).toEqual({
+        "tidal://old-radio.flc": "radio",
+      });
+      expect(getRadioQueueState().recentArtists).toEqual(["Fleetwood Mac"]);
+    });
+
+    it("projects an old radio URL and the imported tracks as user once the import plays", async () => {
+      resolveEveryLine();
+
+      const response = await server.inject({
+        method: "POST",
+        url: "/api/playlists/import",
+        payload: { text: [trackLine(1), trackLine(2)].join("\n") },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const importedUrl = mockLmsClient.play.mock.calls[0]![0];
+      expect(addedByInQueue([importedUrl, "tidal://old-radio.flc"])).toEqual({
+        [importedUrl]: "user",
+        "tidal://old-radio.flc": "user",
+      });
+      expect(getRadioQueueState().recentArtists).toEqual([]);
+    });
+
+    it("keeps the radio marks when nothing resolves and the queue stays as it is", async () => {
+      const response = await server.inject({
+        method: "POST",
+        url: "/api/playlists/import",
+        payload: { text: trackLine(1) },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(mockLmsClient.play).not.toHaveBeenCalled();
+      expect(addedByInQueue(["tidal://old-radio.flc"])).toEqual({
+        "tidal://old-radio.flc": "radio",
+      });
+    });
   });
 
   it("reports a candidate as missing when its artist doesn't match the search result", async () => {

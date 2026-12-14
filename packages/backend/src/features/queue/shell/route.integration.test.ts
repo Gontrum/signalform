@@ -10,14 +10,9 @@ import type { TypedSocketIOServer } from "../../../infrastructure/websocket/inde
 import { createQueueRoute } from "./route.js";
 import {
   getRadioQueueState,
+  recordRadioUrls,
   resetRadioRuntimeState,
-  setRadioBoundaryIndex,
-  setRadioQueueEntries,
 } from "../../radio-mode/shell/radio-state.js";
-import {
-  getQueueTrackRepeatKey,
-  getQueueTrackSignature,
-} from "../../radio-mode/core/identity.js";
 import type { FastifyInstance } from "fastify";
 
 const TEST_LMS_CONFIG = {
@@ -179,17 +174,12 @@ describe("GET /api/queue", () => {
         album: "Radio Album",
         duration: 180,
         isCurrent: false,
+        url: "tidal://radio-track.flc",
         source: "tidal" as const,
       },
     ];
     mockLmsClient.getQueue.mockResolvedValue(ok(boundaryTracks));
-    setRadioQueueEntries([
-      {
-        position: boundaryTracks[1]!.position,
-        repeatKey: getQueueTrackRepeatKey(boundaryTracks[1]!),
-        signature: getQueueTrackSignature(boundaryTracks[1]!),
-      },
-    ]);
+    recordRadioUrls(["tidal://radio-track.flc"]);
 
     const response = await server.inject({
       method: "GET",
@@ -1213,7 +1203,6 @@ describe("POST /api/queue/remove", () => {
   });
 
   it("preserves the original radio boundary when starting async replenish for a middle radio track", async () => {
-    setRadioBoundaryIndex(2);
     const preRemovalQueue = [
       {
         id: "user-1",
@@ -1238,6 +1227,7 @@ describe("POST /api/queue/remove", () => {
       {
         id: "radio-1",
         position: 3,
+        url: "tidal://radio-1.flc",
         title: "Radio One",
         artist: "Radio Artist One",
         album: "Radio Album",
@@ -1248,6 +1238,7 @@ describe("POST /api/queue/remove", () => {
       {
         id: "radio-2",
         position: 4,
+        url: "tidal://radio-2.flc",
         title: "Radio Two",
         artist: "Radio Artist Two",
         album: "Radio Album",
@@ -1258,6 +1249,7 @@ describe("POST /api/queue/remove", () => {
       {
         id: "radio-3",
         position: 5,
+        url: "tidal://radio-3.flc",
         title: "Radio Three",
         artist: "Radio Artist Three",
         album: "Radio Album",
@@ -1272,15 +1264,11 @@ describe("POST /api/queue/remove", () => {
       preRemovalQueue[2]!,
       preRemovalQueue[4]!,
     ];
-    setRadioQueueEntries(
-      [preRemovalQueue[2]!, preRemovalQueue[3]!, preRemovalQueue[4]!].map(
-        (track) => ({
-          position: track.position,
-          repeatKey: getQueueTrackRepeatKey(track),
-          signature: getQueueTrackSignature(track),
-        }),
-      ),
-    );
+    recordRadioUrls([
+      "tidal://radio-1.flc",
+      "tidal://radio-2.flc",
+      "tidal://radio-3.flc",
+    ]);
 
     mockLmsClient.getQueue
       .mockResolvedValueOnce(ok(preRemovalQueue))
@@ -1799,8 +1787,7 @@ describe("POST /api/queue/clear", () => {
   });
 
   it("disables radio mode state so getQueue returns radioModeActive: false", async () => {
-    // Set up radio state before clearing
-    setRadioBoundaryIndex(0);
+    recordRadioUrls(["tidal://radio-track.flc"]);
     mockLmsClient.clearQueue.mockResolvedValue(ok(undefined));
     mockLmsClient.getQueue.mockResolvedValue(ok([]));
 
@@ -1815,6 +1802,7 @@ describe("POST /api/queue/clear", () => {
     const body = JSON.parse(response.body);
     expect(body.radioModeActive).toBe(false);
     expect(body.radioBoundaryIndex).toBeNull();
+    expect(getRadioQueueState().radioUrlCounts).toEqual({});
   });
 });
 

@@ -9,6 +9,7 @@ import { hasMoreAfter } from "../../library/core/browse.js";
 import { sendLmsError } from "../../../infrastructure/http-errors.js";
 import { getUserFriendlyErrorMessage } from "../../playback/core/error-mappers.js";
 import { recordUserTransportCommand } from "../../../infrastructure/transport-commands.js";
+import { recordQueueReplaced } from "../../radio-mode/shell/radio-state.js";
 
 // The playlist ID is passed to LMS as `item_id:<value>`, which LMS splits at
 // dots into a menu navigation path — an over-deep path is what OOM-killed the
@@ -190,6 +191,7 @@ export const createTidalPlaylistsRoute = (
           { id },
         );
       }
+      recordQueueReplaced();
 
       return reply.code(204).send();
     },

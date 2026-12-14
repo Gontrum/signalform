@@ -8,9 +8,7 @@
 import {
   fromThrowable,
   isTidalAlbumId,
-  ok,
   VALID_TRACK_PROTOCOLS,
-  type Result,
 } from "@signalform/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -21,8 +19,10 @@ import {
 } from "../../../adapters/lms-client/index.js";
 import {
   annotateRadioQueueTracks,
-  recordQueueReorder,
-  setRadioModeEnabledState,
+  clampRadioUrlsToQueue,
+  getRadioQueueState,
+  recordQueueRemovals,
+  setRequestedRadioModeEnabledState,
   clearRadioQueueRuntimeState,
 } from "../../radio-mode/shell/radio-state.js";
 import type { QueueTrack } from "@signalform/shared";
@@ -73,6 +73,11 @@ const queueLmsMessage = (error: LmsError): string => {
     default:
       return "Queue operation failed. Please try again.";
   }
+};
+
+type BatchRemoval = {
+  readonly removedPositions: readonly number[];
+  readonly error?: LmsError;
 };
 
 const RadioModeBodySchema = z.object({
@@ -553,9 +558,7 @@ export const createQueueRoute = (
         );
       }
 
-      const queueProjection = await emitQueueUpdate("reorder", (tracks) =>
-        recordQueueReorder(tracks, fromIndex + 1, toIndex + 1),
-      );
+      const queueProjection = await emitQueueUpdate("reorder");
       return queueProjection === null
         ? reply.code(204).send()
         : reply.code(200).send(serializeQueueProjection(queueProjection));
@@ -563,12 +566,14 @@ export const createQueueRoute = (
   );
 
   fastify.post("/api/queue/clear", async (request: FastifyRequest, reply) => {
-    setRadioModeEnabledState(false);
-    clearRadioQueueRuntimeState();
+    const requestedEnabledState = getRadioQueueState().requestedEnabledState;
+    // Keeps radio from refilling the queue while LMS is emptying it.
+    setRequestedRadioModeEnabledState(false);
 
     recordUserTransportCommand();
     const mutationResult = await lmsClient.clearQueue();
     if (!mutationResult.ok) {
+      setRequestedRadioModeEnabledState(requestedEnabledState);
       return sendLmsError(
         reply,
         request,
@@ -577,6 +582,7 @@ export const createQueueRoute = (
         "LMS clear queue failed",
       );
     }
+    clearRadioQueueRuntimeState({ isEnabled: false });
 
     const queueProjection = await emitQueueUpdate("clear");
     return queueProjection === null
@@ -606,31 +612,49 @@ export const createQueueRoute = (
         (a, b) => b - a,
       );
 
+      const hasRadioUrls =
+        Object.keys(getRadioQueueState().radioUrlCounts).length > 0;
+      const preRemovalQueueResult = hasRadioUrls
+        ? await lmsClient.getQueue()
+        : undefined;
+
       recordUserTransportCommand();
-      const removalResult = await uniqueSortedIndices.reduce<
-        Promise<Result<void, LmsError>>
-      >(
+      const removal = await uniqueSortedIndices.reduce<Promise<BatchRemoval>>(
         async (prevPromise, trackIndex) => {
           const prev = await prevPromise;
-          if (!prev.ok) {
+          if (prev.error !== undefined) {
             return prev;
           }
-          return lmsClient.removeFromQueue(trackIndex);
+          const result = await lmsClient.removeFromQueue(trackIndex);
+          return result.ok
+            ? { removedPositions: [...prev.removedPositions, trackIndex + 1] }
+            : { ...prev, error: result.error };
         },
-        Promise.resolve(ok(undefined)),
+        Promise.resolve({ removedPositions: [] }),
       );
 
-      if (!removalResult.ok) {
+      if (preRemovalQueueResult?.ok === true) {
+        recordQueueRemovals(
+          preRemovalQueueResult.value,
+          removal.removedPositions,
+        );
+      }
+
+      if (removal.error !== undefined) {
+        await emitQueueUpdate("remove-batch-failed", clampRadioUrlsToQueue);
         return sendLmsError(
           reply,
           request,
-          removalResult.error,
+          removal.error,
           queueLmsMessage,
           "LMS batch remove failed",
         );
       }
 
-      const queueProjection = await emitQueueUpdate("remove-batch");
+      const queueProjection = await emitQueueUpdate(
+        "remove-batch",
+        preRemovalQueueResult?.ok === true ? undefined : clampRadioUrlsToQueue,
+      );
       return queueProjection === null
         ? reply.code(204).send()
         : reply.code(200).send(serializeQueueProjection(queueProjection));

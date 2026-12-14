@@ -6,6 +6,10 @@ import { requestListenBrainzCredentials } from "../../users/index.js";
 import { mergeTrackPools, spreadSample } from "../core/seed-merger.js";
 import { scoreArtistsFromHistory } from "../core/artist-scorer.js";
 import {
+  dedupeArtistNames,
+  interleaveByArtist,
+} from "../core/candidate-diversity.js";
+import {
   setPersonalRadioContext,
   setRadioModeEnabledState,
   shuffleWithRandom,
@@ -78,9 +82,10 @@ export const createPersonalRadioRoute = (
     ]);
 
     // Step 4: Pick 5 similar artists spread across the list from each seed
-    const pickedSimilarArtists: readonly string[] = similarResults.flatMap(
-      (result) =>
+    const pickedSimilarArtists = dedupeArtistNames(
+      similarResults.flatMap((result) =>
         result.ok ? spreadSample(result.value, 5).map((a) => a.name) : [],
+      ),
     );
 
     // Step 5: Fetch top tracks for picked similar artists
@@ -117,8 +122,12 @@ export const createPersonalRadioRoute = (
 
     // Step 7: Blend comfort + discovery based on personalRadioDiscovery ratio
     const discoveryRatio = config.personalRadioDiscovery;
-    const shuffledComfort = shuffleWithRandom(candidateTracks, Math.random);
-    const shuffledDiscovery = shuffleWithRandom(discoveryPool, Math.random);
+    const shuffledComfort = interleaveByArtist(
+      shuffleWithRandom(candidateTracks, Math.random),
+    );
+    const shuffledDiscovery = interleaveByArtist(
+      shuffleWithRandom(discoveryPool, Math.random),
+    );
 
     const blendedCandidates = mergeTrackPools(
       shuffledComfort,
@@ -128,10 +137,11 @@ export const createPersonalRadioRoute = (
     );
 
     // Step 8: LMS search — collect up to MAX_INITIAL_TRACKS playable URLs
-    const { playableUrls } = await resolvePlayableUrls(
+    const { playableUrls, artists } = await resolvePlayableUrls(
       { lmsClient },
       blendedCandidates.slice(0, MAX_CANDIDATE_SEARCHES),
       MAX_INITIAL_TRACKS,
+      { maxPerArtist: 1 },
     );
 
     if (playableUrls.length === 0) {
@@ -139,7 +149,10 @@ export const createPersonalRadioRoute = (
     }
 
     // Step 9: Start playback
-    await playAndQueue({ lmsClient }, playableUrls);
+    const started = await playAndQueue({ lmsClient }, playableUrls, artists);
+    if (!started.ok) {
+      return reply.status(503).send({ error: "LMS unavailable" });
+    }
 
     // Step 10: Set radio context
     setPersonalRadioContext({

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Fastify, { type FastifyInstance } from "fastify";
-import { ok, err } from "@signalform/shared";
+import { ok, err, type QueueTrack } from "@signalform/shared";
 import { createArtistRadioRoute } from "./route.js";
 import { createLmsClient } from "../../../adapters/lms-client/index.js";
 import { createFakes } from "../../../adapters/discovery-client/test-fakes.js";
@@ -11,12 +11,33 @@ import type {
 } from "../../../adapters/lms-client/index.js";
 import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
 import {
+  annotateRadioQueueTracks,
   getRadioQueueState,
+  recordRadioUrls,
   resetRadioRuntimeState,
+  setRadioRecentArtists,
   setGenreRadioContext,
   setLovedRadioContext,
   setPersonalRadioContext,
 } from "../../radio-mode/shell/radio-state.js";
+
+const addedByInQueue = (
+  urls: readonly string[],
+): Readonly<Record<string, string | undefined>> =>
+  Object.fromEntries(
+    annotateRadioQueueTracks(
+      urls.map((url, index) => ({
+        id: url,
+        position: index + 1,
+        title: "Title reported by LMS",
+        artist: "Artist reported by LMS",
+        album: "Album",
+        duration: 200,
+        isCurrent: index === 0,
+        url,
+      })),
+    ).tracks.map((track) => [track.id, track.addedBy]),
+  );
 
 const defaultLmsConfig: LmsConfig = {
   host: "localhost",
@@ -47,7 +68,20 @@ const createMockLmsClient = (): MockLmsClient => ({
     .mockResolvedValue(ok({ tracks: [], tidalAvailable: true })),
   play: vi.fn<LmsClient["play"]>().mockResolvedValue(ok(undefined)),
   addToQueue: vi.fn<LmsClient["addToQueue"]>().mockResolvedValue(ok(undefined)),
+  getQueue: vi.fn<LmsClient["getQueue"]>().mockResolvedValue(ok([])),
 });
+
+const queueOf = (urls: readonly string[]): readonly QueueTrack[] =>
+  urls.map((url, index) => ({
+    id: url,
+    position: index + 1,
+    title: "Title reported by LMS",
+    artist: "Artist reported by LMS",
+    album: "Album",
+    duration: 200,
+    isCurrent: index === 0,
+    url,
+  }));
 
 const createMockDiscoveryClient = (): MockDiscoveryClient => ({
   ...createFakes().client,
@@ -371,6 +405,136 @@ describe("POST /api/artist-radio/start and stale radio mode contexts", () => {
     expect(state.genreRadioContext).toBeUndefined();
     expect(state.personalRadioContext).toBeUndefined();
     expect(state.lovedRadioContext).toBeUndefined();
+  });
+
+  describe("radio provenance", () => {
+    beforeEach(() => {
+      recordRadioUrls(["file:///stale.flac"]);
+      setRadioRecentArtists(["Misfits"]);
+      mockDiscoveryClient.getSimilarArtists.mockResolvedValue(
+        ok([makeSimilarArtist("Stevie Nicks")]),
+      );
+      mockDiscoveryClient.getArtistTopTracks.mockImplementation(
+        async (artist) =>
+          ok(
+            artist === "Stevie Nicks"
+              ? [makeTopTrack("Edge of Seventeen", "Stevie Nicks")]
+              : [makeTopTrack("Dreams", "Fleetwood Mac")],
+          ),
+      );
+      mockLmsClient.search.mockImplementation(async (query) =>
+        ok({
+          tracks: [
+            query.startsWith("Stevie Nicks")
+              ? makeSearchResult("file:///edge.flac", "Stevie Nicks")
+              : makeSearchResult("file:///dreams.flac", "Fleetwood Mac"),
+          ],
+          tidalAvailable: true,
+        }),
+      );
+    });
+
+    it("marks the started tracks as radio, drops the old marks and seeds the recent artists", async () => {
+      expect(await start()).toBe(200);
+
+      expect(
+        addedByInQueue([
+          "file:///dreams.flac",
+          "file:///stale.flac",
+          "file:///edge.flac",
+          "file:///manual.flac",
+        ]),
+      ).toEqual({
+        "file:///dreams.flac": "radio",
+        "file:///stale.flac": "user",
+        "file:///edge.flac": "radio",
+        "file:///manual.flac": "user",
+      });
+      expect([...getRadioQueueState().recentArtists].sort()).toEqual([
+        "Fleetwood Mac",
+        "Stevie Nicks",
+      ]);
+    });
+
+    it("has the started URLs on record before LMS is asked to play", async () => {
+      const marksAtPlay = vi.fn();
+      mockLmsClient.play.mockImplementation(async () => {
+        marksAtPlay(getRadioQueueState().radioUrlCounts);
+        return ok(undefined);
+      });
+
+      expect(await start()).toBe(200);
+
+      expect(marksAtPlay.mock.calls).toEqual([
+        [{ "file:///dreams.flac": 1, "file:///edge.flac": 1 }],
+      ]);
+    });
+
+    it("restores the old marks and recent artists when LMS refuses to play (503)", async () => {
+      mockLmsClient.play.mockResolvedValue(
+        err({ type: "NetworkError", message: "ECONNREFUSED" }),
+      );
+
+      expect(await start()).toBe(503);
+
+      expect(mockLmsClient.addToQueue).not.toHaveBeenCalled();
+      expect(getRadioQueueState().radioUrlCounts).toEqual({
+        "file:///stale.flac": 1,
+      });
+      expect(getRadioQueueState().recentArtists).toEqual(["Misfits"]);
+    });
+
+    it("forgets a start URL that LMS refused to add, so a later manual add of it is a user track", async () => {
+      mockLmsClient.addToQueue.mockResolvedValue(
+        err({ type: "NetworkError", message: "ECONNREFUSED" }),
+      );
+      vi.mocked(mockLmsClient.getQueue).mockResolvedValue(
+        ok(queueOf(["file:///dreams.flac"])),
+      );
+
+      expect(await start()).toBe(200);
+
+      expect(
+        addedByInQueue(["file:///edge.flac", "file:///dreams.flac"]),
+      ).toEqual({
+        "file:///edge.flac": "user",
+        "file:///dreams.flac": "radio",
+      });
+    });
+
+    it("starts a URL only once when LMS returns it with different padding", async () => {
+      mockLmsClient.search.mockImplementation(async (query) =>
+        ok({
+          tracks: [
+            query.startsWith("Stevie Nicks")
+              ? makeSearchResult(" file:///dreams.flac ", "Stevie Nicks")
+              : makeSearchResult("file:///dreams.flac", "Fleetwood Mac"),
+          ],
+          tidalAvailable: true,
+        }),
+      );
+
+      expect(await start()).toBe(200);
+
+      expect(mockLmsClient.play.mock.calls).toEqual([["file:///dreams.flac"]]);
+      expect(mockLmsClient.addToQueue).not.toHaveBeenCalled();
+      expect(getRadioQueueState().radioUrlCounts).toEqual({
+        "file:///dreams.flac": 1,
+      });
+    });
+
+    it("keeps the old marks and recent artists when nothing playable is found (404)", async () => {
+      mockLmsClient.search.mockResolvedValue(
+        ok({ tracks: [], tidalAvailable: true }),
+      );
+
+      expect(await start()).toBe(404);
+
+      expect(addedByInQueue(["file:///stale.flac"])).toEqual({
+        "file:///stale.flac": "radio",
+      });
+      expect(getRadioQueueState().recentArtists).toEqual(["Misfits"]);
+    });
   });
 
   it("keeps the contexts when nothing playable is found (404)", async () => {

@@ -29,6 +29,7 @@ import { recordUserTransportCommand } from "../../../infrastructure/transport-co
 import {
   annotateRadioQueueTracks,
   clearRadioModeContexts,
+  recordQueueReplaced,
 } from "../../radio-mode/shell/radio-state.js";
 
 const PlayAlbumRequestSchema = z.object({
@@ -63,6 +64,7 @@ const playUrlsSequentially = async (
       errorMessages.play,
     );
   }
+  recordQueueReplaced();
   clearRadioModeContexts();
 
   const addResult = await addUrlsSequentially(lmsClient, restUrls);
@@ -272,6 +274,7 @@ export const registerTidalRoutes = (
           { albumId },
         );
       }
+      recordQueueReplaced();
       clearRadioModeContexts();
 
       const duration = Date.now() - startTime;

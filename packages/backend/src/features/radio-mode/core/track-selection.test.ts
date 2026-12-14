@@ -11,6 +11,8 @@ import {
   artistMatches,
   buildRadioSearchQueries,
   computeFallbackUrl,
+  hasReachedArtistCap,
+  isSameArtist,
   selectBestTrackUrl,
   uniqueQueries,
 } from "./track-selection.js";
@@ -205,5 +207,54 @@ describe("buildRadioSearchQueries", () => {
   test("deduplicates when normalized title equals the title", () => {
     const queries = buildRadioSearchQueries("Artist", "Song");
     expect(queries).toEqual(["Artist Song", "Song Artist", "Song"]);
+  });
+});
+
+describe("isSameArtist", () => {
+  test("rejects a name that merely starts with the other", () => {
+    expect(isSameArtist("Air", "Air Supply")).toBe(false);
+    expect(isSameArtist("Air Supply", "Air")).toBe(false);
+  });
+
+  test("rejects a name that merely contains the other", () => {
+    expect(isSameArtist("Low", "Flowers")).toBe(false);
+    expect(isSameArtist("Flowers", "Low")).toBe(false);
+  });
+
+  test("accepts case, diacritic and whitespace variants", () => {
+    expect(isSameArtist("Björk", "bjork ")).toBe(true);
+  });
+
+  test("never treats an empty name as the same artist", () => {
+    expect(isSameArtist("", "")).toBe(false);
+    expect(isSameArtist("   ", " ")).toBe(false);
+    expect(isSameArtist("", "Muse")).toBe(false);
+    expect(isSameArtist("Muse", "")).toBe(false);
+  });
+});
+
+describe("hasReachedArtistCap", () => {
+  test("is false without a cap even when the artist was accepted", () => {
+    expect(hasReachedArtistCap(["Muse", "Muse"], "Muse", undefined)).toBe(
+      false,
+    );
+  });
+
+  test("is true at cap 1 once the same artist was accepted", () => {
+    expect(hasReachedArtistCap(["Blur", "björk"], "Bjork ", 1)).toBe(true);
+  });
+
+  test("ignores accepted artists that are only substring-related", () => {
+    expect(hasReachedArtistCap(["Air"], "Air Supply", 1)).toBe(false);
+    expect(hasReachedArtistCap(["Air Supply"], "Air", 1)).toBe(false);
+  });
+
+  test("counts matches against the cap", () => {
+    expect(hasReachedArtistCap(["Muse", "Blur"], "Muse", 2)).toBe(false);
+    expect(hasReachedArtistCap(["Muse", "Blur", "muse"], "Muse", 2)).toBe(true);
+  });
+
+  test("is false for an empty artist", () => {
+    expect(hasReachedArtistCap(["", "Muse", " "], "", 1)).toBe(false);
   });
 });

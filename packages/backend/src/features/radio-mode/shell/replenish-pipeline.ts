@@ -7,7 +7,8 @@
  * `runReplenishPipeline`, which performs: queue snapshot, dedup key sets,
  * optional queue-freshness re-check, the LMS search + addToQueue batch loop,
  * playback status advance, sliding-window update, queue refresh, and the
- * PLAYER_QUEUE_UPDATED emit.
+ * PLAYER_QUEUE_UPDATED emit. Each added URL is marked radio the moment its
+ * addToQueue succeeds, so the mark survives any later abort of the pipeline.
  *
  * Imperative shell: has IO, state, and side effects. All pure decisions
  * live in ../core/replenish.ts.
@@ -44,8 +45,9 @@ import {
 } from "../core/track-selection.js";
 import { getTrackUrlKey } from "../core/identity.js";
 import {
+  annotateRadioQueueTracks,
   getRadioQueueState,
-  recordExplicitRadioTracks,
+  recordRadioUrls,
   setRadioRecentArtists,
 } from "./radio-state.js";
 import { emitQueueUpdated } from "./emit-helpers.js";
@@ -130,9 +132,9 @@ export const runReplenishPipeline = async (
   const { candidates, trigger } = input;
   const logContext = input.logContext ?? {};
 
-  // Capture pre-radio queue snapshot for repeat protection and an accurate
-  // radioBoundaryIndex. LMS keeps previously played tracks in the queue even
-  // after mode→stop, so we measure BEFORE adding radio tracks.
+  // Capture pre-radio queue snapshot for repeat protection. LMS keeps
+  // previously played tracks in the queue even after mode→stop, so we measure
+  // BEFORE adding radio tracks.
   const preRadioQueueResult = await lmsClient.getQueue();
   if (!preRadioQueueResult.ok || preRadioQueueResult.value === undefined) {
     const queueFetchError = preRadioQueueResult.ok
@@ -187,166 +189,164 @@ export const runReplenishPipeline = async (
   // overwhelming LMS). Process ALL candidates until the batch is full.
   const targetBatchSize = computeTargetBatchSize(trigger);
 
-  const { artists: addedArtists, trackKeys: addedTrackKeys } =
-    await candidates.reduce(
-      async (accPromise: Promise<RadioAcc>, candidate): Promise<RadioAcc> => {
-        const acc = await accPromise;
-        const disabledDuringBatch = input.checkDisabled?.() ?? null;
-        if (disabledDuringBatch !== null) {
-          return acc;
-        }
+  const { artists: addedArtists } = await candidates.reduce(
+    async (accPromise: Promise<RadioAcc>, candidate): Promise<RadioAcc> => {
+      const acc = await accPromise;
+      const disabledDuringBatch = input.checkDisabled?.() ?? null;
+      if (disabledDuringBatch !== null) {
+        return acc;
+      }
 
-        // Batch is full — skip remaining candidates
-        if (acc.artists.length >= targetBatchSize) {
-          return acc;
-        }
+      // Batch is full — skip remaining candidates
+      if (acc.artists.length >= targetBatchSize) {
+        return acc;
+      }
 
-        // Skip if artist already added in this batch (NFD-normalized bidirectional
-        // match) — checked BEFORE searching LMS so duplicates cost no searches.
-        if (
-          acc.artists.some((added) => artistMatches(added, candidate.artist))
-        ) {
-          logger.info(
-            "Radio: skipping duplicate artist in batch — artist already queued in this batch",
-            {
-              event: "radio.duplicate_artist_skipped",
-              trigger,
-              artist: candidate.artist,
-              title: candidate.name,
-              ...logContext,
-            },
-          );
-          return acc;
-        }
-
-        const queryResults = await buildRadioSearchQueries(
-          candidate.artist,
-          candidate.name,
-        ).reduce<Promise<readonly SearchResult[]>>(
-          async (resultPromise, query) => {
-            const previousResults = await resultPromise;
-            if (previousResults.length > 0) {
-              return previousResults;
-            }
-
-            const searchResult = await lmsClient.search(query);
-            if (!searchResult.ok || searchResult.value.tracks.length === 0) {
-              return [];
-            }
-
-            return searchResult.value.tracks.filter((r) =>
-              artistMatches(r.artist, candidate.artist),
-            );
+      // Skip if artist already added in this batch (NFD-normalized bidirectional
+      // match) — checked BEFORE searching LMS so duplicates cost no searches.
+      if (acc.artists.some((added) => artistMatches(added, candidate.artist))) {
+        logger.info(
+          "Radio: skipping duplicate artist in batch — artist already queued in this batch",
+          {
+            event: "radio.duplicate_artist_skipped",
+            trigger,
+            artist: candidate.artist,
+            title: candidate.name,
+            ...logContext,
           },
-          Promise.resolve([] as readonly SearchResult[]),
         );
-        if (queryResults.length === 0) {
-          logger.warn("Radio: track not found in LMS — skipped", {
-            event: "radio.track_not_found",
-            trigger,
-            artist: candidate.artist,
-            title: candidate.name,
-            ...logContext,
-          });
-          return acc;
-        }
+        return acc;
+      }
 
-        // Select best quality track using source hierarchy scoring + tie-breaking
-        const selectResult = selectBestTrackUrl(queryResults);
-        if (selectResult.selectionError !== undefined) {
-          logger.warn(
-            "Radio: source hierarchy selection failed — using fallback lossless/bitrate comparison",
-            {
-              event: "radio.source_hierarchy_fallback",
-              trigger,
-              artist: candidate.artist,
-              title: candidate.name,
-              selectionError: selectResult.selectionError.type,
-              selectionMessage: selectResult.selectionError.message,
-              ...logContext,
-            },
+      const queryResults = await buildRadioSearchQueries(
+        candidate.artist,
+        candidate.name,
+      ).reduce<Promise<readonly SearchResult[]>>(
+        async (resultPromise, query) => {
+          const previousResults = await resultPromise;
+          if (previousResults.length > 0) {
+            return previousResults;
+          }
+
+          const searchResult = await lmsClient.search(query);
+          if (!searchResult.ok || searchResult.value.tracks.length === 0) {
+            return [];
+          }
+
+          return searchResult.value.tracks.filter((r) =>
+            artistMatches(r.artist, candidate.artist),
           );
-        }
-        const bestUrl = selectResult.url;
-        const bestUrlKey = getTrackUrlKey({ url: bestUrl });
-        if (bestUrl === undefined || bestUrlKey === undefined) {
-          logger.warn("Radio: could not determine best track URL — skipped", {
-            event: "radio.no_best_url",
-            trigger,
-            artist: candidate.artist,
-            title: candidate.name,
-            ...logContext,
-          });
-          return acc;
-        }
-
-        const repeatKey = computeRepeatKey(queryResults, bestUrl, candidate);
-        const verdict = evaluateCandidateForBatch({
-          acc,
-          queuedRepeatKeys: queuedTrackRepeatKeys,
-          queuedUrlKeys: queuedTrackUrlKeys,
-          candidateArtist: candidate.artist,
-          repeatKey,
-          urlKey: bestUrlKey,
-        });
-        // Unreachable: the intra-batch artist check ran before the LMS search
-        // against the same accumulator. Kept for verdict exhaustiveness.
-        if (verdict === "batch-artist-duplicate") {
-          return acc;
-        }
-        if (verdict === "recent-duplicate") {
-          logger.info("Radio: skipping recent duplicate track", {
-            event: "radio.recent_duplicate_skipped",
-            trigger,
-            artist: candidate.artist,
-            title: candidate.name,
-            ...logContext,
-          });
-          return acc;
-        }
-        if (verdict === "batch-url-duplicate") {
-          logger.warn(
-            "Radio: skipping duplicate URL — track already in queue batch",
-            {
-              event: "radio.duplicate_url_skipped",
-              trigger,
-              artist: candidate.artist,
-              title: candidate.name,
-              url: bestUrl,
-              ...logContext,
-            },
-          );
-          return acc;
-        }
-
-        const addResult = await lmsClient.addToQueue(bestUrl);
-        if (!addResult.ok) {
-          logger.warn("Radio: addToQueue failed — skipped", {
-            event: "radio.add_to_queue_failed",
-            trigger,
-            artist: candidate.artist,
-            title: candidate.name,
-            error: addResult.error,
-            ...logContext,
-          });
-          return acc;
-        }
-
-        logger.info("Radio: track added to queue", {
-          event: "radio.track_queued",
+        },
+        Promise.resolve([] as readonly SearchResult[]),
+      );
+      if (queryResults.length === 0) {
+        logger.warn("Radio: track not found in LMS — skipped", {
+          event: "radio.track_not_found",
           trigger,
           artist: candidate.artist,
           title: candidate.name,
           ...logContext,
         });
-        return acceptIntoBatch(acc, candidate.artist, bestUrlKey, repeatKey);
-      },
-      Promise.resolve({
-        artists: [] as readonly string[],
-        urls: [] as readonly string[],
-        trackKeys: [] as readonly string[],
-      }),
-    );
+        return acc;
+      }
+
+      // Select best quality track using source hierarchy scoring + tie-breaking
+      const selectResult = selectBestTrackUrl(queryResults);
+      if (selectResult.selectionError !== undefined) {
+        logger.warn(
+          "Radio: source hierarchy selection failed — using fallback lossless/bitrate comparison",
+          {
+            event: "radio.source_hierarchy_fallback",
+            trigger,
+            artist: candidate.artist,
+            title: candidate.name,
+            selectionError: selectResult.selectionError.type,
+            selectionMessage: selectResult.selectionError.message,
+            ...logContext,
+          },
+        );
+      }
+      const bestUrl = selectResult.url;
+      const bestUrlKey = getTrackUrlKey({ url: bestUrl });
+      if (bestUrl === undefined || bestUrlKey === undefined) {
+        logger.warn("Radio: could not determine best track URL — skipped", {
+          event: "radio.no_best_url",
+          trigger,
+          artist: candidate.artist,
+          title: candidate.name,
+          ...logContext,
+        });
+        return acc;
+      }
+
+      const repeatKey = computeRepeatKey(queryResults, bestUrl, candidate);
+      const verdict = evaluateCandidateForBatch({
+        acc,
+        queuedRepeatKeys: queuedTrackRepeatKeys,
+        queuedUrlKeys: queuedTrackUrlKeys,
+        candidateArtist: candidate.artist,
+        repeatKey,
+        urlKey: bestUrlKey,
+      });
+      // Unreachable: the intra-batch artist check ran before the LMS search
+      // against the same accumulator. Kept for verdict exhaustiveness.
+      if (verdict === "batch-artist-duplicate") {
+        return acc;
+      }
+      if (verdict === "recent-duplicate") {
+        logger.info("Radio: skipping recent duplicate track", {
+          event: "radio.recent_duplicate_skipped",
+          trigger,
+          artist: candidate.artist,
+          title: candidate.name,
+          ...logContext,
+        });
+        return acc;
+      }
+      if (verdict === "batch-url-duplicate") {
+        logger.warn(
+          "Radio: skipping duplicate URL — track already in queue batch",
+          {
+            event: "radio.duplicate_url_skipped",
+            trigger,
+            artist: candidate.artist,
+            title: candidate.name,
+            url: bestUrl,
+            ...logContext,
+          },
+        );
+        return acc;
+      }
+
+      const addResult = await lmsClient.addToQueue(bestUrl);
+      if (!addResult.ok) {
+        logger.warn("Radio: addToQueue failed — skipped", {
+          event: "radio.add_to_queue_failed",
+          trigger,
+          artist: candidate.artist,
+          title: candidate.name,
+          error: addResult.error,
+          ...logContext,
+        });
+        return acc;
+      }
+      recordRadioUrls([bestUrlKey]);
+
+      logger.info("Radio: track added to queue", {
+        event: "radio.track_queued",
+        trigger,
+        artist: candidate.artist,
+        title: candidate.name,
+        ...logContext,
+      });
+      return acceptIntoBatch(acc, candidate.artist, bestUrlKey, repeatKey);
+    },
+    Promise.resolve({
+      artists: [] as readonly string[],
+      urls: [] as readonly string[],
+      trackKeys: [] as readonly string[],
+    }),
+  );
 
   if (addedArtists.length === 0) {
     const disabledWithoutAdds = input.checkDisabled?.() ?? null;
@@ -454,10 +454,7 @@ export const runReplenishPipeline = async (
     };
   }
 
-  const queueProjection = recordExplicitRadioTracks(
-    queueResult.value,
-    addedTrackKeys,
-  );
+  const queueProjection = annotateRadioQueueTracks(queueResult.value);
   emitQueueUpdated(io, playerId, queueProjection);
 
   logger.info("Radio replenish succeeded", {

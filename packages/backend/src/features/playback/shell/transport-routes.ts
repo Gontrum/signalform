@@ -16,7 +16,10 @@ import {
 } from "../core/error-mappers.js";
 import { sendLmsError } from "../../../infrastructure/http-errors.js";
 import { recordUserTransportCommand } from "../../../infrastructure/transport-commands.js";
-import { clearRadioModeContexts } from "../../radio-mode/shell/radio-state.js";
+import {
+  clearRadioModeContexts,
+  recordQueueReplaced,
+} from "../../radio-mode/shell/radio-state.js";
 
 const PlayRequestSchema = z.object({
   trackUrl: z.string().min(1, "Track URL is required"),
@@ -100,6 +103,7 @@ export const registerTransportRoutes = (
           "LMS playback failed",
         );
       }
+      recordQueueReplaced();
       clearRadioModeContexts();
 
       const duration = Date.now() - startTime;

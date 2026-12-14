@@ -105,6 +105,22 @@ export const artistMatches = (
   return r.includes(c) || c.includes(r);
 };
 
+const artistIdentity = (name: string): string => normalizeArtist(name).trim();
+
+export const isSameArtist = (a: string, b: string): boolean => {
+  const identity = artistIdentity(a);
+  return identity !== "" && identity === artistIdentity(b);
+};
+
+export const hasReachedArtistCap = (
+  acceptedArtists: readonly string[],
+  artist: string,
+  maxPerArtist: number | undefined,
+): boolean =>
+  maxPerArtist !== undefined &&
+  acceptedArtists.filter((accepted) => isSameArtist(accepted, artist)).length >=
+    maxPerArtist;
+
 export const uniqueQueries = (
   queries: readonly string[],
 ): readonly string[] => {

@@ -47,7 +47,7 @@ export const createGenreRadioRoute = (
     );
 
     // Collect up to MAX_TRACKS playable URLs via sequential LMS searches
-    const { playableUrls } = await resolvePlayableUrls(
+    const { playableUrls, artists } = await resolvePlayableUrls(
       { lmsClient },
       candidates,
       MAX_TRACKS,
@@ -59,7 +59,10 @@ export const createGenreRadioRoute = (
         .send({ error: "No playable tracks found for genre" });
     }
 
-    await playAndQueue({ lmsClient }, playableUrls);
+    const started = await playAndQueue({ lmsClient }, playableUrls, artists);
+    if (!started.ok) {
+      return reply.status(503).send({ error: "LMS unavailable" });
+    }
 
     setGenreRadioContext({ genreName, page: 2 });
     setRadioModeEnabledState(true);

@@ -25,14 +25,10 @@ import type {
 import { createRadioEngine } from "./radio-service.js";
 import {
   getRadioQueueState,
+  recordRadioUrls,
   resetRadioRuntimeState,
   setRadioModeEnabledState,
-  setRadioQueueEntries,
 } from "./radio-state.js";
-import {
-  getQueueTrackRepeatKey,
-  getQueueTrackSignature,
-} from "../core/identity.js";
 
 const makeSimilarTrack = (
   artist: string,
@@ -495,6 +491,7 @@ describe("tracks added → player.queue.updated emitted", () => {
             position: 1,
             title: "Watermelon Man",
             artist: "Herbie Hancock",
+            url: makeLmsSearchResult("Herbie Hancock", "Watermelon Man").url,
             album: "Head Hunters",
             duration: 257,
             isCurrent: false,
@@ -1204,6 +1201,7 @@ describe("player.queue.updated emitted with radioBoundaryIndex: 0 after radio ad
             position: 1,
             title: "Watermelon Man",
             artist: "Herbie Hancock",
+            url: makeLmsSearchResult("Herbie Hancock", "Watermelon Man").url,
             album: "Head Hunters",
             duration: 257,
             isCurrent: false,
@@ -1322,6 +1320,7 @@ describe("radioBoundaryIndex equals pre-radio queue length when queue had prior 
             position: 3,
             title: "Watermelon Man",
             artist: "Herbie Hancock",
+            url: makeLmsSearchResult("Herbie Hancock", "Watermelon Man").url,
             album: "Head Hunters",
             duration: 257,
             isCurrent: false,
@@ -2109,6 +2108,7 @@ describe("queue-remove replenish flow", () => {
             position: 5,
             title: "Message in a Bottle",
             artist: "The Police",
+            url: makeLmsSearchResult("The Police", "Message in a Bottle").url,
             album: "Reggatta de Blanc",
             duration: 251,
             isCurrent: false,
@@ -2211,6 +2211,7 @@ describe("queue-remove replenish flow", () => {
             position: 2,
             title: "Watermelon Man",
             artist: "Herbie Hancock",
+            url: makeLmsSearchResult("Herbie Hancock", "Watermelon Man").url,
             album: "Head Hunters",
             duration: 257,
             isCurrent: false,
@@ -2295,6 +2296,7 @@ describe("queue-remove replenish flow", () => {
             position: 2,
             title: "Fresh Track",
             artist: "Fresh Artist",
+            url: makeLmsSearchResult("Fresh Artist", "Fresh Track").url,
             album: "Fresh Album",
             duration: 215,
             isCurrent: false,
@@ -2358,6 +2360,7 @@ describe("queue-remove replenish flow", () => {
         value: [
           {
             id: "duplicate-track",
+            url: "tidal://two-of-hearts.flc",
             position: 1,
             title: "Two of Hearts",
             artist: "Stacey Q",
@@ -2368,6 +2371,7 @@ describe("queue-remove replenish flow", () => {
           },
           {
             id: "duplicate-track",
+            url: "tidal://two-of-hearts.flc",
             position: 2,
             title: "Two of Hearts",
             artist: "Stacey Q",
@@ -2383,6 +2387,7 @@ describe("queue-remove replenish flow", () => {
         value: [
           {
             id: "duplicate-track",
+            url: "tidal://two-of-hearts.flc",
             position: 1,
             title: "Two of Hearts",
             artist: "Stacey Q",
@@ -2393,6 +2398,7 @@ describe("queue-remove replenish flow", () => {
           },
           {
             id: "duplicate-track",
+            url: "tidal://two-of-hearts.flc",
             position: 2,
             title: "Two of Hearts",
             artist: "Stacey Q",
@@ -2403,6 +2409,7 @@ describe("queue-remove replenish flow", () => {
           },
           {
             id: "radio-2",
+            url: makeLmsSearchResult("Madonna", "Vogue").url,
             position: 3,
             title: "Vogue",
             artist: "Madonna",
@@ -2422,26 +2429,7 @@ describe("queue-remove replenish flow", () => {
       mockLogger,
     );
 
-    setRadioQueueEntries([
-      {
-        position: 2,
-        repeatKey: getQueueTrackRepeatKey({
-          title: "Two of Hearts",
-          artist: "Stacey Q",
-        }),
-        signature: getQueueTrackSignature({
-          id: "duplicate-track",
-          position: 2,
-          title: "Two of Hearts",
-          artist: "Stacey Q",
-          album: "Better Than Heaven",
-          duration: 240,
-          isCurrent: false,
-          source: "tidal",
-          addedBy: "radio",
-        }),
-      },
-    ]);
+    recordRadioUrls(["tidal://two-of-hearts.flc"]);
 
     await engine.replenishAfterRemoval("Stacey Q", "Two of Hearts");
 
@@ -2619,21 +2607,15 @@ describe("replenishAfterRemoval vs handleQueueEnd concurrency", () => {
   });
 });
 
-describe("resetRadioRuntimeState clears radioBoundaryIndex", () => {
-  test("radioBoundaryIndex is null after reset", async () => {
-    const {
-      getRadioQueueState,
-      setRadioBoundaryIndex,
-      resetRadioRuntimeState,
-    } = await import("./radio-state.js");
+describe("resetRadioRuntimeState clears the radio runtime state", () => {
+  test("radio URLs, processing flag and recent artists are empty after reset", () => {
+    recordRadioUrls(["tidal://radio-current.flc"]);
+    expect(getRadioQueueState().radioUrlCounts).toEqual({
+      "tidal://radio-current.flc": 1,
+    });
 
-    // Set a non-null boundary
-    setRadioBoundaryIndex(5);
-    expect(getRadioQueueState().radioBoundaryIndex).toBe(5);
-
-    // Reset should clear it
     resetRadioRuntimeState();
-    expect(getRadioQueueState().radioBoundaryIndex).toBeNull();
+    expect(getRadioQueueState().radioUrlCounts).toEqual({});
     expect(getRadioQueueState().isProcessing).toBe(false);
     expect(getRadioQueueState().recentArtists).toEqual([]);
   });
@@ -2744,6 +2726,7 @@ describe("radio mode lifecycle", () => {
         value: [
           {
             id: "radio-current",
+            url: "tidal://radio-current.flc",
             position: 1,
             title: "Current Radio",
             artist: "Radio Artist",
@@ -2754,6 +2737,7 @@ describe("radio mode lifecycle", () => {
           },
           {
             id: "radio-next",
+            url: "tidal://radio-next.flc",
             position: 2,
             title: "Next Radio",
             artist: "Radio Artist",
@@ -2769,6 +2753,7 @@ describe("radio mode lifecycle", () => {
         value: [
           {
             id: "radio-current",
+            url: "tidal://radio-current.flc",
             position: 1,
             title: "Current Radio",
             artist: "Radio Artist",
@@ -2787,44 +2772,7 @@ describe("radio mode lifecycle", () => {
       "player-1",
       mockLogger,
     );
-    setRadioQueueEntries([
-      {
-        position: 1,
-        repeatKey: getQueueTrackRepeatKey({
-          title: "Current Radio",
-          artist: "Radio Artist",
-        }),
-        signature: getQueueTrackSignature({
-          id: "radio-current",
-          position: 1,
-          title: "Current Radio",
-          artist: "Radio Artist",
-          album: "Radio Album",
-          duration: 180,
-          isCurrent: true,
-          addedBy: "radio",
-          source: "tidal",
-        }),
-      },
-      {
-        position: 2,
-        repeatKey: getQueueTrackRepeatKey({
-          title: "Next Radio",
-          artist: "Radio Artist",
-        }),
-        signature: getQueueTrackSignature({
-          id: "radio-next",
-          position: 2,
-          title: "Next Radio",
-          artist: "Radio Artist",
-          album: "Radio Album",
-          duration: 180,
-          isCurrent: false,
-          addedBy: "radio",
-          source: "tidal",
-        }),
-      },
-    ]);
+    recordRadioUrls(["tidal://radio-current.flc", "tidal://radio-next.flc"]);
 
     const result = await engine.setModeEnabled(false);
 
@@ -2854,6 +2802,7 @@ describe("radio mode lifecycle", () => {
       value: [
         {
           id: "radio-current",
+          url: "tidal://radio-current.flc",
           position: 1,
           title: "Current Radio",
           artist: "Radio Artist",
@@ -2864,6 +2813,7 @@ describe("radio mode lifecycle", () => {
         },
         {
           id: "radio-next",
+          url: "tidal://radio-next.flc",
           position: 2,
           title: "Next Radio",
           artist: "Radio Artist",
@@ -2885,6 +2835,7 @@ describe("radio mode lifecycle", () => {
       value: [
         {
           id: "radio-current",
+          url: "tidal://radio-current.flc",
           position: 1,
           title: "Current Radio",
           artist: "Radio Artist",
@@ -2903,44 +2854,7 @@ describe("radio mode lifecycle", () => {
       "player-1",
       mockLogger,
     );
-    setRadioQueueEntries([
-      {
-        position: 1,
-        repeatKey: getQueueTrackRepeatKey({
-          title: "Current Radio",
-          artist: "Radio Artist",
-        }),
-        signature: getQueueTrackSignature({
-          id: "radio-current",
-          position: 1,
-          title: "Current Radio",
-          artist: "Radio Artist",
-          album: "Radio Album",
-          duration: 180,
-          isCurrent: true,
-          addedBy: "radio",
-          source: "tidal",
-        }),
-      },
-      {
-        position: 2,
-        repeatKey: getQueueTrackRepeatKey({
-          title: "Next Radio",
-          artist: "Radio Artist",
-        }),
-        signature: getQueueTrackSignature({
-          id: "radio-next",
-          position: 2,
-          title: "Next Radio",
-          artist: "Radio Artist",
-          album: "Radio Album",
-          duration: 180,
-          isCurrent: false,
-          addedBy: "radio",
-          source: "tidal",
-        }),
-      },
-    ]);
+    recordRadioUrls(["tidal://radio-current.flc", "tidal://radio-next.flc"]);
 
     const disablePromise = engine.setModeEnabled(false);
     await Promise.resolve();
@@ -2964,6 +2878,7 @@ describe("radio mode lifecycle", () => {
       value: [
         {
           id: "radio-current",
+          url: "tidal://radio-current.flc",
           position: 1,
           title: "Current Radio",
           artist: "Radio Artist",
@@ -2974,6 +2889,7 @@ describe("radio mode lifecycle", () => {
         },
         {
           id: "radio-next",
+          url: "tidal://radio-next.flc",
           position: 2,
           title: "Next Radio",
           artist: "Radio Artist",
@@ -2999,44 +2915,7 @@ describe("radio mode lifecycle", () => {
       "player-1",
       mockLogger,
     );
-    setRadioQueueEntries([
-      {
-        position: 1,
-        repeatKey: getQueueTrackRepeatKey({
-          title: "Current Radio",
-          artist: "Radio Artist",
-        }),
-        signature: getQueueTrackSignature({
-          id: "radio-current",
-          position: 1,
-          title: "Current Radio",
-          artist: "Radio Artist",
-          album: "Radio Album",
-          duration: 180,
-          isCurrent: true,
-          addedBy: "radio",
-          source: "tidal",
-        }),
-      },
-      {
-        position: 2,
-        repeatKey: getQueueTrackRepeatKey({
-          title: "Next Radio",
-          artist: "Radio Artist",
-        }),
-        signature: getQueueTrackSignature({
-          id: "radio-next",
-          position: 2,
-          title: "Next Radio",
-          artist: "Radio Artist",
-          album: "Radio Album",
-          duration: 180,
-          isCurrent: false,
-          addedBy: "radio",
-          source: "tidal",
-        }),
-      },
-    ]);
+    recordRadioUrls(["tidal://radio-current.flc", "tidal://radio-next.flc"]);
 
     const result = await engine.setModeEnabled(false);
 

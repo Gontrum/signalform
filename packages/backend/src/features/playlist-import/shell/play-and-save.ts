@@ -3,6 +3,7 @@ import type { LmsClient } from "../../../adapters/lms-client/index.js";
 import { getUserFriendlyErrorMessage } from "../../playback/core/error-mappers.js";
 import { sendLmsError } from "../../../infrastructure/http-errors.js";
 import { recordUserTransportCommand } from "../../../infrastructure/transport-commands.js";
+import { recordQueueReplaced } from "../../radio-mode/shell/radio-state.js";
 
 const countAppended = async (
   lmsClient: LmsClient,
@@ -37,6 +38,7 @@ export const playQueueAndMaybeSave = async (
       "LMS play failed during playlist import",
     );
   }
+  recordQueueReplaced();
 
   const rest = playableUrls.slice(1);
   const appended = await countAppended(lmsClient, rest);

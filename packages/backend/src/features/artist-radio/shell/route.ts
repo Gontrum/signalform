@@ -5,7 +5,16 @@ import type { DiscoveryClient } from "../../../adapters/discovery-client/index.j
 import { buildArtistRadioSeeds } from "../core/service.js";
 import { normalizeArtist } from "../../../infrastructure/normalizeArtist.js";
 import { recordUserTransportCommand } from "../../../infrastructure/transport-commands.js";
-import { clearRadioModeContexts } from "../../radio-mode/shell/radio-state.js";
+import { getTrackUrlKey } from "../../radio-mode/core/identity.js";
+import {
+  clearRadioModeContexts,
+  getRadioMarks,
+  setRadioMarks,
+} from "../../radio-mode/shell/radio-state.js";
+import {
+  clampRadioUrlsToLmsQueue,
+  recordRadioStart,
+} from "../../radio-mode/shell/start-pipeline.js";
 
 const StartArtistRadioBodySchema = z.object({
   artistName: z.string().trim().min(1, "Artist name is required"),
@@ -85,20 +94,23 @@ export const createArtistRadioRoute = (
             const r = normalizeArtist(t.artist);
             return r.includes(norm) || norm.includes(r);
           });
-          if (match !== undefined) {
-            return match.url;
+          if (match !== undefined && match.url.length > 0) {
+            return { url: match.url, artist: seed.artist };
           }
           return undefined;
         }),
       );
 
-      const playableUrls = [
-        ...new Set(
-          searchResults.filter(
-            (u): u is string => typeof u === "string" && u.length > 0,
-          ),
-        ),
-      ].slice(0, 12);
+      const playable = searchResults
+        .filter((found) => found !== undefined)
+        .filter(
+          (found, index, all) =>
+            all.findIndex(
+              (other) => getTrackUrlKey(other) === getTrackUrlKey(found),
+            ) === index,
+        )
+        .slice(0, 12);
+      const playableUrls = playable.map((found) => found.url);
 
       if (playableUrls.length === 0) {
         return reply.code(404).send({
@@ -116,8 +128,14 @@ export const createArtistRadioRoute = (
       }
 
       recordUserTransportCommand();
+      const previousMarks = getRadioMarks();
+      recordRadioStart(
+        playableUrls,
+        playable.map((found) => found.artist),
+      );
       const playResult = await lmsClient.play(firstUrl);
       if (!playResult.ok) {
+        setRadioMarks(previousMarks);
         return reply.code(503).send({
           message: "LMS not reachable",
           code: "LMS_UNREACHABLE",
@@ -125,9 +143,12 @@ export const createArtistRadioRoute = (
       }
       clearRadioModeContexts();
 
-      await Promise.all(
+      const addResults = await Promise.all(
         playableUrls.slice(1).map((url) => lmsClient.addToQueue(url)),
       );
+      if (addResults.some((addResult) => !addResult.ok)) {
+        await clampRadioUrlsToLmsQueue(lmsClient);
+      }
 
       return reply
         .code(200)

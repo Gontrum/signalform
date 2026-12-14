@@ -7,22 +7,19 @@ import {
   getRadioQueueState,
   incrementGenreRadioPage,
   incrementPersonalRadioCycle,
-  recordExplicitRadioTracks,
+  clampRadioUrlsToQueue,
+  recordQueueRemovals,
+  recordQueueReplaced,
+  recordRadioUrls,
   resetRadioRuntimeState,
   setGenreRadioContext,
   setLovedRadioContext,
   setPersonalRadioContext,
-  setRadioBoundaryIndex,
   setRadioModeEnabledState,
-  setRadioQueueEntries,
   setRadioRecentArtists,
   setRequestedRadioModeEnabledState,
   setSuppressedQueueEnd,
 } from "./radio-state.js";
-import {
-  getQueueTrackRepeatKey,
-  getQueueTrackSignature,
-} from "../core/identity.js";
 
 const makeQueueTrack = (overrides: Partial<QueueTrack>): QueueTrack => ({
   id: "track-1",
@@ -32,186 +29,216 @@ const makeQueueTrack = (overrides: Partial<QueueTrack>): QueueTrack => ({
   album: "Better Than Heaven",
   duration: 240,
   isCurrent: false,
-  addedBy: "user",
   source: "tidal",
   ...overrides,
 });
+
+const addedByTrackId = (
+  tracks: readonly QueueTrack[],
+): Readonly<Record<string, QueueTrack["addedBy"]>> =>
+  Object.fromEntries(tracks.map((track) => [track.id, track.addedBy]));
+
+const mixedQueue: readonly QueueTrack[] = [
+  makeQueueTrack({ id: "radio-a", position: 1, url: "tidal://a.flc" }),
+  makeQueueTrack({ id: "user-b", position: 2, url: "tidal://b.flc" }),
+  makeQueueTrack({ id: "radio-c", position: 3, url: "tidal://c.flc" }),
+  makeQueueTrack({ id: "user-d", position: 4, url: "tidal://d.flc" }),
+];
 
 describe("radio-state", () => {
   beforeEach(() => {
     resetRadioRuntimeState();
   });
 
-  it("prefers the latest matching queue occurrence when radio tracks duplicate earlier songs", () => {
-    const manualDuplicate = makeQueueTrack({
-      id: "manual-duplicate",
-      position: 5,
-    });
-    const radioDuplicate = makeQueueTrack({
-      id: "radio-duplicate",
-      position: 6,
-      addedBy: "radio",
-    });
-    const laterRadioTrack = makeQueueTrack({
-      id: "radio-later",
-      position: 7,
-      title: "Vogue",
-      artist: "Madonna",
-      album: "The Immaculate Collection",
-      addedBy: "radio",
-      source: "local",
-    });
+  it("marks recorded URLs as radio even when interleaved with user tracks", () => {
+    recordRadioUrls(["tidal://c.flc", "tidal://a.flc"]);
 
-    setRadioQueueEntries([
-      {
-        position: radioDuplicate.position,
-        repeatKey: getQueueTrackRepeatKey(radioDuplicate),
-        signature: getQueueTrackSignature(radioDuplicate),
-      },
-      {
-        position: laterRadioTrack.position,
-        repeatKey: getQueueTrackRepeatKey(laterRadioTrack),
-        signature: getQueueTrackSignature(laterRadioTrack),
-      },
-    ]);
+    const projection = annotateRadioQueueTracks(mixedQueue);
 
-    const projection = annotateRadioQueueTracks([
-      manualDuplicate,
-      radioDuplicate,
-      laterRadioTrack,
-    ]);
-
-    expect(projection.tracks.map((track) => track.addedBy)).toEqual([
-      "user",
-      "radio",
-      "radio",
-    ]);
-    expect(projection.radioBoundaryIndex).toBe(1);
+    expect(addedByTrackId(projection.tracks)).toEqual({
+      "radio-a": "radio",
+      "user-b": "user",
+      "radio-c": "radio",
+      "user-d": "user",
+    });
+    expect(projection.radioBoundaryIndex).toBe(0);
+    expect(projection.radioModeActive).toBe(true);
   });
 
-  it("does not double-count surviving radio tracks when queue-remove replenishment appends explicit radio tracks", () => {
-    const manualDuplicate = makeQueueTrack({
-      id: "duplicate-track",
-      position: 1,
-    });
-    const survivingRadioDuplicate = makeQueueTrack({
-      id: "duplicate-track",
-      position: 2,
-      addedBy: "radio",
-    });
-    const appendedRadioTrack = makeQueueTrack({
-      id: "appended-radio-track",
-      position: 3,
-      title: "Vogue",
-      artist: "Madonna",
-      album: "The Immaculate Collection",
-      addedBy: "radio",
-      source: "local",
-    });
+  it("marks nothing as radio when no URL was recorded", () => {
+    const projection = annotateRadioQueueTracks(mixedQueue);
 
-    setRadioQueueEntries([
-      {
-        position: 2,
-        repeatKey: getQueueTrackRepeatKey(survivingRadioDuplicate),
-        signature: getQueueTrackSignature(survivingRadioDuplicate),
-      },
-    ]);
+    expect(addedByTrackId(projection.tracks)).toEqual({
+      "radio-a": "user",
+      "user-b": "user",
+      "radio-c": "user",
+      "user-d": "user",
+    });
+    expect(projection.radioBoundaryIndex).toBeNull();
+  });
 
-    const projection = recordExplicitRadioTracks(
-      [manualDuplicate, survivingRadioDuplicate, appendedRadioTrack],
-      [getQueueTrackRepeatKey(appendedRadioTrack)],
+  it("does not forget radio tracks when a read sees an empty queue in between", () => {
+    recordRadioUrls(["tidal://a.flc", "tidal://c.flc"]);
+
+    expect(annotateRadioQueueTracks([]).tracks).toEqual([]);
+    const projection = annotateRadioQueueTracks(mixedQueue);
+
+    expect(addedByTrackId(projection.tracks)).toEqual({
+      "radio-a": "radio",
+      "user-b": "user",
+      "radio-c": "radio",
+      "user-d": "user",
+    });
+    expect(getRadioQueueState().radioUrlCounts).toEqual({
+      "tidal://a.flc": 1,
+      "tidal://c.flc": 1,
+    });
+  });
+
+  it("keeps a track radio when its title and artist change but its URL does not", () => {
+    recordRadioUrls(["tidal://c.flc"]);
+    annotateRadioQueueTracks(mixedQueue);
+
+    const projection = annotateRadioQueueTracks(
+      mixedQueue.map((track) => ({
+        ...track,
+        title: `${track.title} (Remastered)`,
+        artist: "Unknown Artist",
+      })),
     );
 
-    expect(projection.tracks.map((track) => track.addedBy)).toEqual([
-      "user",
-      "radio",
-      "radio",
-    ]);
-    expect(projection.radioBoundaryIndex).toBe(1);
+    expect(addedByTrackId(projection.tracks)).toEqual({
+      "radio-a": "user",
+      "user-b": "user",
+      "radio-c": "radio",
+      "user-d": "user",
+    });
   });
 
-  it("keeps radio provenance when LMS metadata drifts between snapshots", () => {
-    const originalRadioTrack = makeQueueTrack({
-      id: "radio-track",
-      position: 2,
-      addedBy: "radio",
-      source: "tidal",
-      album: "Better Than Heaven",
-    });
-
-    setRadioQueueEntries([
-      {
-        position: originalRadioTrack.position,
-        repeatKey: getQueueTrackRepeatKey(originalRadioTrack),
-        signature: getQueueTrackSignature(originalRadioTrack),
-      },
-    ]);
+  it("marks only the later occurrence when a radio track duplicates an earlier user track", () => {
+    recordRadioUrls(["tidal://dup.flc"]);
 
     const projection = annotateRadioQueueTracks([
-      makeQueueTrack({
-        id: "manual-track",
-        position: 1,
-      }),
-      makeQueueTrack({
-        id: "lms-drifted-track",
-        position: 2,
-        album: "Better Than Heaven (Deluxe)",
-        source: "local",
-      }),
+      makeQueueTrack({ id: "user-dup", position: 1, url: "tidal://dup.flc" }),
+      makeQueueTrack({ id: "user-x", position: 2, url: "tidal://x.flc" }),
+      makeQueueTrack({ id: "radio-dup", position: 3, url: "tidal://dup.flc" }),
     ]);
 
-    expect(projection.tracks.map((track) => track.addedBy)).toEqual([
-      "user",
-      "radio",
-    ]);
-    expect(projection.radioBoundaryIndex).toBe(1);
+    expect(addedByTrackId(projection.tracks)).toEqual({
+      "user-dup": "user",
+      "user-x": "user",
+      "radio-dup": "radio",
+    });
+    expect(projection.radioBoundaryIndex).toBe(2);
   });
 
-  it("marks only explicit radio additions when manual tracks are appended concurrently", () => {
-    const firstUserTrack = makeQueueTrack({
-      id: "user-track-1",
-      position: 1,
-      title: "Drowned World",
-      artist: "Madonna",
-      album: "Ray of Light",
+  it("reports radioModeActive false when radio mode is disabled", () => {
+    setRadioModeEnabledState(false);
+
+    expect(annotateRadioQueueTracks(mixedQueue).radioModeActive).toBe(false);
+  });
+
+  describe("clampRadioUrlsToQueue", () => {
+    const withoutPosition = (position: number): readonly QueueTrack[] =>
+      mixedQueue
+        .filter((track) => track.position !== position)
+        .map((track, index) => ({ ...track, position: index + 1 }));
+
+    it("clamps the counts to the queue it is given", () => {
+      recordRadioUrls(["tidal://a.flc", "tidal://c.flc"]);
+
+      const projection = clampRadioUrlsToQueue(withoutPosition(3));
+
+      expect(getRadioQueueState().radioUrlCounts).toEqual({
+        "tidal://a.flc": 1,
+      });
+      expect(addedByTrackId(projection.tracks)).toEqual({
+        "radio-a": "radio",
+        "user-b": "user",
+        "user-d": "user",
+      });
     });
-    const secondUserTrack = makeQueueTrack({
-      id: "user-track-2",
-      position: 2,
-      title: "Ray of Light",
-      artist: "Madonna",
-      album: "Ray of Light",
-    });
-    const concurrentManualTrack = makeQueueTrack({
-      id: "manual-track-3",
-      position: 3,
-      title: "Skin",
-      artist: "Madonna",
-      album: "Veronica Electronica",
-      source: "local",
-    });
-    const radioTrack = makeQueueTrack({
-      id: "radio-track-4",
-      position: 4,
-      title: "Message in a Bottle",
-      artist: "The Police",
-      album: "Reggatta de Blanc",
-      addedBy: "radio",
-      source: "tidal",
+  });
+
+  describe("recordQueueRemovals", () => {
+    it("forgets exactly the removed radio tracks, whatever order the positions arrive in", () => {
+      recordRadioUrls(["tidal://a.flc", "tidal://c.flc"]);
+
+      recordQueueRemovals(mixedQueue, [2, 3]);
+
+      expect(getRadioQueueState().radioUrlCounts).toEqual({
+        "tidal://a.flc": 1,
+      });
     });
 
-    const projection = recordExplicitRadioTracks(
-      [firstUserTrack, secondUserTrack, concurrentManualTrack, radioTrack],
-      [getQueueTrackRepeatKey(radioTrack)],
-    );
+    it("forgets both radio occurrences of one URL and leaves the user occurrence unmarked", () => {
+      const queue = [
+        makeQueueTrack({ id: "user-dup", position: 1, url: "tidal://dup.flc" }),
+        makeQueueTrack({
+          id: "radio-dup-1",
+          position: 2,
+          url: "tidal://dup.flc",
+        }),
+        makeQueueTrack({ id: "user-x", position: 3, url: "tidal://x.flc" }),
+        makeQueueTrack({
+          id: "radio-dup-2",
+          position: 4,
+          url: "tidal://dup.flc",
+        }),
+      ];
+      recordRadioUrls(["tidal://dup.flc", "tidal://dup.flc"]);
 
-    expect(projection.tracks.map((track) => track.addedBy)).toEqual([
-      "user",
-      "user",
-      "user",
-      "radio",
-    ]);
-    expect(projection.radioBoundaryIndex).toBe(3);
+      recordQueueRemovals(queue, [2, 4]);
+
+      expect(getRadioQueueState().radioUrlCounts).toEqual({});
+      expect(
+        addedByTrackId(
+          annotateRadioQueueTracks([queue[0]!, { ...queue[2]!, position: 2 }])
+            .tracks,
+        ),
+      ).toEqual({ "user-dup": "user", "user-x": "user" });
+    });
+  });
+
+  describe("recordQueueReplaced", () => {
+    it("clears the radio URLs and the recent artists but keeps isEnabled and the contexts", () => {
+      setRadioModeEnabledState(false);
+      setGenreRadioContext({ genreName: "jazz", page: 3 });
+      setRadioRecentArtists(["Fleetwood Mac"]);
+      recordRadioUrls(["tidal://a.flc"]);
+
+      recordQueueReplaced();
+
+      const state = getRadioQueueState();
+      expect(state.radioUrlCounts).toEqual({});
+      expect(state.recentArtists).toEqual([]);
+      expect(state.isEnabled).toBe(false);
+      expect(state.genreRadioContext).toEqual({ genreName: "jazz", page: 3 });
+      expect(
+        addedByTrackId(annotateRadioQueueTracks(mixedQueue).tracks),
+      ).toEqual({
+        "radio-a": "user",
+        "user-b": "user",
+        "radio-c": "user",
+        "user-d": "user",
+      });
+    });
+
+    it("keeps radio mode enabled when it was enabled", () => {
+      recordRadioUrls(["tidal://a.flc"]);
+
+      recordQueueReplaced();
+
+      expect(getRadioQueueState().isEnabled).toBe(true);
+    });
+  });
+
+  it("resetRadioRuntimeState clears the radio URLs", () => {
+    recordRadioUrls(["tidal://a.flc"]);
+
+    resetRadioRuntimeState();
+
+    expect(getRadioQueueState().radioUrlCounts).toEqual({});
   });
 });
 
@@ -334,12 +361,6 @@ describe("clearing the radio mode contexts", () => {
     setLovedRadioContext({ username: "testuser" });
   };
 
-  const queueEntry = {
-    position: 4,
-    repeatKey: "repeat-key",
-    signature: "signature",
-  };
-
   beforeEach(() => {
     resetRadioRuntimeState();
   });
@@ -360,8 +381,7 @@ describe("clearing the radio mode contexts", () => {
     setRadioModeEnabledState(false);
     setRequestedRadioModeEnabledState(true);
     setRadioRecentArtists(["Fleetwood Mac", "Misfits"]);
-    setRadioBoundaryIndex(4);
-    setRadioQueueEntries([queueEntry]);
+    recordRadioUrls(["tidal://a.flc"]);
     setSuppressedQueueEnd({ trackId: "t1", artist: "A", title: "T" });
 
     clearRadioModeContexts();
@@ -370,8 +390,7 @@ describe("clearing the radio mode contexts", () => {
     expect(state.isEnabled).toBe(false);
     expect(state.requestedEnabledState).toBe(true);
     expect(state.recentArtists).toEqual(["Fleetwood Mac", "Misfits"]);
-    expect(state.radioBoundaryIndex).toBe(4);
-    expect(state.radioQueueEntries).toEqual([queueEntry]);
+    expect(state.radioUrlCounts).toEqual({ "tidal://a.flc": 1 });
     expect(state.suppressedQueueEnd).toEqual({
       trackId: "t1",
       artist: "A",
@@ -384,8 +403,7 @@ describe("clearing the radio mode contexts", () => {
     setRadioModeEnabledState(false);
     setRequestedRadioModeEnabledState(true);
     setRadioRecentArtists(["Fleetwood Mac"]);
-    setRadioBoundaryIndex(4);
-    setRadioQueueEntries([queueEntry]);
+    recordRadioUrls(["tidal://a.flc"]);
     setSuppressedQueueEnd({ trackId: "t1", artist: "A", title: "T" });
 
     clearRadioQueueRuntimeState();
@@ -395,8 +413,7 @@ describe("clearing the radio mode contexts", () => {
     expect(state.personalRadioContext).toBeUndefined();
     expect(state.lovedRadioContext).toBeUndefined();
     expect(state.recentArtists).toEqual([]);
-    expect(state.radioBoundaryIndex).toBeNull();
-    expect(state.radioQueueEntries).toEqual([]);
+    expect(state.radioUrlCounts).toEqual({});
     expect(state.suppressedQueueEnd).toBeUndefined();
     expect(state.requestedEnabledState).toBeUndefined();
     expect(state.isEnabled).toBe(false);

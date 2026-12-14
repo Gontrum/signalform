@@ -29,6 +29,7 @@ const createListenBrainzClientMock = vi.fn();
 const setupWebSocketMock = vi.fn();
 const startStatusPollingMock = vi.fn();
 const registerFrontendDeliveryMock = vi.fn();
+const createRadioEngineMock = vi.fn();
 
 vi.mock("./infrastructure/config", () => ({
   loadConfig: loadConfigMock,
@@ -54,6 +55,17 @@ vi.mock("./infrastructure/websocket", () => ({
   setupWebSocket: setupWebSocketMock,
   startStatusPolling: startStatusPollingMock,
 }));
+
+vi.mock("./features/radio-mode/index.js", async () => {
+  const actual = await vi.importActual<
+    typeof import("./features/radio-mode/index.js")
+  >("./features/radio-mode/index.js");
+
+  return {
+    ...actual,
+    createRadioEngine: createRadioEngineMock,
+  };
+});
 
 vi.mock("./infrastructure/frontend-delivery.js", async () => {
   const actual = await vi.importActual<
@@ -101,6 +113,11 @@ describe("createServer discovery dependencies", () => {
     }));
     startStatusPollingMock.mockImplementation(() => vi.fn());
     registerFrontendDeliveryMock.mockResolvedValue(false);
+    createRadioEngineMock.mockReturnValue({
+      handleQueueEnd: vi.fn(),
+      replenishAfterRemoval: vi.fn(),
+      setModeEnabled: vi.fn(),
+    });
   });
 
   afterEach(async () => {
@@ -170,6 +187,17 @@ describe("createServer discovery dependencies", () => {
       createLoggerMock.mock.results[0]?.value;
     expect(logger?.warn).toHaveBeenCalledWith("disk full", {
       event: "discovery.cache_error",
+    });
+  });
+
+  it("stores the radio state next to config.json", async () => {
+    const { createServer } = await import("./server.js");
+
+    await createServer();
+
+    expect(createRadioEngineMock).toHaveBeenCalledTimes(1);
+    expect(createRadioEngineMock.mock.calls[0]?.[5]).toEqual({
+      stateFilePath: path.join(process.cwd(), "radio-state.json"),
     });
   });
 });

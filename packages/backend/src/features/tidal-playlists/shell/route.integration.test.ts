@@ -22,6 +22,33 @@ import {
   type TidalTrackRaw,
 } from "../../../adapters/lms-client/index.js";
 
+import {
+  annotateRadioQueueTracks,
+  getRadioQueueState,
+  recordRadioUrls,
+  resetRadioRuntimeState,
+  setRadioModeEnabledState,
+  setRadioRecentArtists,
+} from "../../radio-mode/shell/radio-state.js";
+
+const addedByInQueue = (
+  urls: readonly string[],
+): Readonly<Record<string, string | undefined>> =>
+  Object.fromEntries(
+    annotateRadioQueueTracks(
+      urls.map((url, index) => ({
+        id: url,
+        position: index + 1,
+        title: "Title reported by LMS",
+        artist: "Artist reported by LMS",
+        album: "Album",
+        duration: 200,
+        isCurrent: index === 0,
+        url,
+      })),
+    ).tracks.map((track) => [track.id, track.addedBy]),
+  );
+
 const defaultLmsConfig: LmsConfig = {
   host: "localhost",
   port: 9000,
@@ -271,6 +298,59 @@ describe("POST /api/playback/play-tidal-playlist", () => {
 
   afterEach(async () => {
     await server.close();
+  });
+
+  describe("with radio tracks in the queue that is replaced", () => {
+    beforeEach(() => {
+      resetRadioRuntimeState();
+      recordRadioUrls(["tidal://old-radio.flc"]);
+      setRadioRecentArtists(["Fleetwood Mac"]);
+    });
+
+    afterEach(() => {
+      resetRadioRuntimeState();
+    });
+
+    it("projects an old radio URL as user once the playlist plays", async () => {
+      setRadioModeEnabledState(false);
+      mockLmsClient.playTidalPlaylist.mockResolvedValue(ok(undefined));
+
+      const response = await playPlaylist({ id: "3.0" });
+
+      expect(response.statusCode).toBe(204);
+      expect(
+        addedByInQueue(["tidal://playlist-1.flc", "tidal://old-radio.flc"]),
+      ).toEqual({
+        "tidal://playlist-1.flc": "user",
+        "tidal://old-radio.flc": "user",
+      });
+      expect(getRadioQueueState().recentArtists).toEqual([]);
+      expect(getRadioQueueState().isEnabled).toBe(false);
+    });
+
+    it("keeps the radio marks and recent artists when LMS fails to play (503)", async () => {
+      mockLmsClient.playTidalPlaylist.mockResolvedValue(
+        err({ type: "NetworkError", message: "ECONNREFUSED" }),
+      );
+
+      const response = await playPlaylist({ id: "3.0" });
+
+      expect(response.statusCode).toBe(503);
+      expect(addedByInQueue(["tidal://old-radio.flc"])).toEqual({
+        "tidal://old-radio.flc": "radio",
+      });
+      expect(getRadioQueueState().recentArtists).toEqual(["Fleetwood Mac"]);
+    });
+
+    it("keeps the radio marks when the request is rejected with 400", async () => {
+      const response = await playPlaylist({});
+
+      expect(response.statusCode).toBe(400);
+      expect(addedByInQueue(["tidal://old-radio.flc"])).toEqual({
+        "tidal://old-radio.flc": "radio",
+      });
+      expect(getRadioQueueState().recentArtists).toEqual(["Fleetwood Mac"]);
+    });
   });
 
   it("returns 204 and calls playTidalPlaylist with exactly the given id", async () => {

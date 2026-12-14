@@ -17,7 +17,9 @@ import type {
 } from "../../../adapters/lms-client/index.js";
 import { err, ok, type QueueTrack, type Result } from "@signalform/shared";
 import {
-  recordQueueRemoval,
+  clampRadioUrlsToQueue,
+  getRadioQueueState,
+  recordQueueRemovals,
   setSuppressedQueueEnd,
 } from "../../radio-mode/shell/radio-state.js";
 
@@ -76,23 +78,19 @@ type PreRemovalRadioContext = {
 // than one 150-line block — see the numbered comments in
 // handleQueueRemoval itself.
 
-/**
- * Step 1 — Capture the pre-removal queue as radio-replenishment context.
- *
- * Radio replenishment needs to know which track is about to be removed, so
- * we snapshot the queue *before* the LMS mutation runs. If the snapshot
- * fails (or radio removal isn't configured), we log a warning and continue —
- * this is best-effort context, not a hard dependency for the removal itself.
- */
+// Step 1 — snapshot before the LMS mutation: afterwards the removed track can no longer be identified.
 const capturePreRemovalRadioContext = async (
   trackIndex: number,
   lmsClient: LmsClient,
   log: FastifyBaseLogger,
   radioRemovalPolicy: RadioRemovalPolicy | undefined,
 ): Promise<PreRemovalRadioContext> => {
-  const preRemovalQueueResult = radioRemovalPolicy
-    ? await lmsClient.getQueue()
-    : undefined;
+  const hasRadioUrls =
+    Object.keys(getRadioQueueState().radioUrlCounts).length > 0;
+  const preRemovalQueueResult =
+    radioRemovalPolicy !== undefined || hasRadioUrls
+      ? await lmsClient.getQueue()
+      : undefined;
 
   const canAttemptRadioRemoval =
     radioRemovalPolicy !== undefined &&
@@ -100,13 +98,12 @@ const capturePreRemovalRadioContext = async (
     preRemovalQueueResult.value !== undefined;
 
   if (
-    radioRemovalPolicy !== undefined &&
-    (!preRemovalQueueResult?.ok || preRemovalQueueResult.value === undefined)
+    preRemovalQueueResult !== undefined &&
+    (!preRemovalQueueResult.ok || preRemovalQueueResult.value === undefined)
   ) {
-    const radioContextError =
-      preRemovalQueueResult === undefined || preRemovalQueueResult.ok
-        ? "Unknown queue context failure"
-        : preRemovalQueueResult.error;
+    const radioContextError = preRemovalQueueResult.ok
+      ? "Unknown queue context failure"
+      : preRemovalQueueResult.error;
     log.warn(
       {
         event: "queue_remove_radio_context_failed",
@@ -142,20 +139,18 @@ const performLmsRemoval = async (
   return ok(undefined);
 };
 
-/**
- * Step 3 — Project and emit the post-delete queue.
- *
- * This is what the HTTP response is built from; it must complete before
- * handleQueueRemoval returns so the caller gets a responsive update. Radio
- * replenishment (step 4) happens after this and does not block it.
- */
-const emitPostRemovalQueue = (
+// Step 3 — marks are settled against the pre-removal snapshot when there is one, so a failed refresh cannot lose the removal.
+const emitPostRemovalQueue = async (
   trackIndex: number,
   emitQueueUpdate: QueueRemovalDeps["emitQueueUpdate"],
-): Promise<QueueProjection | null> =>
-  emitQueueUpdate("remove", (tracks) =>
-    recordQueueRemoval(tracks, trackIndex + 1),
-  );
+  preRemovalTracks: readonly QueueTrack[] | undefined,
+): Promise<QueueProjection | null> => {
+  if (preRemovalTracks === undefined) {
+    return emitQueueUpdate("remove", clampRadioUrlsToQueue);
+  }
+  recordQueueRemovals(preRemovalTracks, [trackIndex + 1]);
+  return emitQueueUpdate("remove");
+};
 
 type TriggerRadioReplenishmentParams = {
   readonly trackIndex: number;
@@ -323,6 +318,9 @@ export const handleQueueRemoval = async (
   const queueProjection = await emitPostRemovalQueue(
     trackIndex,
     emitQueueUpdate,
+    radioContext.preRemovalQueueResult?.ok === true
+      ? radioContext.preRemovalQueueResult.value
+      : undefined,
   );
 
   // 4. Trigger radio replenishment asynchronously if applicable. This call

@@ -109,7 +109,8 @@ After installation, open `http://<your-host>:3001` in your browser.
 Signalform is also available as a container image via GitHub Container Registry.
 The container stores its runtime config in `/app/config/config.json`, so you should
 persist `/app/config` either as a bind mount or as a named Docker volume. The same
-directory holds `discovery-cache.json`, a lookup cache that is safe to delete.
+directory holds `discovery-cache.json`, a lookup cache, and `radio-state.json`,
+which lets radio mode resume after a restart. Both are safe to delete.
 
 #### Option A: Bind mount
 

@@ -2001,6 +2001,7 @@ describe("radioBoundaryIndex equals pre-radio queue length after Tidal-triggered
         album: "Pablo Honey",
         duration: 230,
         isCurrent: false,
+        url: tidalResult.url,
       },
     ];
 

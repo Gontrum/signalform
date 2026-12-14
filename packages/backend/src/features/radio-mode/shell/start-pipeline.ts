@@ -10,10 +10,27 @@
  * URL selection) live in ../core/track-selection.ts.
  */
 
-import type { LmsClient } from "../../../adapters/lms-client/index.js";
+import type { Result } from "@signalform/shared";
+import type {
+  LmsClient,
+  LmsError,
+} from "../../../adapters/lms-client/index.js";
 import { recordUserTransportCommand } from "../../../infrastructure/transport-commands.js";
-import { artistMatches, selectBestTrackUrl } from "../core/track-selection.js";
-import { clearRadioModeContexts } from "./radio-state.js";
+import {
+  artistMatches,
+  hasReachedArtistCap,
+  selectBestTrackUrl,
+} from "../core/track-selection.js";
+import { addToSlidingWindow } from "../core/diversity-service.js";
+import { getTrackUrlKey } from "../core/identity.js";
+import { addRadioUrls } from "../core/radio-urls.js";
+import { DEFAULT_DIVERSITY_CONFIG } from "../core/types.js";
+import {
+  clampRadioUrlsToQueue,
+  clearRadioModeContexts,
+  getRadioMarks,
+  setRadioMarks,
+} from "./radio-state.js";
 
 export type StartPipelineDeps = {
   readonly lmsClient: LmsClient;
@@ -25,25 +42,40 @@ type StartPipelineCandidate = {
   readonly name: string;
 };
 
-/**
- * Resolves up to `maxTracks` LMS-playable URLs from a candidate list.
- * Sequential — searches LMS one candidate at a time until the cap is hit.
- * Skips candidates whose LMS search yields no artist-matching results, and
- * skips a resolved URL already present in the accumulated list.
- */
+export type ResolvePlayableUrlsOptions = {
+  readonly maxPerArtist?: number;
+};
+
+type ResolvedTracks = {
+  readonly urls: readonly string[];
+  readonly artists: readonly string[];
+};
+
+const hasSameUrlKey = (urls: readonly string[], candidate: string): boolean =>
+  urls.some(
+    (url) => getTrackUrlKey({ url }) === getTrackUrlKey({ url: candidate }),
+  );
+
+// Sequential: stops searching LMS as soon as `maxTracks` URLs are accepted.
 export const resolvePlayableUrls = async (
   deps: StartPipelineDeps,
   candidates: readonly StartPipelineCandidate[],
   maxTracks: number,
-): Promise<{ readonly playableUrls: readonly string[] }> => {
+  options?: ResolvePlayableUrlsOptions,
+): Promise<{
+  readonly playableUrls: readonly string[];
+  readonly artists: readonly string[];
+}> => {
   const { lmsClient } = deps;
+  const maxPerArtist = options?.maxPerArtist;
 
-  const { urls } = await candidates.reduce<
-    Promise<{ readonly urls: readonly string[] }>
-  >(
+  const { urls, artists } = await candidates.reduce<Promise<ResolvedTracks>>(
     async (accPromise, track) => {
       const acc = await accPromise;
       if (acc.urls.length >= maxTracks) {
+        return acc;
+      }
+      if (hasReachedArtistCap(acc.artists, track.artist, maxPerArtist)) {
         return acc;
       }
       const searchResult = await lmsClient.search(
@@ -56,15 +88,47 @@ export const resolvePlayableUrls = async (
         artistMatches(r.artist, track.artist),
       );
       const best = selectBestTrackUrl(matching).url;
-      if (best === undefined || acc.urls.includes(best)) {
+      if (best === undefined || hasSameUrlKey(acc.urls, best)) {
         return acc;
       }
-      return { urls: [...acc.urls, best] };
+      return {
+        urls: [...acc.urls, best],
+        artists: [...acc.artists, track.artist],
+      };
     },
-    Promise.resolve({ urls: [] }),
+    Promise.resolve({ urls: [], artists: [] }),
   );
 
-  return { playableUrls: urls };
+  return { playableUrls: urls, artists };
+};
+
+// Recorded before the LMS play command so a queue emit racing the start already projects these tracks as radio.
+export const recordRadioStart = (
+  playableUrls: readonly string[],
+  artists?: readonly string[],
+): void =>
+  setRadioMarks({
+    radioUrlCounts: addRadioUrls(
+      {},
+      playableUrls.flatMap((url) => {
+        const urlKey = getTrackUrlKey({ url });
+        return urlKey === undefined ? [] : [urlKey];
+      }),
+    ),
+    recentArtists: (artists ?? []).reduce<readonly string[]>(
+      (window, artist) =>
+        addToSlidingWindow(window, artist, DEFAULT_DIVERSITY_CONFIG.windowSize),
+      [],
+    ),
+  });
+
+export const clampRadioUrlsToLmsQueue = async (
+  lmsClient: LmsClient,
+): Promise<void> => {
+  const queueResult = await lmsClient.getQueue();
+  if (queueResult.ok) {
+    clampRadioUrlsToQueue(queueResult.value);
+  }
 };
 
 /**
@@ -73,13 +137,28 @@ export const resolvePlayableUrls = async (
 export const playAndQueue = async (
   deps: StartPipelineDeps,
   playableUrls: readonly string[],
-): Promise<void> => {
+  artists?: readonly string[],
+): Promise<Result<void, LmsError>> => {
   const { lmsClient } = deps;
   recordUserTransportCommand();
+  const previousMarks = getRadioMarks();
+  recordRadioStart(playableUrls, artists);
+  const playResult = await lmsClient.play(playableUrls[0]!);
+  if (!playResult.ok) {
+    setRadioMarks(previousMarks);
+    return playResult;
+  }
   clearRadioModeContexts();
-  await lmsClient.play(playableUrls[0]!);
-  await playableUrls.slice(1).reduce<Promise<void>>(async (prev, url) => {
-    await prev;
-    await lmsClient.addToQueue(url);
-  }, Promise.resolve());
+
+  const allAdded = await playableUrls
+    .slice(1)
+    .reduce<Promise<boolean>>(async (prev, url) => {
+      const addedSoFar = await prev;
+      const addResult = await lmsClient.addToQueue(url);
+      return addedSoFar && addResult.ok;
+    }, Promise.resolve(true));
+  if (!allAdded) {
+    await clampRadioUrlsToLmsQueue(lmsClient);
+  }
+  return playResult;
 };

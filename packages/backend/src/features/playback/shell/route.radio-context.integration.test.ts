@@ -11,7 +11,9 @@ import {
 } from "../../../adapters/lms-client/index.js";
 import type { TypedSocketIOServer } from "../../../infrastructure/websocket/index.js";
 import {
+  annotateRadioQueueTracks,
   getRadioQueueState,
+  recordRadioUrls,
   resetRadioRuntimeState,
   setGenreRadioContext,
   setLovedRadioContext,
@@ -67,6 +69,32 @@ const personalContext = {
   cycle: 1,
 };
 const lovedContext = { username: "testuser" };
+
+const OLD_RADIO_URL = "tidal://old-radio.flc";
+
+const addedByOfOldRadioUrlInNewQueue = (): string | undefined =>
+  annotateRadioQueueTracks([
+    {
+      id: "new-1",
+      position: 1,
+      title: "New Track",
+      artist: "New Artist",
+      album: "New Album",
+      duration: 200,
+      isCurrent: true,
+      url: "file:///music/dreams.flac",
+    },
+    {
+      id: "new-2",
+      position: 2,
+      title: "Old Radio Track",
+      artist: "Old Radio Artist",
+      album: "Old Album",
+      duration: 200,
+      isCurrent: false,
+      url: OLD_RADIO_URL,
+    },
+  ]).tracks[1]?.addedBy;
 
 type PlayEndpoint = {
   readonly url: string;
@@ -143,6 +171,7 @@ describe("Playback routes and the radio mode contexts", () => {
     setPersonalRadioContext(personalContext);
     setLovedRadioContext(lovedContext);
     setRadioRecentArtists(["Fleetwood Mac"]);
+    recordRadioUrls([OLD_RADIO_URL]);
     mockLmsClient.play.mockReset().mockResolvedValue(ok(undefined));
     mockLmsClient.playAlbum.mockReset().mockResolvedValue(ok(undefined));
     mockLmsClient.playTidalAlbum.mockReset().mockResolvedValue(ok(undefined));
@@ -175,8 +204,27 @@ describe("Playback routes and the radio mode contexts", () => {
       expect(state.genreRadioContext).toBeUndefined();
       expect(state.personalRadioContext).toBeUndefined();
       expect(state.lovedRadioContext).toBeUndefined();
-      expect(state.recentArtists).toEqual(["Fleetwood Mac"]);
       expect(state.isEnabled).toBe(true);
+    });
+
+    it("forgets the old queue's radio marks and recent artists once LMS replaced the queue", async () => {
+      expect(addedByOfOldRadioUrlInNewQueue()).toBe("radio");
+
+      expect(await post(endpoint.url, endpoint.validPayload)).toBe(
+        endpoint.successStatus,
+      );
+
+      expect(addedByOfOldRadioUrlInNewQueue()).toBe("user");
+      expect(getRadioQueueState().recentArtists).toEqual([]);
+    });
+
+    it("keeps the radio marks and recent artists when LMS fails (503)", async () => {
+      endpoint.failLms(mockLmsClient);
+
+      expect(await post(endpoint.url, endpoint.validPayload)).toBe(503);
+
+      expect(addedByOfOldRadioUrlInNewQueue()).toBe("radio");
+      expect(getRadioQueueState().recentArtists).toEqual(["Fleetwood Mac"]);
     });
 
     it("keeps the contexts when LMS fails (503)", async () => {
@@ -195,6 +243,8 @@ describe("Playback routes and the radio mode contexts", () => {
       expect(mockLmsClient.play).not.toHaveBeenCalled();
       expect(mockLmsClient.playAlbum).not.toHaveBeenCalled();
       expectContextsKept();
+      expect(addedByOfOldRadioUrlInNewQueue()).toBe("radio");
+      expect(getRadioQueueState().recentArtists).toEqual(["Fleetwood Mac"]);
     });
   });
 
@@ -205,11 +255,13 @@ describe("Playback routes and the radio mode contexts", () => {
 
     expect(mockLmsClient.playTidalAlbum).toHaveBeenCalledWith("4.0");
     expect(getRadioQueueState().personalRadioContext).toBeUndefined();
+    expect(addedByOfOldRadioUrlInNewQueue()).toBe("user");
   });
 
   it("keeps the contexts on POST /api/playback/next — the queue is not replaced", async () => {
     expect(await post("/api/playback/next")).toBe(200);
 
     expectContextsKept();
+    expect(addedByOfOldRadioUrlInNewQueue()).toBe("radio");
   });
 });

@@ -297,6 +297,7 @@ export const createServer = async (): Promise<FastifyInstance> => {
     io,
     appConfig.playerId || "00:00:00:00:00:00",
     logger,
+    { stateFilePath: path.join(process.cwd(), "radio-state.json") },
   );
 
   const scrobbler = createScrobbler(discoveryClient, getActiveListenerId);

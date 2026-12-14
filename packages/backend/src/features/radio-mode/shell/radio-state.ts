@@ -1,20 +1,21 @@
-/**
- * Imperative Shell state persistence for the radio boundary index.
- * Used by server.ts route handlers to track radioBoundaryIndex for `player.queue.updated` events.
- *
- * State is encapsulated in a closure — no module-level mutable variables.
- */
-
-import type { QueueTrack } from "@signalform/shared";
+import fs from "node:fs";
+import { fromThrowable, type QueueTrack } from "@signalform/shared";
 import {
-  appendRadioQueueEntries,
-  createRadioQueueEntriesFromTracks,
-  moveRadioQueueEntry,
-  projectRadioQueueTracks,
-  reconcileRadioQueueEntries,
-  removeRadioQueueEntryAtPosition,
-  type RadioQueueEntry,
-} from "../core/provenance.js";
+  parseJsonObject,
+  writeFileAtomic,
+} from "../../../infrastructure/jsonFileStore.js";
+import {
+  parsePersistedRadioState,
+  serializeRadioState,
+  type PersistedRadioState,
+} from "../core/persisted-state.js";
+import {
+  addRadioUrls,
+  clampRadioUrlCounts,
+  projectRadioQueue,
+  removeRadioTracksAtPositions,
+  type RadioUrlCounts,
+} from "../core/radio-urls.js";
 
 type RadioQueueProjection = {
   readonly tracks: readonly QueueTrack[];
@@ -54,8 +55,7 @@ export type LovedRadioContext = {
 type RadioQueueState = {
   readonly isEnabled: boolean;
   readonly requestedEnabledState?: boolean | undefined;
-  readonly radioBoundaryIndex: number | null;
-  readonly radioQueueEntries: readonly RadioQueueEntry[];
+  readonly radioUrlCounts: RadioUrlCounts;
   readonly recentArtists: readonly string[];
   readonly isProcessing: boolean;
   readonly suppressedQueueEnd?: SuppressedQueueEnd | undefined;
@@ -67,8 +67,7 @@ type RadioQueueState = {
 const INITIAL_STATE: RadioQueueState = {
   isEnabled: true,
   requestedEnabledState: undefined,
-  radioBoundaryIndex: null,
-  radioQueueEntries: [],
+  radioUrlCounts: {},
   recentArtists: [],
   isProcessing: false,
   suppressedQueueEnd: undefined,
@@ -77,71 +76,117 @@ const INITIAL_STATE: RadioQueueState = {
   lovedRadioContext: undefined,
 };
 
+type TransientRadioState = Pick<
+  RadioQueueState,
+  "isProcessing" | "suppressedQueueEnd" | "requestedEnabledState"
+>;
+
+type RadioMarks = Pick<RadioQueueState, "radioUrlCounts" | "recentArtists">;
+
 type RadioState = {
   readonly get: () => RadioQueueState;
-  readonly setEnabled: (enabled: boolean) => void;
-  readonly setRequestedEnabledState: (enabled: boolean | undefined) => void;
-  readonly setBoundaryIndex: (index: number | null) => void;
-  readonly setQueueEntries: (queueEntries: readonly RadioQueueEntry[]) => void;
-  readonly setRecentArtists: (artists: readonly string[]) => void;
-  readonly setProcessing: (processing: boolean) => void;
-  readonly setSuppressedQueueEnd: (
-    suppression: SuppressedQueueEnd | undefined,
-  ) => void;
-  readonly setGenreRadioContext: (ctx: GenreRadioContext | undefined) => void;
-  readonly setPersonalRadioContext: (
-    ctx: PersonalRadioContext | undefined,
-  ) => void;
-  readonly setLovedRadioContext: (ctx: LovedRadioContext | undefined) => void;
+  readonly update: (patch: Partial<RadioQueueState>) => void;
+  readonly updateTransient: (patch: Partial<TransientRadioState>) => void;
   readonly reset: () => void;
+  readonly initialize: (persistence: RadioStatePersistence | undefined) => void;
+};
+
+type RadioStatePersistence = {
+  readonly filePath: string;
+  readonly onWarning: (message: string) => void;
+};
+
+const toPersistedState = (state: RadioQueueState): PersistedRadioState => ({
+  isEnabled: state.isEnabled,
+  radioUrlCounts: state.radioUrlCounts,
+  recentArtists: state.recentArtists,
+  ...(state.genreRadioContext === undefined
+    ? {}
+    : { genreRadioContext: state.genreRadioContext }),
+  ...(state.personalRadioContext === undefined
+    ? {}
+    : { personalRadioContext: state.personalRadioContext }),
+  ...(state.lovedRadioContext === undefined
+    ? {}
+    : { lovedRadioContext: state.lovedRadioContext }),
+});
+
+const loadPersistedState = ({
+  filePath,
+  onWarning,
+}: RadioStatePersistence): PersistedRadioState | undefined => {
+  if (!fs.existsSync(filePath)) {
+    return undefined;
+  }
+  const raw = fromThrowable(
+    () => fs.readFileSync(filePath, "utf8"),
+    (error): string => (error instanceof Error ? error.message : String(error)),
+  );
+  const record = raw.ok ? parseJsonObject(raw.value, "radio state file") : raw;
+  const parsed = record.ok ? parsePersistedRadioState(record.value) : record;
+  if (!parsed.ok) {
+    onWarning(`Could not load radio state ${filePath}: ${parsed.error}`);
+    return undefined;
+  }
+  return parsed.value;
 };
 
 const createRadioState = (): RadioState => {
   const ref = { current: INITIAL_STATE };
+  const persistenceRef = {
+    current: undefined as RadioStatePersistence | undefined,
+  };
+
+  const serializedRef = { current: undefined as string | undefined };
+
+  const commit = (next: RadioQueueState): void => {
+    ref.current = next;
+    const persistence = persistenceRef.current;
+    if (persistence === undefined) {
+      return;
+    }
+    const serialized = serializeRadioState(toPersistedState(next));
+    if (serialized === serializedRef.current) {
+      return;
+    }
+    serializedRef.current = serialized;
+    const written = writeFileAtomic(
+      persistence.filePath,
+      serialized,
+      ".signalform-radio-state",
+    );
+    if (!written.ok) {
+      persistence.onWarning(
+        `Could not write radio state ${persistence.filePath}: ${written.error}`,
+      );
+    }
+  };
+
   return {
     get: (): RadioQueueState => ref.current,
-    setEnabled: (isEnabled: boolean): void => {
-      ref.current = { ...ref.current, isEnabled };
+    update: (patch: Partial<RadioQueueState>): void => {
+      commit({ ...ref.current, ...patch });
     },
-    setRequestedEnabledState: (
-      requestedEnabledState: boolean | undefined,
-    ): void => {
-      ref.current = { ...ref.current, requestedEnabledState };
-    },
-    setBoundaryIndex: (radioBoundaryIndex: number | null): void => {
-      ref.current = { ...ref.current, radioBoundaryIndex };
-    },
-    setQueueEntries: (radioQueueEntries: readonly RadioQueueEntry[]): void => {
-      ref.current = { ...ref.current, radioQueueEntries };
-    },
-    setRecentArtists: (recentArtists: readonly string[]): void => {
-      ref.current = { ...ref.current, recentArtists };
-    },
-    setProcessing: (isProcessing: boolean): void => {
-      ref.current = { ...ref.current, isProcessing };
-    },
-    setSuppressedQueueEnd: (
-      suppressedQueueEnd: SuppressedQueueEnd | undefined,
-    ): void => {
-      ref.current = { ...ref.current, suppressedQueueEnd };
-    },
-    setGenreRadioContext: (
-      genreRadioContext: GenreRadioContext | undefined,
-    ): void => {
-      ref.current = { ...ref.current, genreRadioContext };
-    },
-    setPersonalRadioContext: (
-      personalRadioContext: PersonalRadioContext | undefined,
-    ): void => {
-      ref.current = { ...ref.current, personalRadioContext };
-    },
-    setLovedRadioContext: (
-      lovedRadioContext: LovedRadioContext | undefined,
-    ): void => {
-      ref.current = { ...ref.current, lovedRadioContext };
+    updateTransient: (patch: Partial<TransientRadioState>): void => {
+      ref.current = { ...ref.current, ...patch };
     },
     reset: (): void => {
-      ref.current = INITIAL_STATE;
+      commit(INITIAL_STATE);
+    },
+    initialize: (persistence: RadioStatePersistence | undefined): void => {
+      // Detached while loading, or the reset would overwrite the file it is about to read.
+      persistenceRef.current = undefined;
+      ref.current = {
+        ...INITIAL_STATE,
+        ...(persistence === undefined
+          ? undefined
+          : loadPersistedState(persistence)),
+      };
+      serializedRef.current =
+        persistence === undefined
+          ? undefined
+          : serializeRadioState(toPersistedState(ref.current));
+      persistenceRef.current = persistence;
     },
   };
 };
@@ -150,72 +195,82 @@ const radioState = createRadioState();
 
 export const getRadioQueueState = (): RadioQueueState => radioState.get();
 export const setRadioModeEnabledState = (isEnabled: boolean): void =>
-  radioState.setEnabled(isEnabled);
+  radioState.update({ isEnabled });
 export const setRequestedRadioModeEnabledState = (
   requestedEnabledState: boolean | undefined,
-): void => radioState.setRequestedEnabledState(requestedEnabledState);
+): void => radioState.updateTransient({ requestedEnabledState });
 export const isRadioModeEnabledForReplenishment = (): boolean => {
   const { isEnabled, requestedEnabledState } = getRadioQueueState();
   return requestedEnabledState ?? isEnabled;
 };
-export const setRadioBoundaryIndex = (
-  radioBoundaryIndex: number | null,
-): void => {
-  radioState.setBoundaryIndex(radioBoundaryIndex);
-  if (radioBoundaryIndex === null) {
-    radioState.setQueueEntries([]);
-  }
-};
-export const setRadioQueueEntries = (
-  radioQueueEntries: readonly RadioQueueEntry[],
-): void => radioState.setQueueEntries(radioQueueEntries);
 export const resetRadioRuntimeState = (): void => radioState.reset();
+export const initializeRadioRuntimeState = (
+  persistence?: RadioStatePersistence,
+): void => radioState.initialize(persistence);
 export const setRadioRecentArtists = (recentArtists: readonly string[]): void =>
-  radioState.setRecentArtists(recentArtists);
+  radioState.update({ recentArtists });
 export const setRadioProcessing = (isProcessing: boolean): void =>
-  radioState.setProcessing(isProcessing);
+  radioState.updateTransient({ isProcessing });
 export const setSuppressedQueueEnd = (
   suppression: SuppressedQueueEnd | undefined,
-): void => radioState.setSuppressedQueueEnd(suppression);
-export const clearRadioModeContexts = (): void => {
-  radioState.setGenreRadioContext(undefined);
-  radioState.setPersonalRadioContext(undefined);
-  radioState.setLovedRadioContext(undefined);
+): void => radioState.updateTransient({ suppressedQueueEnd: suppression });
+
+const NO_MARKS: RadioMarks = { radioUrlCounts: {}, recentArtists: [] };
+const NO_CONTEXTS = {
+  genreRadioContext: undefined,
+  personalRadioContext: undefined,
+  lovedRadioContext: undefined,
+} as const;
+
+export const getRadioMarks = (): RadioMarks => {
+  const { radioUrlCounts, recentArtists } = getRadioQueueState();
+  return { radioUrlCounts, recentArtists };
 };
-export const clearRadioQueueRuntimeState = (): void => {
-  radioState.setBoundaryIndex(null);
-  radioState.setQueueEntries([]);
-  radioState.setRecentArtists([]);
-  radioState.setSuppressedQueueEnd(undefined);
-  radioState.setRequestedEnabledState(undefined);
-  clearRadioModeContexts();
-};
+export const setRadioMarks = ({
+  radioUrlCounts,
+  recentArtists,
+}: RadioMarks): void => radioState.update({ radioUrlCounts, recentArtists });
+export const clearRadioModeContexts = (): void =>
+  radioState.update(NO_CONTEXTS);
+export const recordQueueReplaced = (): void => setRadioMarks(NO_MARKS);
+export const clearRadioQueueRuntimeState = (
+  enabled: Partial<Pick<RadioQueueState, "isEnabled">> = {},
+): void =>
+  radioState.update({
+    ...NO_MARKS,
+    ...NO_CONTEXTS,
+    ...enabled,
+    suppressedQueueEnd: undefined,
+    requestedEnabledState: undefined,
+  });
 
 export const setGenreRadioContext = (
   ctx: GenreRadioContext | undefined,
-): void => radioState.setGenreRadioContext(ctx);
+): void => radioState.update({ genreRadioContext: ctx });
 
 export const incrementGenreRadioPage = (): void => {
   const ctx = getRadioQueueState().genreRadioContext;
   if (ctx !== undefined) {
-    radioState.setGenreRadioContext({ ...ctx, page: ctx.page + 1 });
+    radioState.update({ genreRadioContext: { ...ctx, page: ctx.page + 1 } });
   }
 };
 
 export const setPersonalRadioContext = (
   ctx: PersonalRadioContext | undefined,
-): void => radioState.setPersonalRadioContext(ctx);
+): void => radioState.update({ personalRadioContext: ctx });
 
 export const incrementPersonalRadioCycle = (): void => {
   const ctx = getRadioQueueState().personalRadioContext;
   if (ctx !== undefined) {
-    radioState.setPersonalRadioContext({ ...ctx, cycle: ctx.cycle + 1 });
+    radioState.update({
+      personalRadioContext: { ...ctx, cycle: ctx.cycle + 1 },
+    });
   }
 };
 
 export const setLovedRadioContext = (
   ctx: LovedRadioContext | undefined,
-): void => radioState.setLovedRadioContext(ctx);
+): void => radioState.update({ lovedRadioContext: ctx });
 
 export type { GenreRadioContext };
 
@@ -239,7 +294,7 @@ export const shouldSuppressQueueEnd = (track: {
   matchesSuppressedQueueEnd(track, getRadioQueueState().suppressedQueueEnd);
 
 export const clearSuppressedQueueEnd = (): void => {
-  radioState.setSuppressedQueueEnd(undefined);
+  radioState.updateTransient({ suppressedQueueEnd: undefined });
 };
 
 const shouldClearSuppressedQueueEnd = (
@@ -289,80 +344,41 @@ export const reconcileSuppressedQueueEnd = (
   }
 };
 
-const applyProjectedEntries = (
-  projection: ReturnType<typeof projectRadioQueueTracks>,
-): RadioQueueProjection => {
-  setRadioQueueEntries(projection.entries);
-  setRadioBoundaryIndex(projection.radioBoundaryIndex);
-
-  return {
-    tracks: projection.tracks,
-    radioModeActive: getRadioQueueState().isEnabled,
-    radioBoundaryIndex: projection.radioBoundaryIndex,
-  };
-};
-
 export const annotateRadioQueueTracks = (
   tracks: readonly QueueTrack[],
 ): RadioQueueProjection => {
-  const storedRadioQueueEntries = getRadioQueueState().radioQueueEntries;
-  return applyProjectedEntries(
-    projectRadioQueueTracks(
+  const { isEnabled, radioUrlCounts } = getRadioQueueState();
+  return {
+    ...projectRadioQueue(tracks, radioUrlCounts),
+    radioModeActive: isEnabled,
+  };
+};
+
+export const recordRadioUrls = (urlKeys: readonly string[]): void =>
+  radioState.update({
+    radioUrlCounts: addRadioUrls(getRadioQueueState().radioUrlCounts, urlKeys),
+  });
+
+export const recordQueueRemovals = (
+  preRemovalTracks: readonly QueueTrack[],
+  removedPositions: readonly number[],
+): void =>
+  radioState.update({
+    radioUrlCounts: removeRadioTracksAtPositions(
+      preRemovalTracks,
+      getRadioQueueState().radioUrlCounts,
+      removedPositions,
+    ),
+  });
+
+export const clampRadioUrlsToQueue = (
+  tracks: readonly QueueTrack[],
+): RadioQueueProjection => {
+  radioState.update({
+    radioUrlCounts: clampRadioUrlCounts(
       tracks,
-      storedRadioQueueEntries.length > 0
-        ? storedRadioQueueEntries
-        : createRadioQueueEntriesFromTracks(tracks),
+      getRadioQueueState().radioUrlCounts,
     ),
-  );
-};
-
-export const recordExplicitRadioTracks = (
-  tracks: readonly QueueTrack[],
-  appendedRadioTrackRepeatKeys: readonly string[],
-): RadioQueueProjection => {
-  const nextRadioQueueEntries = appendRadioQueueEntries(
-    tracks,
-    getRadioQueueState().radioQueueEntries,
-    appendedRadioTrackRepeatKeys,
-  );
-  const projection = projectRadioQueueTracks(tracks, nextRadioQueueEntries);
-  return applyProjectedEntries(projection);
-};
-
-export const recordQueueRemoval = (
-  tracks: readonly QueueTrack[],
-  removedPosition: number,
-): RadioQueueProjection => {
-  if (getRadioQueueState().radioQueueEntries.length === 0) {
-    return annotateRadioQueueTracks(tracks);
-  }
-
-  const nextEntries = reconcileRadioQueueEntries(
-    tracks,
-    removeRadioQueueEntryAtPosition(
-      getRadioQueueState().radioQueueEntries,
-      removedPosition,
-    ),
-  );
-  return applyProjectedEntries(projectRadioQueueTracks(tracks, nextEntries));
-};
-
-export const recordQueueReorder = (
-  tracks: readonly QueueTrack[],
-  fromPosition: number,
-  toPosition: number,
-): RadioQueueProjection => {
-  if (getRadioQueueState().radioQueueEntries.length === 0) {
-    return annotateRadioQueueTracks(tracks);
-  }
-
-  const nextEntries = reconcileRadioQueueEntries(
-    tracks,
-    moveRadioQueueEntry(
-      getRadioQueueState().radioQueueEntries,
-      fromPosition,
-      toPosition,
-    ),
-  );
-  return applyProjectedEntries(projectRadioQueueTracks(tracks, nextEntries));
+  });
+  return annotateRadioQueueTracks(tracks);
 };

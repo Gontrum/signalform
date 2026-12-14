@@ -31,15 +31,17 @@ import {
 } from "../../../infrastructure/websocket/index.js";
 import {
   annotateRadioQueueTracks,
+  clampRadioUrlsToQueue,
   clearRadioQueueRuntimeState,
+  recordQueueRemovals,
   getRadioQueueState,
   isRadioModeEnabledForReplenishment,
-  resetRadioRuntimeState,
+  initializeRadioRuntimeState,
   setRadioModeEnabledState,
   setRadioProcessing,
   setRequestedRadioModeEnabledState,
 } from "./radio-state.js";
-import { getUpcomingRadioRemovalIndexes } from "../core/lifecycle.js";
+import { getUpcomingRadioTrackIndexes } from "../core/radio-urls.js";
 import { runReplenishPipeline } from "./replenish-pipeline.js";
 import type { Logger } from "./replenish-pipeline.js";
 import { replenishPersonalRadioQueue } from "./replenish-personal.js";
@@ -49,6 +51,11 @@ import { emitQueueUpdated, skippedUnavailableOutcome } from "./emit-helpers.js";
 
 // Number of similar tracks to fetch from discovery (larger pool = better filtering results)
 const DISCOVERY_SIMILAR_LIMIT = 50;
+
+type RadioTrackRemoval = {
+  readonly removedPositions: readonly number[];
+  readonly error?: string;
+};
 
 export type RadioEngine = {
   readonly handleQueueEnd: (
@@ -78,8 +85,18 @@ export const createRadioEngine = (
   io: TypedSocketIOServer,
   playerId: string,
   logger: Logger,
+  options: { readonly stateFilePath?: string } = {},
 ): RadioEngine => {
-  resetRadioRuntimeState();
+  const { stateFilePath } = options;
+  initializeRadioRuntimeState(
+    stateFilePath === undefined
+      ? undefined
+      : {
+          filePath: stateFilePath,
+          onWarning: (message): void =>
+            logger.warn(message, { event: "radio.state_persistence_error" }),
+        },
+  );
 
   const pipelineDeps = { lmsClient, logger, io, playerId } as const;
   const modeDeps = { ...pipelineDeps, discoveryClient } as const;
@@ -413,8 +430,7 @@ export const createRadioEngine = (
     }
 
     const previousEnabledState = getRadioQueueState().isEnabled;
-    const radioQueueEntriesBeforeToggle =
-      getRadioQueueState().radioQueueEntries;
+    const radioUrlCountsBeforeToggle = getRadioQueueState().radioUrlCounts;
 
     if (!enabled) {
       setRequestedRadioModeEnabledState(false);
@@ -435,46 +451,47 @@ export const createRadioEngine = (
     }
 
     const removalIndexes = !enabled
-      ? getUpcomingRadioRemovalIndexes(
+      ? getUpcomingRadioTrackIndexes(
           queueResult.value,
-          radioQueueEntriesBeforeToggle,
+          radioUrlCountsBeforeToggle,
         )
       : [];
 
-    const removalFailure = await removalIndexes.reduce<
-      Promise<
-        | undefined
-        | {
-            readonly status: "failed";
-            readonly reason: "queue-update-failed";
-            readonly error: string;
-          }
-      >
-    >(async (failurePromise, trackIndex) => {
-      const existingFailure = await failurePromise;
-      if (existingFailure !== undefined) {
-        return existingFailure;
-      }
+    const removal = await removalIndexes.reduce<Promise<RadioTrackRemoval>>(
+      async (previous, trackIndex) => {
+        const soFar = await previous;
+        if (soFar.error !== undefined) {
+          return soFar;
+        }
+        const removeResult = await lmsClient.removeFromQueue(trackIndex);
+        return removeResult.ok
+          ? { removedPositions: [...soFar.removedPositions, trackIndex + 1] }
+          : {
+              ...soFar,
+              error:
+                removeResult.error.message ??
+                "Could not remove radio tracks while disabling radio mode",
+            };
+      },
+      Promise.resolve({ removedPositions: [] }),
+    );
 
-      const removeResult = await lmsClient.removeFromQueue(trackIndex);
-      if (removeResult.ok) {
-        return undefined;
+    if (removal.error !== undefined) {
+      setRequestedRadioModeEnabledState(undefined);
+      recordQueueRemovals(queueResult.value, removal.removedPositions);
+      const remainingQueueResult = await lmsClient.getQueue();
+      if (remainingQueueResult.ok) {
+        emitQueueUpdated(
+          io,
+          playerId,
+          clampRadioUrlsToQueue(remainingQueueResult.value),
+        );
       }
-
       return {
         status: "failed",
         reason: "queue-update-failed",
-        error:
-          removeResult.error.message ??
-          "Could not remove radio tracks while disabling radio mode",
+        error: removal.error,
       };
-    }, Promise.resolve(undefined));
-
-    if (removalFailure !== undefined) {
-      if (!enabled) {
-        setRequestedRadioModeEnabledState(undefined);
-      }
-      return removalFailure;
     }
 
     const refreshedQueueResult = await lmsClient.getQueue();
@@ -497,8 +514,7 @@ export const createRadioEngine = (
       setRequestedRadioModeEnabledState(undefined);
       setRadioModeEnabledState(true);
     } else {
-      setRadioModeEnabledState(false);
-      clearRadioQueueRuntimeState();
+      clearRadioQueueRuntimeState({ isEnabled: false });
     }
 
     const queueProjection = annotateRadioQueueTracks(
