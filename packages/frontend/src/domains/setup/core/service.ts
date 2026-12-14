@@ -14,6 +14,7 @@ type SetupConfigUpdate = {
   readonly lmsPort: number
   readonly playerId: string
   readonly fanartApiKey?: string
+  readonly discogsToken?: string
 }
 
 const parsePort = (value: string): number => {
@@ -45,11 +46,13 @@ export const createSetupConfigUpdate = (input: {
   readonly port: number
   readonly playerId: string
   readonly fanartApiKey: string
+  readonly discogsToken?: string
 }): SetupConfigUpdate => {
   return {
     lmsHost: input.host,
     lmsPort: input.port,
     playerId: input.playerId,
     ...(input.fanartApiKey ? { fanartApiKey: input.fanartApiKey } : {}),
+    ...(input.discogsToken ? { discogsToken: input.discogsToken } : {}),
   }
 }

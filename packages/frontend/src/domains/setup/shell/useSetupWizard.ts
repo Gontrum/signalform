@@ -26,6 +26,7 @@ type UseSetupWizardResult = {
   readonly selectedPlayerId: Ref<string>
   readonly selectedPlayerName: Ref<string>
   readonly fanartApiKey: Ref<string>
+  readonly discogsToken: Ref<string>
   readonly saving: Ref<boolean>
   readonly saveError: Ref<string>
   readonly scan: () => Promise<void>
@@ -63,6 +64,7 @@ export const useSetupWizard = (): UseSetupWizardResult => {
   const selectedPlayerName = ref('')
 
   const fanartApiKey = ref('')
+  const discogsToken = ref('')
   const saving = ref(false)
   const saveError = ref('')
 
@@ -146,6 +148,7 @@ export const useSetupWizard = (): UseSetupWizardResult => {
         port: selectedPort.value,
         playerId: selectedPlayerId.value,
         fanartApiKey: includeApiKeys ? fanartApiKey.value : '',
+        discogsToken: includeApiKeys ? discogsToken.value : '',
       }),
     )
 
@@ -190,6 +193,7 @@ export const useSetupWizard = (): UseSetupWizardResult => {
     selectedPlayerId,
     selectedPlayerName,
     fanartApiKey,
+    discogsToken,
     saving,
     saveError,
     scan,

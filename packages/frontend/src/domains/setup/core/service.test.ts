@@ -23,6 +23,60 @@ describe('createSetupConfigUpdate', () => {
       }).fanartApiKey,
     ).toBe('fanart-key')
   })
+
+  it('includes the discogs token when set', () => {
+    expect(
+      createSetupConfigUpdate({
+        host: 'lms.local',
+        port: 9000,
+        playerId: 'p1',
+        fanartApiKey: '',
+        discogsToken: 'discogs-token',
+      }),
+    ).toStrictEqual({
+      lmsHost: 'lms.local',
+      lmsPort: 9000,
+      playerId: 'p1',
+      discogsToken: 'discogs-token',
+    })
+  })
+
+  it('omits the discogs token when empty or absent', () => {
+    const withEmpty = createSetupConfigUpdate({
+      host: 'lms.local',
+      port: 9000,
+      playerId: 'p1',
+      fanartApiKey: '',
+      discogsToken: '',
+    })
+    const withoutField = createSetupConfigUpdate({
+      host: 'lms.local',
+      port: 9000,
+      playerId: 'p1',
+      fanartApiKey: '',
+    })
+
+    expect('discogsToken' in withEmpty).toBe(false)
+    expect('discogsToken' in withoutField).toBe(false)
+  })
+
+  it('includes both keys when both are set', () => {
+    expect(
+      createSetupConfigUpdate({
+        host: 'lms.local',
+        port: 9000,
+        playerId: 'p1',
+        fanartApiKey: 'fanart-key',
+        discogsToken: 'discogs-token',
+      }),
+    ).toStrictEqual({
+      lmsHost: 'lms.local',
+      lmsPort: 9000,
+      playerId: 'p1',
+      fanartApiKey: 'fanart-key',
+      discogsToken: 'discogs-token',
+    })
+  })
 })
 
 describe('resolveSetupServer', () => {

@@ -378,10 +378,14 @@ describe('SetupWizard — API key step in both languages', () => {
     fanartPlaceholder: wrapper.find('[data-testid="fanart-key-input"]').attributes('placeholder'),
   })
 
-  it('offers no other key field than fanart.tv', async () => {
+  it('offers exactly the fanart.tv and discogs key fields', async () => {
     const wrapper = await mountKeysStep('en')
 
-    expect(wrapper.find('[data-testid="step-keys"]').findAll('input').length).toBe(1)
+    const ids = wrapper
+      .find('[data-testid="step-keys"]')
+      .findAll('input')
+      .map((input) => input.attributes('id'))
+    expect(ids).toEqual(['setup-fanart-key', 'setup-discogs-token'])
   })
 
   it('labels the key field in English', async () => {

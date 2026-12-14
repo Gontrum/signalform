@@ -18,6 +18,7 @@ const {
   selectedPlayerId,
   selectedPlayerName,
   fanartApiKey,
+  discogsToken,
   saving,
   saveError,
   scan,
@@ -209,7 +210,7 @@ const connectedMessage = computed(() =>
               type="text"
               data-testid="fanart-key-input"
               :placeholder="t('setup.fanartKeyPlaceholder')"
-              class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
+              class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
             />
             <p class="mt-1.5 text-xs text-neutral-400">
               {{ t('setup.hint.fanart') }}
@@ -219,6 +220,31 @@ const connectedMessage = computed(() =>
                 rel="noopener noreferrer"
                 class="underline hover:text-neutral-600"
                 >fanart.tv/profile</a
+              >.
+            </p>
+          </div>
+          <div>
+            <label
+              class="mb-1.5 block text-xs font-medium text-neutral-700"
+              for="setup-discogs-token"
+              >{{ t('settings.discogsTokenLabel') }}</label
+            >
+            <input
+              id="setup-discogs-token"
+              v-model="discogsToken"
+              type="text"
+              data-testid="discogs-token-input"
+              :placeholder="t('setup.discogsTokenPlaceholder')"
+              class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
+            />
+            <p class="mt-1.5 text-xs text-neutral-400">
+              {{ t('setup.hint.discogs') }}
+              <a
+                href="https://www.discogs.com/settings/developers"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline hover:text-neutral-600"
+                >discogs.com/settings/developers</a
               >.
             </p>
           </div>
