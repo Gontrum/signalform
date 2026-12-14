@@ -99,7 +99,7 @@ describe("createDiscogsClient", () => {
       ]),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
@@ -114,7 +114,7 @@ describe("createDiscogsClient", () => {
   it("sends query, type, per_page and page on the first request", async () => {
     fetchMock.mockResolvedValue(makePage(1, 1, []));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     await client.searchReleases(TEST_QUERY);
 
     const url = requestUrl(0);
@@ -130,7 +130,7 @@ describe("createDiscogsClient", () => {
   it("sends format without q for a format tag and no text", async () => {
     fetchMock.mockResolvedValue(makePage(1, 1, []));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     await client.searchReleases({ tag: FORMAT_TAG });
 
     const url = requestUrl(0);
@@ -141,7 +141,7 @@ describe("createDiscogsClient", () => {
   it("sends format and q as two separate parameters for a format tag with text", async () => {
     fetchMock.mockResolvedValue(makePage(1, 1, []));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     await client.searchReleases({ tag: FORMAT_TAG, text: "sting" });
 
     const url = requestUrl(0);
@@ -152,7 +152,7 @@ describe("createDiscogsClient", () => {
   it("sends the term as q without a format parameter for a text tag and no text", async () => {
     fetchMock.mockResolvedValue(makePage(1, 1, []));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     await client.searchReleases({ tag: TEXT_TAG });
 
     const url = requestUrl(0);
@@ -163,7 +163,7 @@ describe("createDiscogsClient", () => {
   it("joins a text tag and the text into a single q parameter", async () => {
     fetchMock.mockResolvedValue(makePage(1, 1, []));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     await client.searchReleases({ tag: TEXT_TAG, text: "sting" });
 
     const url = requestUrl(0);
@@ -174,7 +174,7 @@ describe("createDiscogsClient", () => {
   it("collapses surrounding and repeated whitespace in the joined q parameter", async () => {
     fetchMock.mockResolvedValue(makePage(1, 1, []));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     await client.searchReleases({ tag: TEXT_TAG, text: "  sting  " });
 
     expect(requestUrl(0).searchParams.get("q")).toBe("qsound sting");
@@ -183,7 +183,7 @@ describe("createDiscogsClient", () => {
   it("collapses whitespace inside the text of a format tag query", async () => {
     fetchMock.mockResolvedValue(makePage(1, 1, []));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     await client.searchReleases({
       tag: FORMAT_TAG,
       text: "  sting   nothing  ",
@@ -197,7 +197,7 @@ describe("createDiscogsClient", () => {
   it("omits q for a format tag whose text is whitespace only", async () => {
     fetchMock.mockResolvedValue(makePage(1, 1, []));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     await client.searchReleases({ tag: FORMAT_TAG, text: "   " });
 
     expect(requestUrl(0).searchParams.has("q")).toBe(false);
@@ -211,7 +211,7 @@ describe("createDiscogsClient", () => {
       ]),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
@@ -230,7 +230,7 @@ describe("createDiscogsClient", () => {
       ]);
     });
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await drainPageDelays(client.searchReleases(TEST_QUERY));
 
     expect(result.ok).toBe(true);
@@ -248,7 +248,7 @@ describe("createDiscogsClient", () => {
       }),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
@@ -262,7 +262,7 @@ describe("createDiscogsClient", () => {
     vi.useFakeTimers();
     fetchMock.mockResolvedValue(makePage(1, 1, []));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
@@ -273,7 +273,7 @@ describe("createDiscogsClient", () => {
     vi.useFakeTimers();
     respondPerPage(2);
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const pending = client.searchReleases(TEST_QUERY);
 
     await vi.advanceTimersByTimeAsync(1099);
@@ -290,7 +290,7 @@ describe("createDiscogsClient", () => {
     vi.useFakeTimers();
     respondPerPage(3);
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await drainPageDelays(client.searchReleases(TEST_QUERY));
 
     expect(requestedPages()).toStrictEqual(["1", "2", "3"]);
@@ -308,7 +308,7 @@ describe("createDiscogsClient", () => {
     vi.useFakeTimers();
     respondPerPage(99);
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await drainPageDelays(client.searchReleases(TEST_QUERY));
 
     expect(fetchMock).toHaveBeenCalledTimes(5);
@@ -331,7 +331,7 @@ describe("createDiscogsClient", () => {
       ]),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
@@ -356,7 +356,7 @@ describe("createDiscogsClient", () => {
       ]),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
@@ -370,7 +370,7 @@ describe("createDiscogsClient", () => {
   it("returns HttpError with status 429 when the first page is rate limited", async () => {
     fetchMock.mockResolvedValue(makeResponse(429, { message: "too many" }));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(false);
@@ -385,7 +385,7 @@ describe("createDiscogsClient", () => {
   it("returns HttpError with status 500 when the first page fails upstream", async () => {
     fetchMock.mockResolvedValue(makeResponse(500, { message: "boom" }));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(false);
@@ -407,7 +407,7 @@ describe("createDiscogsClient", () => {
       )
       .mockResolvedValueOnce(makeResponse(500, { message: "boom" }));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await drainPageDelays(client.searchReleases(TEST_QUERY));
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -422,7 +422,7 @@ describe("createDiscogsClient", () => {
   it("returns NetworkError on fetch rejection", async () => {
     fetchMock.mockRejectedValue(new Error("Connection refused"));
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(false);
@@ -437,7 +437,7 @@ describe("createDiscogsClient", () => {
       new DOMException("The operation was aborted", "TimeoutError"),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(false);
@@ -452,7 +452,7 @@ describe("createDiscogsClient", () => {
       text: async () => "this is not json {{{",
     });
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(false);
@@ -473,18 +473,6 @@ describe("createDiscogsClient", () => {
     });
   });
 
-  it("omits the Authorization header but keeps the User-Agent without a token", async () => {
-    fetchMock.mockResolvedValue(makePage(1, 1, []));
-
-    const client = createDiscogsClient();
-    await client.searchReleases(TEST_QUERY);
-
-    expect(requestHeaders(0)).toMatchObject({
-      "User-Agent": "Signalform/1.0",
-    });
-    expect(requestHeaders(0)).not.toHaveProperty("Authorization");
-  });
-
   it("uses cover_image as coverImageUrl when present", async () => {
     fetchMock.mockResolvedValue(
       makePage(1, 1, [
@@ -497,7 +485,7 @@ describe("createDiscogsClient", () => {
       ]),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
@@ -520,7 +508,7 @@ describe("createDiscogsClient", () => {
       ]),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
@@ -543,7 +531,7 @@ describe("createDiscogsClient", () => {
       ]),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
@@ -557,7 +545,7 @@ describe("createDiscogsClient", () => {
       makePage(1, 1, [{ id: 1, title: "Sting - The Soul Cages" }]),
     );
 
-    const client = createDiscogsClient();
+    const client = createDiscogsClient(TEST_TOKEN);
     const result = await client.searchReleases(TEST_QUERY);
 
     expect(result.ok).toBe(true);
