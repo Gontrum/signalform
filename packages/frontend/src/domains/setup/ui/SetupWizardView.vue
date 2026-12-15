@@ -159,7 +159,11 @@ const connectedMessage = computed(() =>
           <LoadingSpinner size="md" color="neutral-900" />
         </div>
 
-        <p v-else-if="playersError" data-testid="players-error" class="mb-4 text-sm text-error">
+        <p
+          v-else-if="playersError"
+          data-testid="players-error"
+          class="mb-4 text-sm text-error-content"
+        >
           {{ playersError }}
         </p>
 
@@ -261,7 +265,7 @@ const connectedMessage = computed(() =>
           </div>
         </div>
 
-        <p v-if="saveError" data-testid="save-error" class="mb-4 text-sm text-error">
+        <p v-if="saveError" data-testid="save-error" class="mb-4 text-sm text-error-content">
           {{ saveError }}
         </p>
 

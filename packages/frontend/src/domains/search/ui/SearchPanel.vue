@@ -135,7 +135,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
             </button>
             <span
               v-if="genreRadioError"
-              class="text-xs text-error"
+              class="text-xs text-error-content"
               data-testid="genre-radio-search-error"
             >
               {{ t('artist.genreRadioError') }}
@@ -229,7 +229,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
             </button>
             <span
               v-if="personalRadioError"
-              class="text-xs text-error"
+              class="text-xs text-error-content"
               data-testid="personal-radio-error"
             >
               {{ t('home.personalRadioError') }}
@@ -243,7 +243,11 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
             >
               {{ lovedRadioLoading ? t('home.lovedRadioStarting') : t('home.lovedRadio') }}
             </button>
-            <span v-if="lovedRadioError" class="text-xs text-error" data-testid="loved-radio-error">
+            <span
+              v-if="lovedRadioError"
+              class="text-xs text-error-content"
+              data-testid="loved-radio-error"
+            >
               {{ t('home.lovedRadioError') }}
             </span>
           </template>
@@ -293,7 +297,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
               data-testid="full-results-error"
             >
               <div class="text-center">
-                <p class="text-lg font-medium text-error">
+                <p class="text-lg font-medium text-error-content">
                   {{ searchStore.fullResultsError }}
                 </p>
                 <button

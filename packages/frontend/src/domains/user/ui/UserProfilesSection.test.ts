@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
-import { ok } from '@signalform/shared'
+import { err, ok } from '@signalform/shared'
 import { setupTestEnv } from '@/test-utils'
 import type { ApiUser } from '@/platform/api/usersApi'
 import { BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
@@ -14,7 +14,7 @@ vi.mock('@/platform/api/usersApi', () => ({
   setUserListenBrainz: vi.fn(),
 }))
 
-import { getUsers, renameUser, setUserListenBrainz } from '@/platform/api/usersApi'
+import { createUser, getUsers, renameUser, setUserListenBrainz } from '@/platform/api/usersApi'
 
 const david: ApiUser = {
   id: 'u1',
@@ -98,5 +98,26 @@ describe('UserProfilesSection — button styles', () => {
 
     const classes = wrapper.get('[data-testid="add-user-button"]').classes()
     expect([...classes].sort()).toEqual(`${BUTTON_SECONDARY_CLASS} shrink-0`.split(' ').sort())
+  })
+})
+
+describe('UserProfilesSection — error text contrast', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+  })
+
+  it('shows the action error in the dark error colour', async () => {
+    const wrapper = await mountSection([david, inna])
+    vi.mocked(createUser).mockResolvedValue(
+      err({ type: 'SERVER_ERROR', status: 503, message: 'HTTP 503' }),
+    )
+    await wrapper.get('[data-testid="new-user-input"]').setValue('Ada')
+    await wrapper.get('[data-testid="add-user-button"]').trigger('submit')
+    await flushPromises()
+
+    const classes = wrapper.get('[data-testid="user-action-error"]').classes()
+    expect(classes).toContain('text-error-content')
+    expect(classes).not.toContain('text-error')
   })
 })

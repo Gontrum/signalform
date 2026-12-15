@@ -156,6 +156,19 @@ describe('GenreRadioPanel', () => {
     expect(wrapper.find('[data-testid="genre-radio-panel-error"]').exists()).toBe(true)
   })
 
+  it('shows the error message in the dark error colour', async () => {
+    const { startGenreRadio } = await import('@/platform/api/genreRadioApi')
+    vi.mocked(startGenreRadio).mockResolvedValue(null)
+    const wrapper = mountPanel()
+    await wrapper.find('[data-testid="genre-radio-input"]').setValue('Jazz')
+    await wrapper.find('[data-testid="genre-radio-start-button"]').trigger('click')
+    await flushPromises()
+
+    const classes = wrapper.get('[data-testid="genre-radio-panel-error"]').classes()
+    expect(classes).toContain('text-error-content')
+    expect(classes).not.toContain('text-error')
+  })
+
   it('start button is disabled when input is empty', () => {
     const wrapper = mountPanel()
 

@@ -113,7 +113,7 @@ const NEUTRAL_600 = 'rgb(82, 82, 82)'
 const ACCENT_50 = 'rgb(239, 246, 255)'
 const ACCENT_600_INSET_RING = /rgb\(37, 99, 235\) 0px 0px 0px 2px inset/
 
-const failPost = async (page: Page, path: string): Promise<void> => {
+const failRequest = async (page: Page, path: string): Promise<void> => {
   await page.route(
     (url: URL) => url.pathname === path,
     (route) =>
@@ -122,6 +122,13 @@ const failPost = async (page: Page, path: string): Promise<void> => {
         contentType: 'application/json',
         body: JSON.stringify({ code: 'LMS_UNREACHABLE', message: 'unreachable' }),
       }),
+  )
+}
+
+const dropRequest = async (page: Page, path: string): Promise<void> => {
+  await page.route(
+    (url: URL) => url.pathname === path,
+    (route) => route.abort(),
   )
 }
 
@@ -244,7 +251,7 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
 
   test('queue with radio rows and a failed jump', async ({ page }) => {
     await setupApiMocks(page, { queue: radioQueue })
-    await failPost(page, '/api/queue/jump')
+    await failRequest(page, '/api/queue/jump')
     await page.goto('/queue')
     await page.getByTestId('queue-track-jump').nth(1).click()
 
@@ -316,7 +323,7 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
 
   test('now playing with a failed pause', async ({ page }) => {
     await setupApiMocks(page, { playbackStatus: playingStatus })
-    await failPost(page, '/api/playback/pause')
+    await failRequest(page, '/api/playback/pause')
     await page.goto('/now-playing')
     await page.getByTestId('play-pause-button').click()
 
@@ -358,5 +365,60 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     await expect(page.getByTestId('list-row-year')).toBeVisible()
 
     await expectSufficientContrast(page, ['data-testid="list-row-year"'])
+  })
+
+  test('settings that failed to load', async ({ page }) => {
+    await setupApiMocks(page, {})
+    await failRequest(page, '/api/config')
+    await page.goto('/settings')
+    await expect(page.getByTestId('settings-load-error')).toBeVisible()
+
+    await expectSufficientContrast(page, ['data-testid="settings-load-error"'])
+  })
+
+  test('queue that failed to load', async ({ page }) => {
+    await setupApiMocks(page, {})
+    await failRequest(page, '/api/queue')
+    await page.goto('/queue')
+    await expect(page.getByTestId('queue-error')).toBeVisible()
+
+    await expectSufficientContrast(page, ['data-testid="queue-error"'])
+  })
+
+  test('playlists and Tidal playlists that failed to load', async ({ page }) => {
+    await setupApiMocks(page, {})
+    await dropRequest(page, '/api/playlists')
+    await dropRequest(page, '/api/tidal/playlists')
+    await page.goto('/playlists')
+    await expect(page.getByTestId('playlists-error')).toBeVisible()
+    await expect(page.getByTestId('tidal-playlists-error')).toBeVisible()
+
+    await expectSufficientContrast(page, [
+      'data-testid="playlists-error"',
+      'data-testid="tidal-playlists-error"',
+    ])
+  })
+
+  test('search that failed', async ({ page }) => {
+    await setupApiMocks(page, {})
+    await failRequest(page, '/api/search')
+    await page.goto('/')
+    await page.getByTestId('search-input').fill('test')
+    await page.getByTestId('search-input').press('Enter')
+    const message = page.getByTestId('full-results-error').getByRole('paragraph')
+    await expect(message).toBeVisible()
+
+    await expectSufficientContrast(page, [await message.innerText()])
+  })
+
+  test('setup with players that failed to load', async ({ page }) => {
+    await setupApiMocks(page, {})
+    await failRequest(page, '/api/setup/players')
+    await page.goto('/setup')
+    await page.getByTestId('manual-host-input').fill('192.168.1.100')
+    await page.getByTestId('proceed-to-player-button').click()
+    await expect(page.getByTestId('players-error')).toBeVisible()
+
+    await expectSufficientContrast(page, ['data-testid="players-error"'])
   })
 })

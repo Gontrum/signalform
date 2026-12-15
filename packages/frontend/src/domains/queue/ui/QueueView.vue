@@ -430,7 +430,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
         {{ t('queue.loading') }}
       </div>
 
-      <div v-else-if="error" data-testid="queue-error" class="py-12 text-center text-error">
+      <div v-else-if="error" data-testid="queue-error" class="py-12 text-center text-error-content">
         {{ error }}
       </div>
 

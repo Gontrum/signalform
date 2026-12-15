@@ -50,7 +50,7 @@ const {
         />
       </ul>
 
-      <p v-if="actionError" data-testid="user-action-error" class="text-sm text-error">
+      <p v-if="actionError" data-testid="user-action-error" class="text-sm text-error-content">
         {{ t('settings.profileActionError') }}
       </p>
 

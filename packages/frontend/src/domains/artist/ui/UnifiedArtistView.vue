@@ -86,7 +86,7 @@ const playsLabel = (count: number): string =>
       class="flex h-64 items-center justify-center px-4 py-4 sm:px-6"
       data-testid="error-state"
     >
-      <p class="text-lg font-medium text-error">
+      <p class="text-lg font-medium text-error-content">
         {{ errorMessage || t('artist.errorServerMessage') }}
       </p>
     </div>
@@ -122,7 +122,7 @@ const playsLabel = (count: number): string =>
             <span
               v-if="radioError"
               data-testid="artist-radio-error"
-              :class="hasImage ? 'text-sm text-error/70' : 'text-sm text-error'"
+              :class="hasImage ? 'text-sm text-error/70' : 'text-sm text-error-content'"
             >
               {{ t('artist.radioError') }}
             </span>
@@ -200,7 +200,9 @@ const playsLabel = (count: number): string =>
                   'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm transition disabled:opacity-50',
                   hasImage ? 'outline-white' : '-outline-offset-2',
                   genreRadioError && genreRadioActiveTag === tag
-                    ? 'border-error text-error'
+                    ? hasImage
+                      ? 'border-error text-error'
+                      : 'border-error text-error-content'
                     : hasImage
                       ? 'border-white/40 text-white/80 hover:bg-white/10'
                       : 'border-neutral-200 text-neutral-600 hover:bg-neutral-100',
@@ -213,7 +215,7 @@ const playsLabel = (count: number): string =>
             <p
               v-if="genreRadioError"
               data-testid="genre-radio-error"
-              :class="hasImage ? 'mt-1 text-xs text-error/70' : 'mt-1 text-xs text-error'"
+              :class="hasImage ? 'mt-1 text-xs text-error/70' : 'mt-1 text-xs text-error-content'"
             >
               {{ t('artist.genreRadioError') }}
             </p>

@@ -284,7 +284,12 @@ const handleTidalPlay = async (id: string): Promise<void> => {
       </button>
     </div>
 
-    <p v-if="error" data-testid="playlists-error" role="alert" class="mb-3 text-sm text-error">
+    <p
+      v-if="error"
+      data-testid="playlists-error"
+      role="alert"
+      class="mb-3 text-sm text-error-content"
+    >
       {{ t(errorKey) }}
     </p>
 
@@ -543,7 +548,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
         v-else-if="tidalError"
         data-testid="tidal-playlists-error"
         role="alert"
-        class="text-sm text-error"
+        class="text-sm text-error-content"
       >
         {{ t('playlists.tidal.error') }}
       </p>

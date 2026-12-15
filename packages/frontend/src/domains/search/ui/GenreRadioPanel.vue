@@ -97,7 +97,7 @@ const {
       </span>
     </div>
 
-    <p v-if="error" data-testid="genre-radio-panel-error" class="mt-1 text-xs text-error">
+    <p v-if="error" data-testid="genre-radio-panel-error" class="mt-1 text-xs text-error-content">
       {{ t('artist.genreRadioError') }}
     </p>
   </div>

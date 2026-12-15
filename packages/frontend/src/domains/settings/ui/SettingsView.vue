@@ -64,7 +64,7 @@ const appVersion = __APP_VERSION__
         <LoadingSpinner size="md" color="neutral-900" />
       </div>
 
-      <p v-else-if="loadError" data-testid="settings-load-error" class="text-sm text-error">
+      <p v-else-if="loadError" data-testid="settings-load-error" class="text-sm text-error-content">
         {{ t('settings.error.loadFailed') }}
       </p>
 
@@ -115,7 +115,7 @@ const appVersion = __APP_VERSION__
               </button>
             </div>
 
-            <p v-if="discoverError" data-testid="discover-error" class="text-xs text-error">
+            <p v-if="discoverError" data-testid="discover-error" class="text-xs text-error-content">
               {{
                 discoverError === 'none'
                   ? t('settings.discoverNone')
@@ -193,7 +193,7 @@ const appVersion = __APP_VERSION__
               </button>
             </div>
 
-            <p v-if="playersError" data-testid="players-error" class="text-xs text-error">
+            <p v-if="playersError" data-testid="players-error" class="text-xs text-error-content">
               {{
                 playersError === 'none'
                   ? t('settings.playersNone')
