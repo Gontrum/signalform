@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
+import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import UserProfilesSection from '@/domains/user/ui/UserProfilesSection.vue'
 import { useSettingsView } from '../shell/useSettingsView'
@@ -104,7 +105,8 @@ const appVersion = __APP_VERSION__
               <button
                 type="button"
                 data-testid="discover-button"
-                class="min-h-11 w-full shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 sm:w-auto"
+                class="w-full shrink-0 sm:w-auto"
+                :class="BUTTON_SECONDARY_CLASS"
                 :disabled="discovering"
                 @click="discover"
               >
@@ -181,7 +183,8 @@ const appVersion = __APP_VERSION__
               <button
                 type="button"
                 data-testid="list-players-button"
-                class="min-h-11 shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                class="shrink-0"
+                :class="BUTTON_SECONDARY_CLASS"
                 :disabled="loadingPlayers || !lmsHost.trim()"
                 @click="listPlayers"
               >
@@ -375,14 +378,19 @@ const appVersion = __APP_VERSION__
                 :aria-checked="personalRadioEnabled"
                 :aria-label="t('settings.personalRadio')"
                 data-testid="personal-radio-toggle"
-                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors hover:opacity-90"
-                :class="personalRadioEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"
+                class="-my-2.5 inline-flex min-h-11 w-11 shrink-0 cursor-pointer items-center rounded-lg hover:opacity-90"
                 @click="handlePersonalRadioToggle(!personalRadioEnabled)"
               >
                 <span
-                  class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
-                  :class="personalRadioEnabled ? 'translate-x-5' : 'translate-x-0'"
-                />
+                  data-testid="personal-radio-indicator"
+                  class="relative inline-flex h-6 w-11 rounded-full border-2 border-transparent transition-colors"
+                  :class="personalRadioEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"
+                >
+                  <span
+                    class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
+                    :class="personalRadioEnabled ? 'translate-x-5' : 'translate-x-0'"
+                  />
+                </span>
               </button>
             </div>
 
@@ -430,14 +438,19 @@ const appVersion = __APP_VERSION__
                 :aria-label="t('settings.scrobbling')"
                 :disabled="!scrobblingAvailable"
                 data-testid="scrobbling-toggle"
-                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors hover:opacity-90 disabled:cursor-not-allowed"
-                :class="scrobblingEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"
+                class="-my-2.5 inline-flex min-h-11 w-11 shrink-0 cursor-pointer items-center rounded-lg hover:opacity-90 disabled:cursor-not-allowed"
                 @click="handleScrobblingToggle(!scrobblingEnabled)"
               >
                 <span
-                  class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
-                  :class="scrobblingEnabled ? 'translate-x-5' : 'translate-x-0'"
-                />
+                  data-testid="scrobbling-indicator"
+                  class="relative inline-flex h-6 w-11 rounded-full border-2 border-transparent transition-colors"
+                  :class="scrobblingEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"
+                >
+                  <span
+                    class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
+                    :class="scrobblingEnabled ? 'translate-x-5' : 'translate-x-0'"
+                  />
+                </span>
               </button>
             </div>
           </div>
@@ -462,7 +475,7 @@ const appVersion = __APP_VERSION__
           <button
             type="submit"
             data-testid="save-button"
-            class="rounded-lg bg-neutral-900 px-6 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            :class="BUTTON_PRIMARY_CLASS"
             :disabled="saving"
           >
             <span v-if="saving">{{ t('settings.saving') }}</span>
