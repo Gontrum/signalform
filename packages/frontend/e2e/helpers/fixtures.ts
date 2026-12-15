@@ -267,6 +267,154 @@ export const populatedAutocompleteResponse = {
   query: 'nov',
 }
 
+const flacQuality = {
+  format: 'FLAC' as const,
+  bitrate: 1411,
+  sampleRate: 44100,
+  bitDepth: 16,
+  lossless: true,
+}
+
+export const populatedSearchResponse = {
+  tracks: [
+    { ...localTrack, duration: 240, audioQuality: flacQuality },
+    { ...tidalTrack, duration: 200 },
+  ],
+  albums: [localAlbumSearchResult, tidalAlbumSearchResult],
+  artists: [
+    { name: 'Nova Vale', artistId: 'artist-1' },
+    { name: 'Kite Harbor', artistId: null },
+  ],
+  tags: [{ query: 'synthpop', displayName: 'Synthpop', albumCount: 12 }],
+  query: 'nova',
+  totalResults: 7,
+}
+
+/** Long enough that the load-more sentinel stays below the fold on a phone. */
+export const pagedLibraryAlbumsResponse = {
+  albums: Array.from({ length: 24 }, (_, index) => ({
+    id: String(index + 1),
+    title: `Album ${index + 1}`,
+    artist: 'Local Artist',
+    trackCount: 3,
+    coverArtUrl: 'http://localhost:3000/music/1/cover.jpg',
+    releaseYear: 2020,
+    genre: null,
+  })),
+  hasMore: true,
+}
+
+export const playingStatusResponse = {
+  status: 'playing' as const,
+  currentTime: 42,
+  currentTrack: {
+    id: 'q-1',
+    title: 'Afterglow Signals',
+    artist: 'Nova Vale',
+    album: 'Lowlight City',
+    albumId: '42',
+    url: 'file:///music/afterglow-signals.flac',
+    source: 'local' as const,
+    duration: 223,
+    audioQuality: flacQuality,
+  },
+  queuePreview: [
+    { id: 'q-2', title: 'City of Dust', artist: 'Mira North' },
+    { id: 'q-3', title: 'Neon Tides', artist: 'Static Bloom' },
+  ],
+  shuffle: 'off' as const,
+  repeat: 'off' as const,
+}
+
+export const savedPlaylistsResponse = {
+  playlists: [
+    { id: 'playlist-1', name: 'Morning Coffee' },
+    { id: 'playlist-2', name: 'Late Night Drive' },
+  ],
+}
+
+export const tidalPlaylistsResponse = {
+  playlists: [{ id: 'tidal-playlist-1', name: 'Tidal Favourites', coverArtUrl: '' }],
+}
+
+export const listenBrainzConfig = {
+  listenBrainzUsername: 'demo_user',
+  hasListenBrainzToken: true,
+  personalRadioEnabled: true,
+  scrobblingEnabled: true,
+  personalRadioDiscovery: 30,
+}
+
+export const listenBrainzUsersResponse = {
+  users: [
+    { id: 'user-ada', name: 'Ada', listenBrainzUsername: 'ada_lb', hasListenBrainzToken: true },
+    { id: 'user-ben', name: 'Ben', hasListenBrainzToken: false },
+  ],
+}
+
+export const artistByNameResponse = {
+  localAlbums: [
+    { id: 'album-1', albumId: '101', title: 'Neon Harbor', artist: 'Mara Voss', source: 'local' },
+  ],
+  tidalAlbums: [
+    {
+      id: 'tidal::mara-voss::glass-horizon',
+      title: 'Glass Horizon',
+      artist: 'Mara Voss',
+      source: 'tidal',
+      trackUrls: ['tidal://111.flc'],
+    },
+  ],
+}
+
+export const artistTopTracksResponse = {
+  artist: 'Mara Voss',
+  tracks: [
+    {
+      id: 'top-1',
+      title: 'Signal Fire',
+      artist: 'Mara Voss',
+      album: 'Neon Harbor',
+      url: 'file:///music/signal-fire.flac',
+      source: 'local' as const,
+      playcount: 4210000,
+      listeners: 380000,
+      rank: 1,
+    },
+    {
+      id: 'top-2',
+      title: 'Glass Horizon',
+      artist: 'Mara Voss',
+      album: 'Glass Horizon',
+      url: '',
+      source: 'unknown' as const,
+      playcount: 3100000,
+      listeners: 290000,
+      rank: 2,
+    },
+  ],
+}
+
+export const artistTopAlbumsResponse = {
+  artist: 'Mara Voss',
+  albums: [{ title: 'Neon Harbor', artist: 'Mara Voss', playcount: 900000, rank: 1 }],
+}
+
+export const artistEnrichmentResponse = {
+  name: 'Mara Voss',
+  listeners: 842190,
+  playcount: 41382004,
+  tags: ['synthpop', 'electronic', 'indie pop'],
+  bio: 'Mara Voss is a Berlin-based electronic pop songwriter and producer.',
+}
+
+export const similarArtistsResponse = [
+  { name: 'Lune Circuit', match: 0.88, url: '' },
+  { name: 'Pale Vessel', match: 0.81, url: '' },
+]
+
+export const artistImagesResponse = { imageUrl: null }
+
 export type LiveQueueTrackSnapshot = {
   readonly id: string
   readonly title: string
@@ -339,7 +487,7 @@ const healthApiUrl = `${backendUrl}/health`
 const usersApiUrl = `${backendUrl}/api/users`
 
 /** Mirrors SELECTED_USER_KEY in src/platform/api/userHeader.ts — e2e has no `@/` alias. */
-const SELECTED_USER_STORAGE_KEY = 'selected-user-id'
+export const SELECTED_USER_STORAGE_KEY = 'selected-user-id'
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null

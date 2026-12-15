@@ -52,6 +52,12 @@ export interface ApiMocks {
   readonly playlistTracks?: JsonObject
   readonly tidalPlaylists?: JsonObject
   readonly tidalPlaylistTracks?: JsonObject
+  readonly artistByName?: JsonObject
+  readonly artistTopTracks?: JsonObject
+  readonly artistTopAlbums?: JsonObject
+  readonly artistEnrichment?: JsonObject
+  readonly similarArtists?: JsonArray
+  readonly artistImages?: JsonObject
 }
 
 const emptyPlaylistsResponse: JsonObject = { playlists: [] }
@@ -173,6 +179,40 @@ export const setupApiMocks = async (page: Page, mocks: ApiMocks = {}): Promise<v
       // One Tidal playlist's tracks (GET /api/tidal/playlists/:id/tracks)
       if (/^\/api\/tidal\/playlists\/[^/]+\/tracks$/.test(pathname) && method === 'GET') {
         await fulfill200(route, mocks.tidalPlaylistTracks ?? emptyTidalPlaylistTracksResponse)
+        return
+      }
+
+      if (pathname === '/api/artist/by-name' && method === 'GET' && mocks.artistByName) {
+        await fulfill200(route, mocks.artistByName)
+        return
+      }
+
+      if (pathname === '/api/artist/top-tracks' && method === 'GET' && mocks.artistTopTracks) {
+        await fulfill200(route, mocks.artistTopTracks)
+        return
+      }
+
+      if (pathname === '/api/artist/top-albums' && method === 'GET' && mocks.artistTopAlbums) {
+        await fulfill200(route, mocks.artistTopAlbums)
+        return
+      }
+
+      if (pathname === '/api/enrichment/artist' && method === 'GET' && mocks.artistEnrichment) {
+        await fulfill200(route, mocks.artistEnrichment)
+        return
+      }
+
+      if (
+        pathname === '/api/enrichment/artist/similar' &&
+        method === 'GET' &&
+        mocks.similarArtists
+      ) {
+        await fulfill200(route, mocks.similarArtists)
+        return
+      }
+
+      if (pathname === '/api/enrichment/artist/images' && method === 'GET' && mocks.artistImages) {
+        await fulfill200(route, mocks.artistImages)
         return
       }
 
