@@ -268,6 +268,18 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     await expectSufficientContrast(page, ['(3)'])
   })
 
+  test('queue menu with a pending clear confirmation', async ({ page }) => {
+    await setupApiMocks(page, { queue: radioQueue })
+    await page.goto('/queue')
+    await page.getByTestId('queue-menu').click()
+    const clearButton = page.getByTestId('queue-clear-button')
+    await clearButton.click()
+
+    await expect(clearButton).toHaveText('Clear?')
+
+    await expectSufficientContrast(page, ['Clear?'])
+  })
+
   test('now playing with a failed pause', async ({ page }) => {
     await setupApiMocks(page, { playbackStatus: playingStatus })
     await failPost(page, '/api/playback/pause')

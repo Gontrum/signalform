@@ -9,6 +9,7 @@ import QualityBadge from '@/ui/QualityBadge.vue'
 import Banner from '@/ui/Banner.vue'
 import Popover from '@/ui/Popover.vue'
 import { useI18nStore } from '@/app/i18nStore'
+import { BUTTON_SECONDARY_CLASS, ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
 import { getQueueEntryKey, isRadioTrack as isQueueRadioTrack } from '../core/service'
 import { useQueueDrag } from '../shell/useQueueDrag'
 import { useQueueScrollMemory } from '../shell/useQueueScrollMemory'
@@ -281,40 +282,43 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
           type="button"
           role="switch"
           data-testid="radio-mode-toggle"
-          class="flex h-9 w-9 items-center justify-center rounded-full transition-colors -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-          :class="
-            isRadioMode
-              ? 'bg-accent-100 text-accent-600 hover:bg-accent-200'
-              : 'text-neutral-500 hover:bg-neutral-100'
-          "
+          class="-outline-offset-2"
+          :class="ICON_BUTTON_CLASS"
           :aria-checked="isRadioMode ? 'true' : 'false'"
           :aria-label="t('queue.radioModeToggle')"
           :disabled="isLoading || isJumping || isMutatingQueue || isRadioModeUpdating"
           @click="handleRadioModeToggle"
         >
-          <svg
-            class="h-6 w-6"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+          <span
+            data-testid="radio-mode-indicator"
+            class="flex h-9 w-9 items-center justify-center rounded-full transition-colors"
+            :class="{ 'bg-neutral-900 text-white': isRadioMode }"
           >
-            <circle cx="12" cy="12" r="2" />
-            <path d="M16.24 7.76a6 6 0 0 1 0 8.49" />
-            <path d="M7.76 16.24a6 6 0 0 1 0-8.49" />
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-            <path d="M4.93 19.07a10 10 0 0 1 0-14.14" />
-          </svg>
+            <svg
+              class="h-6 w-6"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="2" />
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49" />
+              <path d="M7.76 16.24a6 6 0 0 1 0-8.49" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              <path d="M4.93 19.07a10 10 0 0 1 0-14.14" />
+            </svg>
+          </span>
         </button>
 
         <div class="relative">
           <button
             type="button"
             data-testid="queue-menu"
-            class="flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 active:opacity-50"
+            class="-outline-offset-2"
+            :class="ICON_BUTTON_CLASS"
             :aria-label="t('queue.menu')"
             aria-haspopup="menu"
             :aria-expanded="isQueueMenuOpen"
@@ -360,7 +364,8 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                 type="button"
                 role="menuitem"
                 data-testid="queue-clear-button"
-                class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-error hover:bg-neutral-100 focus:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+                class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm hover:bg-neutral-100 focus:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+                :class="clearConfirmPending ? 'text-error-content' : 'text-neutral-800'"
                 :disabled="isLoading || isMutatingQueue || isJumping || isClearingQueue"
                 @click="handleClearQueueFromMenu"
               >
@@ -598,7 +603,8 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                   <button
                     type="button"
                     data-testid="queue-track-remove"
-                    class="min-h-9 min-w-9 rounded-lg px-2 py-2 text-xs text-error hover:text-error active:opacity-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    :class="mutedTextClass(track, index)"
+                    class="min-h-9 min-w-9 rounded-lg px-2 py-2 text-xs hover:text-neutral-700 active:opacity-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     :disabled="isMutatingQueue || isJumping"
                     :aria-label="removeTrackAriaLabel(track.title)"
                     @click="handleRemoveTrack(getTrackKey(track), track.position - 1)"
@@ -676,7 +682,8 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
       <div class="flex items-center justify-between gap-3">
         <button
           type="button"
-          class="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 -outline-offset-2"
+          class="-outline-offset-2"
+          :class="BUTTON_SECONDARY_CLASS"
           @click="handleToggleSelectMode"
         >
           {{ t('queue.cancelSelect') }}
@@ -684,12 +691,8 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
         <button
           type="button"
           data-testid="queue-remove-selected-button"
-          :class="[
-            'rounded-lg border px-4 py-2 text-sm transition-colors -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
-            hasSelectedTracks
-              ? 'border-error/30 bg-error/10 text-error-content hover:bg-error/10'
-              : 'border-neutral-200 bg-white text-neutral-500',
-          ]"
+          class="-outline-offset-2"
+          :class="BUTTON_SECONDARY_CLASS"
           :disabled="!hasSelectedTracks || isBatchRemoving"
           @click="handleRemoveSelected"
         >
