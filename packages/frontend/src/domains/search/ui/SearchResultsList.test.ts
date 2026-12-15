@@ -687,7 +687,7 @@ describe('SearchResultsList', () => {
       const albumRow = w.find('[data-testid="album-result-item-die toten hosen::opel-gang"]')
       expect(albumRow.exists()).toBe(true)
 
-      const streamingBadge = albumRow.find('[data-testid="album-streaming-badge"]')
+      const streamingBadge = albumRow.find('[data-testid="quality-badge"]')
       expect(streamingBadge.exists()).toBe(true)
       expect(streamingBadge.text()).toBe('Tidal')
     })
@@ -1105,7 +1105,7 @@ describe('SearchResultsList', () => {
       })
       await nextTick()
 
-      const badge = w.find('[data-testid="album-streaming-badge"]')
+      const badge = w.find('[data-testid="quality-badge"]')
       expect(badge.exists()).toBe(true)
       const playBtn = w.find('[data-testid^="play-album-button-"]')
       expect(playBtn.exists()).toBe(false)
@@ -1127,7 +1127,7 @@ describe('SearchResultsList', () => {
       })
       await nextTick()
 
-      const badge = w.find('[data-testid="album-streaming-badge"]')
+      const badge = w.find('[data-testid="quality-badge"]')
       expect(badge.exists()).toBe(false)
     })
   })

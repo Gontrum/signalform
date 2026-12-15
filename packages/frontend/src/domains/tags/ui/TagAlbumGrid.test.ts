@@ -86,10 +86,22 @@ describe('TagAlbumGrid', () => {
   })
 
   it('labels the source badge per source and keeps it non-interactive', () => {
-    const badges = mountGrid().findAll('[data-testid="tag-album-source-badge"]')
+    const badges = mountGrid().findAll('[data-testid="quality-badge"]')
 
     expect(badges.map((badge) => badge.text())).toEqual(['Local', 'Tidal'])
     expect(badges.map((badge) => badge.element.tagName)).toEqual(['SPAN', 'SPAN'])
+  })
+
+  it('colours the local and the Tidal badge alike and keeps both outside the card button', () => {
+    const badges = mountGrid().findAll('[data-testid="quality-badge"]')
+
+    expect(
+      badges.map((badge) => badge.classes().filter((name) => /^bg-|^text-(?!xs$)/.test(name))),
+    ).toEqual([
+      ['bg-neutral-100', 'text-neutral-600'],
+      ['bg-neutral-100', 'text-neutral-600'],
+    ])
+    expect(badges.map((badge) => badge.element.closest('button'))).toEqual([null, null])
   })
 
   it('emits album-click with the clicked album and its key', async () => {

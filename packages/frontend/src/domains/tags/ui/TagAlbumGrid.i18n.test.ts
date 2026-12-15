@@ -50,17 +50,14 @@ const mountGrid = (language: Language, overrides: GridOverrides = {}): VueWrappe
 }
 
 describe('TagAlbumGrid — translated visible text', () => {
-  it('labels the source badges in both languages', () => {
-    expect(
-      mountGrid('en')
-        .findAll('[data-testid="tag-album-source-badge"]')
-        .map((badge) => badge.text()),
-    ).toEqual(['Local', 'Tidal'])
-    expect(
-      mountGrid('de')
-        .findAll('[data-testid="tag-album-source-badge"]')
-        .map((badge) => badge.text()),
-    ).toEqual(['Lokal', 'Tidal'])
+  it.each([
+    ['en', ['Local', 'Tidal'], ['Source: Local', 'Source: Tidal']],
+    ['de', ['Lokal', 'Tidal'], ['Quelle: Lokal', 'Quelle: Tidal']],
+  ] as const)('labels the source badges in %s', (language, texts, ariaLabels) => {
+    const badges = mountGrid(language).findAll('[data-testid="quality-badge"]')
+
+    expect(badges.map((badge) => badge.text())).toEqual(texts)
+    expect(badges.map((badge) => badge.attributes('aria-label'))).toEqual(ariaLabels)
   })
 
   it.each([['en'], ['de']] as const)(

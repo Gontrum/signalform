@@ -211,13 +211,18 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     await expect(page.getByTestId('also-available')).toBeVisible()
     await expect(page.getByTestId('track-duration')).toBeVisible()
     await expect(page.getByTestId('play-album-text')).toHaveCount(2)
+    const albumBadge = page.getByRole('img', { name: 'Source: Tidal', exact: true })
+    await expect(albumBadge).toHaveCount(1)
+    await expect(
+      page.getByTestId(`album-result-item-${streamingOnlyAlbum.id}`).getByTestId('quality-badge'),
+    ).toHaveAccessibleName('Source: Tidal')
 
     await expectSufficientContrast(page, [
       'Tidal is currently unavailable.',
       'data-testid="also-available"',
       'data-testid="track-duration"',
       'data-testid="play-album-text"',
-      'data-testid="album-streaming-badge"',
+      'aria-label="Source: Tidal"',
     ])
   })
 

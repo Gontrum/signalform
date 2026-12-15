@@ -214,8 +214,6 @@ export type MessageKey =
   | 'tags.errorDiscogs'
   | 'tags.errorDiscogsConfig'
   | 'tags.errorGeneric'
-  | 'tags.badgeLocal'
-  | 'tags.badgeTidal'
   | 'settings.personalRadio'
   | 'settings.personalRadioHint'
   | 'settings.scrobbling'
@@ -322,7 +320,6 @@ export type MessageKey =
   | 'source.qobuz'
   | 'source.tidal'
   | 'source.unknown'
-  | 'source.streaming'
   | 'source.alsoAvailable'
   | 'source.tooltip.local'
   | 'source.tooltip.qobuz'
@@ -622,8 +619,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'tags.errorDiscogs': 'Discogs is unreachable — please try again.',
     'tags.errorDiscogsConfig': 'Add a Discogs token in Settings to load albums.',
     'tags.errorGeneric': 'This could not be loaded — please try again.',
-    'tags.badgeLocal': 'Local',
-    'tags.badgeTidal': 'Tidal',
     'settings.personalRadio': 'Personal Radio',
     'settings.personalRadioHint': 'Plays music based on your ListenBrainz listening history.',
     'settings.scrobbling': 'Scrobbling',
@@ -736,7 +731,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'source.qobuz': 'Qobuz',
     'source.tidal': 'Tidal',
     'source.unknown': 'Unknown',
-    'source.streaming': 'Streaming',
     'source.alsoAvailable': 'Also available on: {sources}',
     'source.tooltip.local': 'Playing from Local library',
     'source.tooltip.qobuz': 'Streaming from Qobuz',
@@ -1042,8 +1036,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'tags.errorDiscogs': 'Discogs nicht erreichbar — bitte erneut versuchen.',
     'tags.errorDiscogsConfig': 'Trage in den Einstellungen einen Discogs-Token ein.',
     'tags.errorGeneric': 'Das konnte nicht geladen werden — bitte erneut versuchen.',
-    'tags.badgeLocal': 'Lokal',
-    'tags.badgeTidal': 'Tidal',
     'settings.personalRadio': 'Persönliches Radio',
     'settings.personalRadioHint': 'Spielt Musik basierend auf deiner ListenBrainz-Hörhistorie.',
     'settings.scrobbling': 'Scrobbling',
@@ -1157,7 +1149,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'source.qobuz': 'Qobuz',
     'source.tidal': 'Tidal',
     'source.unknown': 'Unbekannt',
-    'source.streaming': 'Streaming',
     'source.alsoAvailable': 'Auch verfügbar auf: {sources}',
     'source.tooltip.local': 'Wird aus der lokalen Bibliothek abgespielt',
     'source.tooltip.qobuz': 'Wird von Qobuz gestreamt',

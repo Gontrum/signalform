@@ -41,15 +41,6 @@ describe('getSourceLabel', () => {
     expect(getSourceLabel(en, undefined)).toBe('Unknown')
     expect(getSourceLabel(de, undefined)).toBe('Unbekannt')
   })
-
-  it('uses the caller-supplied fallback key instead of the unknown label', () => {
-    expect(getSourceLabel(en, undefined, 'source.streaming')).toBe('Streaming')
-    expect(getSourceLabel(de, undefined, 'source.streaming')).toBe('Streaming')
-  })
-
-  it('prefers the known label over the caller-supplied fallback', () => {
-    expect(getSourceLabel(de, 'local', 'source.streaming')).toBe('Lokal')
-  })
 })
 
 describe('getSourceTooltip', () => {

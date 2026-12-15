@@ -16,11 +16,8 @@ const SOURCE_TOOLTIP_KEYS: Readonly<Record<string, MessageKey>> = {
   unknown: 'source.tooltip.unknown',
 }
 
-export const getSourceLabel = (
-  t: SourceTranslator,
-  source: string | undefined,
-  fallback: MessageKey = 'source.unknown',
-): string => t(SOURCE_LABEL_KEYS[source ?? ''] ?? fallback)
+export const getSourceLabel = (t: SourceTranslator, source: string | undefined): string =>
+  t(SOURCE_LABEL_KEYS[source ?? ''] ?? 'source.unknown')
 
 export const getSourceTooltip = (t: SourceTranslator, source: string | undefined): string =>
   t(SOURCE_TOOLTIP_KEYS[source ?? ''] ?? 'source.tooltip.unknown')

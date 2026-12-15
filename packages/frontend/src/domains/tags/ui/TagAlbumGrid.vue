@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import EmptyState from '@/ui/EmptyState.vue'
+import QualityBadge from '@/ui/QualityBadge.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
 import type { TagAlbum } from '../shell/useTagAlbums'
@@ -39,9 +40,6 @@ const errorMessage = computed(() =>
 // unlikely case of Discogs sending the same release twice.
 const albumKey = (album: TagAlbum, index: number): string =>
   `${album.artist}::${album.title}::${index}`
-
-const sourceBadge = (album: TagAlbum): string =>
-  album.source === 'local' ? t('tags.badgeLocal') : t('tags.badgeTidal')
 </script>
 
 <template>
@@ -127,17 +125,7 @@ const sourceBadge = (album: TagAlbum): string =>
           </button>
 
           <div class="mt-1 flex min-h-5 flex-wrap gap-1">
-            <span
-              data-testid="tag-album-source-badge"
-              class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
-              :class="
-                album.source === 'local'
-                  ? 'bg-accent-50 text-accent-700'
-                  : 'bg-neutral-100 text-neutral-600'
-              "
-            >
-              {{ sourceBadge(album) }}
-            </span>
+            <QualityBadge :source="album.source" />
           </div>
         </li>
       </ul>

@@ -8,7 +8,7 @@ import type { TagSearchMatch } from '../shell/useSearchPanel'
 import QualityBadge from '@/ui/QualityBadge.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import AlbumActionButtons from './AlbumActionButtons.vue'
-import { getSourceLabel, getSourceTooltip } from '@/utils/sourceInfo'
+import { getSourceTooltip } from '@/utils/sourceInfo'
 import { createAlsoAvailableText, createTrackAnnouncement } from '@/domains/playback/core/service'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import { useI18nStore } from '@/app/i18nStore'
@@ -177,9 +177,6 @@ const playAriaLabel = (result: TrackResult): string =>
 
 const pauseAriaLabel = (result: TrackResult): string =>
   t('home.pauseTrack').replace('{title}', result.title).replace('{name}', result.artist)
-
-const albumSourceLabel = (source: string | undefined): string =>
-  getSourceLabel(t, source, 'source.streaming')
 
 // Keyed by result id so the template builds each sentence once instead of per binding.
 const alsoAvailableTexts = computed((): Readonly<Record<string, string>> =>
@@ -582,14 +579,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
             />
           </template>
 
-          <!-- Streaming badge fallback (streaming albums without trackUrls) — shows source label -->
-          <span
-            v-else
-            data-testid="album-streaming-badge"
-            class="ml-4 inline-flex items-center rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600"
-          >
-            {{ albumSourceLabel(album.source) }}
-          </span>
+          <QualityBadge v-else class="ml-4" :source="album.source ?? 'unknown'" />
         </div>
       </template>
     </section>

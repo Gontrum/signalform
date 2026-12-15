@@ -46,15 +46,9 @@ const badgeText = computed((): string => {
 type QualityTier = 'lossless' | 'high' | 'standard'
 
 const qualityTier = computed((): QualityTier => {
-  if (props.quality) {
-    if (props.quality.lossless) return 'lossless'
-    if (props.quality.bitrate >= 256000) return 'high' // ≥ 256kbps
-    return 'standard'
-  }
-  // Source-based tier (no quality data)
-  if (props.source === 'local') return 'lossless' // local = highest quality
-  if (props.source === 'qobuz') return 'high' // qobuz = high quality streaming
-  return 'standard' // tidal, unknown = standard
+  if (props.quality?.lossless) return 'lossless'
+  if (props.quality && props.quality.bitrate >= 256000) return 'high' // ≥ 256kbps
+  return 'standard'
 })
 
 // WCAG AA verified color classes. Text color must contrast against the

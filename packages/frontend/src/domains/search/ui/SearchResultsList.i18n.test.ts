@@ -1,6 +1,6 @@
 /**
  * Translated visible text in search results: the source tooltip, the
- * "also available on" line, the streaming badge and the busy play button.
+ * "also available on" line, the album source badge and the busy play button.
  *
  * Own file because SearchResultsList.test.ts is already 58 KB. Mirrors that
  * file's mocking approach.
@@ -159,26 +159,34 @@ describe('SearchResultsList — translated source information', () => {
   })
 })
 
-describe('SearchResultsList — translated streaming badge', () => {
+describe('SearchResultsList — translated album source badge', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it('names the album source in both languages', async () => {
-    const english = await mountResults('en', { albums: [streamingAlbum] })
-    expect(english.find('[data-testid="album-streaming-badge"]').text()).toBe('Tidal')
+  it.each([
+    ['en', 'local', 'Local', 'Source: Local'],
+    ['en', 'tidal', 'Tidal', 'Source: Tidal'],
+    ['de', 'local', 'Lokal', 'Quelle: Lokal'],
+    ['de', 'tidal', 'Tidal', 'Quelle: Tidal'],
+  ] as const)('names the album source in %s for %s', async (language, source, text, ariaLabel) => {
+    const wrapper = await mountResults(language, { albums: [{ ...streamingAlbum, source }] })
+    const badge = wrapper.get('[data-testid="quality-badge"]')
 
-    const german = await mountResults('de', { albums: [streamingAlbum] })
-    expect(german.find('[data-testid="album-streaming-badge"]').text()).toBe('Tidal')
+    expect(badge.text()).toBe(text)
+    expect(badge.attributes('role')).toBe('img')
+    expect(badge.attributes('aria-label')).toBe(ariaLabel)
   })
 
-  it('falls back to the streaming label when the album carries no source', async () => {
-    const english = await mountResults('en', { albums: [sourcelessAlbum] })
-    expect(english.find('[data-testid="album-streaming-badge"]').text()).toBe('Streaming')
+  it.each(['en', 'de'] as const)(
+    'renders no badge in %s when the album carries no source',
+    async (language) => {
+      const wrapper = await mountResults(language, { albums: [sourcelessAlbum] })
 
-    const german = await mountResults('de', { albums: [sourcelessAlbum] })
-    expect(german.find('[data-testid="album-streaming-badge"]').text()).toBe('Streaming')
-  })
+      expect(wrapper.find('[data-testid="album-result-item-album-2"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="quality-badge"]').exists()).toBe(false)
+    },
+  )
 })
 
 describe('SearchResultsList — translated busy play button', () => {

@@ -338,13 +338,14 @@ describe('NowPlayingPanel', () => {
       expect(context.wrapper.find('[data-testid="quality-badge"]').exists()).toBe(false)
     })
 
-    it('shows qobuz badge with amber styling for qobuz source', async () => {
+    it('shows a neutral qobuz badge when the quality is unknown', async () => {
       const context = await givenTrackIsPlayingWithSource('qobuz')
 
       const badge = context.wrapper.find('[data-testid="quality-badge"]')
       expect(badge.exists()).toBe(true)
       expect(badge.text().trim()).toContain('Qobuz')
-      expect(badge.classes()).toContain('bg-warning/10')
+      expect(badge.classes()).toContain('bg-neutral-100')
+      expect(badge.classes()).toContain('text-neutral-600')
     })
 
     it('shows FLAC quality badge text for Tidal track with audioQuality', async () => {
