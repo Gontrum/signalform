@@ -98,8 +98,6 @@ interface MeasuredControl {
 
 const KNOWN_VIOLATIONS: Readonly<Record<string, readonly string[]>> = {
   'search results': ['track-artist-link'],
-  '/library grid': ['grid-view-button', 'list-view-button', 'add-album-to-queue-button'],
-  '/library list': ['grid-view-button', 'list-view-button'],
   '/queue': ['radio-mode-toggle', 'queue-menu', 'queue-track-reorder', 'queue-track-remove'],
   '/settings': ['personal-radio-toggle', 'scrobbling-toggle', 'save-button'],
 }

@@ -173,8 +173,8 @@ describe('AlbumListRow', () => {
       expect(classes).not.toContain('opacity-0')
       expect(classes).toEqual(
         expect.arrayContaining([
-          'h-11',
-          'w-11',
+          'min-h-11',
+          'min-w-11',
           '[@media(hover:hover)]:opacity-0',
           '[@media(hover:hover)]:focus:opacity-100',
           '[@media(hover:hover)]:group-hover:opacity-100',

@@ -136,7 +136,7 @@ const addToQueueAriaLabel = computed(() =>
       <button
         type="button"
         data-testid="add-album-to-queue-button"
-        class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-neutral-900 shadow hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
+        class="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-neutral-900 shadow hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
         :aria-label="addToQueueAriaLabel"
         @click.stop="emit('click:add-to-queue', album.id)"
       >

@@ -87,6 +87,18 @@ describe('AlbumCard', () => {
     )
   })
 
+  it('add-to-queue button is a 44px touch target', () => {
+    const wrapper = mount(AlbumCard, {
+      props: { album: makeAlbum() },
+    })
+
+    const sizes = wrapper
+      .get('[data-testid="add-album-to-queue-button"]')
+      .classes()
+      .filter((name) => /^(min-)?[hw]-/.test(name))
+    expect(sizes).toEqual(['h-11', 'w-11'])
+  })
+
   // (nested-interactive fix: the cover image is inside the single
   // "navigate" region, so its click bubbles up to that region's handler)
   it('emits click:navigate with albumId when cover image is clicked', async () => {

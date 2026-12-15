@@ -10,6 +10,11 @@ import AlbumListRow from '@/domains/library/ui/AlbumListRow.vue'
 import LibraryFilterControls from '@/domains/library/ui/LibraryFilterControls.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
+import {
+  BUTTON_PRIMARY_CLASS,
+  BUTTON_SECONDARY_CLASS,
+  ICON_BUTTON_CLASS,
+} from '@/platform/ui/buttons'
 import { useLibraryBrowser } from '../shell/useLibraryBrowser'
 import {
   buildAlbumRows,
@@ -175,14 +180,14 @@ useIntersectionObserver(loadMoreTrigger, (entries) => {
 })
 
 // Local/Tidal and Albums/Artists are the same widget with different words, and
-// they share one row, so they share one class. px-2 is what makes all three
+// they share one row, so they share one class. px-1.5 is what makes all three
 // controls fit a 375px phone: the four labels alone are 160px, which leaves
-// ~8px of padding per side once the view toggle and the gaps are paid for.
+// ~7px of padding per side once the view toggle and the gaps are paid for.
 const SEGMENT_GROUP_CLASS =
   'flex flex-shrink-0 gap-1 rounded-lg border border-neutral-200 p-1 sm:gap-2'
 
 const SEGMENT_BUTTON_CLASS =
-  'min-h-11 whitespace-nowrap rounded px-2 text-sm font-medium transition-colors sm:px-3'
+  'min-h-11 whitespace-nowrap rounded px-1.5 text-sm font-medium transition-colors sm:px-3'
 
 const segmentClass = (isActive: boolean): readonly string[] => [
   SEGMENT_BUTTON_CLASS,
@@ -229,7 +234,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           type="button"
           data-testid="rescan-library-button"
           :disabled="isRescanning"
-          class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-600 transition-colors -outline-offset-2 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
+          :class="[ICON_BUTTON_CLASS, '-outline-offset-2']"
           :aria-label="isRescanning ? t('library.rescanAriaScanning') : t('library.rescanAriaIdle')"
           @click="handleRescan"
         >
@@ -277,7 +282,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
            height that costs, so a wrap cannot pass unnoticed. -->
       <div
         data-testid="library-controls-row"
-        class="mb-3 flex flex-wrap items-center gap-2 sm:mb-6 sm:gap-3"
+        class="mb-3 flex flex-wrap items-center gap-x-1 gap-y-2 sm:mb-6 sm:gap-x-3 sm:gap-y-3"
       >
         <div
           data-testid="source-selector"
@@ -363,7 +368,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
             type="button"
             data-testid="grid-view-button"
             :class="[
-              'flex h-11 w-8 items-center justify-center rounded transition-colors sm:h-8',
+              'flex h-11 w-11 items-center justify-center rounded transition-colors',
               viewMode === 'grid'
                 ? 'bg-neutral-900 text-white'
                 : 'text-neutral-500 hover:text-neutral-900',
@@ -380,7 +385,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
             type="button"
             data-testid="list-view-button"
             :class="[
-              'flex h-11 w-8 items-center justify-center rounded transition-colors sm:h-8',
+              'flex h-11 w-11 items-center justify-center rounded transition-colors',
               viewMode === 'list'
                 ? 'bg-neutral-900 text-white'
                 : 'text-neutral-500 hover:text-neutral-900',
@@ -402,7 +407,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           type="button"
           data-testid="rescan-library-button"
           :disabled="isRescanning"
-          class="flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-4 text-sm font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+          :class="BUTTON_SECONDARY_CLASS"
           @click="handleRescan"
         >
           <svg
@@ -489,7 +494,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           type="button"
           data-testid="filter-summary-clear"
           :aria-label="t('library.clearFilters')"
-          class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-900"
+          :class="[ICON_BUTTON_CLASS, 'flex-shrink-0']"
           @click="clearAllFilters"
         >
           <svg
@@ -522,7 +527,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <button
           type="button"
           data-testid="filter-sheet-done"
-          class="min-h-11 w-full rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-700"
+          :class="[BUTTON_PRIMARY_CLASS, 'w-full']"
           @click="isFilterSheetOpen = false"
         >
           {{ t('library.filterSheetDone') }}
@@ -699,7 +704,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           type="button"
           data-testid="load-more-button"
           :disabled="isLoadingMoreCurrent"
-          class="min-h-11 rounded-lg border border-neutral-200 px-6 text-sm font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+          :class="BUTTON_SECONDARY_CLASS"
           @click="loadMoreCurrent"
         >
           {{ isLoadingMoreCurrent ? t('home.loading') : t('library.loadMore') }}

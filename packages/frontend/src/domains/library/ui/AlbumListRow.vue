@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
 import type { LibraryAlbum } from '@/domains/library/core/types'
+import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
 
 const props = defineProps<{
   album: LibraryAlbum
@@ -89,7 +90,8 @@ const addToQueueAriaLabel = computed(() =>
     <button
       type="button"
       data-testid="list-row-play-button"
-      class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent-600 text-white transition-opacity hover:bg-accent-700 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
+      class="flex-shrink-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
+      :class="ICON_BUTTON_CLASS"
       :aria-label="playAriaLabel"
       @click.stop="emit('click:play', album.id)"
     >
@@ -101,7 +103,8 @@ const addToQueueAriaLabel = computed(() =>
     <button
       type="button"
       data-testid="list-row-add-to-queue-button"
-      class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-neutral-300 text-neutral-600 transition-opacity hover:border-accent-400 hover:text-accent-600 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
+      class="flex-shrink-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
+      :class="ICON_BUTTON_CLASS"
       :aria-label="addToQueueAriaLabel"
       @click.stop="emit('click:add-to-queue', album.id)"
     >
