@@ -140,6 +140,42 @@ const describeViolations = (controls: readonly MeasuredControl[]): readonly stri
   )
 }
 
+const setupDiscoverResponse = {
+  servers: [
+    { host: '192.168.178.39', port: 9000, name: 'Lyrion Music Server', version: '9.0.1' },
+    { host: '192.168.178.44', port: 9000, name: 'Basement Server', version: '8.5.2' },
+  ],
+}
+
+const setupPlayersResponse = {
+  players: [
+    { id: 'aa:bb:cc:dd:ee:01', name: 'Living Room', model: 'squeezelite', connected: true },
+    { id: 'aa:bb:cc:dd:ee:02', name: 'Kitchen', model: 'squeezebox radio', connected: false },
+  ],
+}
+
+const SETUP_INLINE_LINK_LABELS: readonly string[] = [
+  'fanart.tv/profile',
+  'discogs.com/settings/developers',
+]
+
+const expectSetupStepTargets = async (
+  page: Page,
+  stepName: string,
+  expectedLabels: readonly string[],
+): Promise<void> => {
+  const controls = await measureControls(page)
+  const blockControls = controls.filter(({ label }) => !SETUP_INLINE_LINK_LABELS.includes(label))
+
+  expect
+    .soft(
+      controls.map(({ label }) => label),
+      `${stepName}: measured controls`,
+    )
+    .toEqual(expect.arrayContaining([...expectedLabels]))
+  expect.soft(describeViolations(blockControls), `${stepName}: too small`).toEqual([])
+}
+
 const openPhoneScreen = async (page: Page, screen: AppScreen): Promise<void> => {
   await mockAppScreen(page, screen)
   await page.goto(screen.path)
@@ -188,5 +224,53 @@ test.describe('Touch Target Sizes (phone 375px)', () => {
     const measuredTestIds = controls.map(({ testid }) => testid)
     expect(measuredTestIds).toEqual(expect.arrayContaining([...screen.expectedTestIds]))
     expect(describeViolations(controls)).toEqual([])
+  })
+
+  test('buttons, links, selects and switches in every setup step are at least 44x44px', async ({
+    page,
+  }) => {
+    await setupApiMocks(page, {
+      setupDiscover: setupDiscoverResponse,
+      setupPlayers: setupPlayersResponse,
+    })
+    await page.goto('/setup')
+
+    await expect(page.getByTestId('step-server')).toBeVisible()
+    await expectSetupStepTargets(page, 'server step on arrival', [
+      'scan-button',
+      'proceed-to-player-button',
+    ])
+
+    await page.getByTestId('scan-button').click()
+    await expect(page.getByTestId('discovered-server-item')).toHaveCount(
+      setupDiscoverResponse.servers.length,
+    )
+    await expectSetupStepTargets(page, 'server step after scan', [
+      'scan-button',
+      'discovered-server-item',
+      'proceed-to-player-button',
+    ])
+
+    await page.getByTestId('discovered-server-item').first().click()
+    await page.getByTestId('proceed-to-player-button').click()
+    await expect(page.getByTestId('player-item')).toHaveCount(setupPlayersResponse.players.length)
+    await expectSetupStepTargets(page, 'player step', [
+      'player-item',
+      'Back',
+      'proceed-to-keys-button',
+    ])
+
+    await page.getByTestId('player-item').first().click()
+    await page.getByTestId('proceed-to-keys-button').click()
+    await expect(page.getByTestId('step-keys')).toBeVisible()
+    await expectSetupStepTargets(page, 'keys step', [
+      ...SETUP_INLINE_LINK_LABELS,
+      'skip-keys-button',
+      'save-button',
+    ])
+
+    await page.getByTestId('save-button').click()
+    await expect(page.getByTestId('step-done')).toBeVisible()
+    await expectSetupStepTargets(page, 'done step', ['finish-button'])
   })
 })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
+import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { setupSteps } from '../core/service'
 import { useSetupWizard } from '../shell/useSetupWizard'
 
@@ -64,7 +65,7 @@ const connectedMessage = computed(() =>
         <button
           type="button"
           data-testid="scan-button"
-          class="mb-4 flex w-full items-center justify-center gap-2 rounded-lg border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+          :class="[BUTTON_SECONDARY_CLASS, 'mb-4 w-full']"
           :disabled="scanning"
           @click="scan"
         >
@@ -140,7 +141,7 @@ const connectedMessage = computed(() =>
         <button
           type="button"
           data-testid="proceed-to-player-button"
-          class="w-full rounded-lg bg-neutral-900 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+          :class="[BUTTON_PRIMARY_CLASS, 'w-full']"
           :disabled="!selectedHost && !manualHost.trim()"
           @click="proceedToPlayer"
         >
@@ -186,17 +187,13 @@ const connectedMessage = computed(() =>
         </div>
 
         <div class="flex gap-3">
-          <button
-            type="button"
-            class="rounded-lg border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
-            @click="goBackToServer"
-          >
+          <button type="button" :class="BUTTON_SECONDARY_CLASS" @click="goBackToServer">
             {{ t('setup.back') }}
           </button>
           <button
             type="button"
             data-testid="proceed-to-keys-button"
-            class="flex-1 rounded-lg bg-neutral-900 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            :class="[BUTTON_PRIMARY_CLASS, 'flex-1']"
             :disabled="!selectedPlayerId"
             @click="proceedToKeys"
           >
@@ -272,7 +269,7 @@ const connectedMessage = computed(() =>
           <button
             type="button"
             data-testid="skip-keys-button"
-            class="rounded-lg border border-neutral-200 px-4 py-3 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+            :class="BUTTON_SECONDARY_CLASS"
             :disabled="saving"
             @click="skipKeys"
           >
@@ -281,7 +278,7 @@ const connectedMessage = computed(() =>
           <button
             type="button"
             data-testid="save-button"
-            class="flex-1 rounded-lg bg-neutral-900 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
+            :class="[BUTTON_PRIMARY_CLASS, 'flex-1']"
             :disabled="saving"
             @click="saveAndFinish"
           >
@@ -300,7 +297,7 @@ const connectedMessage = computed(() =>
         <button
           type="button"
           data-testid="finish-button"
-          class="w-full rounded-lg bg-neutral-900 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-700"
+          :class="[BUTTON_PRIMARY_CLASS, 'w-full']"
           @click="finish"
         >
           {{ t('setup.finish') }}
