@@ -97,7 +97,6 @@ const KNOWN_VIOLATIONS: Readonly<Record<string, readonly string[]>> = {
   'search results': ['track-artist-link'],
   '/library grid': ['grid-view-button', 'list-view-button', 'add-album-to-queue-button'],
   '/library list': ['grid-view-button', 'list-view-button'],
-  '/album/42': ['artist-link-button', 'track-play-button', 'track-add-to-queue-button'],
   '/artist/unified': [
     'artist-radio-button',
     'genre-tag-radio-button',

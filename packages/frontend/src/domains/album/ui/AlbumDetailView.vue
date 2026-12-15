@@ -7,6 +7,7 @@ import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import PageHeader from '@/ui/PageHeader.vue'
 import AlbumActionButtons from '@/domains/search/ui/AlbumActionButtons.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
+import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
 import { useAlbumDetailView } from '../shell/useAlbumDetailView'
 
 const i18n = useI18nStore()
@@ -154,7 +155,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="artist-link-button"
-              class="text-left text-lg text-accent-600 hover:text-accent-700 hover:underline"
+              class="min-h-11 text-left text-lg text-accent-600 hover:text-accent-700 hover:underline"
               @click="handleArtistClick"
             >
               {{ album.artist }}
@@ -185,7 +186,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             v-for="track in album.tracks"
             :key="track.id"
             data-testid="track-item"
-            class="flex items-center gap-4 rounded-lg px-4 py-3 hover:bg-neutral-50"
+            class="flex items-center gap-2 rounded-lg px-4 py-3 hover:bg-neutral-50 sm:gap-4"
           >
             <!-- Track number -->
             <span class="w-6 text-right text-sm text-neutral-500">{{ track.trackNumber }}</span>
@@ -215,7 +216,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="track-play-button"
-              class="rounded-full p-2 text-accent-600 hover:bg-accent-50 hover:text-accent-700 disabled:cursor-not-allowed disabled:opacity-50"
+              :class="ICON_BUTTON_CLASS"
               :disabled="!track.url"
               :aria-label="playTrackAriaLabel(track.title)"
               @click="handlePlayTrack(track.url)"
@@ -234,7 +235,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="track-add-to-queue-button"
-              class="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+              :class="ICON_BUTTON_CLASS"
               :disabled="!track.url"
               :aria-label="addTrackToQueueAriaLabel(track.title)"
               @click="handleAddTrackToQueue(track.url)"
