@@ -192,7 +192,6 @@ watch(
               : 'bg-neutral-100 text-neutral-700',
           ]"
           data-testid="autocomplete-footer-hint"
-          :aria-label="t('home.searchForQuery').replace('{query}', String(query ?? ''))"
           role="option"
           tabindex="-1"
           :aria-selected="activeIndex === suggestions.length"
@@ -215,7 +214,7 @@ watch(
               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
             />
           </svg>
-          <span>{{ t('home.viewArtist').replace('{name}', String(query ?? '')) }}</span>
+          <span>{{ t('home.searchForQuery').replace('{query}', String(query ?? '')) }}</span>
         </li>
       </ul>
     </div>

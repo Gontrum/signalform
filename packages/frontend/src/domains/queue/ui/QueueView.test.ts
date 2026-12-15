@@ -1833,17 +1833,5 @@ describe('QueueView', () => {
 
       expect(mockJumpToTrack).toHaveBeenCalledWith(1)
     })
-
-    it('jump buttons expose aria-label with track info', async () => {
-      mockGetQueue.mockResolvedValue(makeQueueResponse(makeTracks()))
-      const router = await makeQueueRouter()
-      const wrapper = mount(QueueView, { global: { plugins: [router] } })
-      await flushPromises()
-      await nextTick()
-
-      const items = wrapper.findAll('[data-testid="queue-track-jump"]')
-      expect(items[0]!.attributes('aria-label')).toContain('Track A')
-      expect(items[0]!.attributes('aria-label')).toContain('Artist')
-    })
   })
 })

@@ -403,7 +403,6 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           data-testid="rescan-library-button"
           :disabled="isRescanning"
           class="flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-4 text-sm font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
-          :aria-label="isRescanning ? t('library.rescanAriaScanning') : t('library.rescanAriaIdle')"
           @click="handleRescan"
         >
           <svg

@@ -25,13 +25,6 @@ const navigate = (): void => {
 
 const i18n = useI18nStore()
 
-const navigateAriaLabel = computed(() =>
-  i18n
-    .t('library.viewAlbum')
-    .replace('{title}', props.album.title)
-    .replace('{name}', props.album.artist),
-)
-
 const playAriaLabel = computed(() =>
   i18n.t('home.playAlbumAria').replace('{title}', props.album.title),
 )
@@ -60,7 +53,6 @@ const addToQueueAriaLabel = computed(() =>
       data-testid="album-navigate-button"
       role="button"
       tabindex="0"
-      :aria-label="navigateAriaLabel"
       @click="navigate"
       @keydown.enter="navigate"
       @keydown.space.prevent="navigate"
