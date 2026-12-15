@@ -69,14 +69,20 @@ describe('MainNavBar', () => {
     expect(icon.attributes('alt')).toBe('')
   })
 
-  it('renders a semantic nav element with aria-label from i18n', async () => {
-    const router = await createRouter()
-    const wrapper = mount(MainNavBar, { global: { plugins: [router] } })
-    const nav = wrapper.find('[data-testid="main-nav"]')
-    expect(nav.exists()).toBe(true)
-    expect(nav.element.tagName).toBe('NAV')
-    expect(nav.attributes('aria-label')).toBe('Signalform · Focus on the music')
-  })
+  it.each([
+    { language: 'en', label: 'Primary' },
+    { language: 'de', label: 'Hauptnavigation' },
+  ] as const)(
+    'renders a semantic nav landmark named "$label" in $language',
+    async ({ language, label }) => {
+      setupTestEnv().setLanguage(language)
+      const router = await createRouter()
+      const wrapper = mount(MainNavBar, { global: { plugins: [router] } })
+      const nav = wrapper.find('[data-testid="main-nav"]')
+      expect(nav.element.tagName).toBe('NAV')
+      expect(nav.attributes('aria-label')).toBe(label)
+    },
+  )
 
   it('applies the app-chrome class to the root nav for native-feeling touch behavior', async () => {
     const router = await createRouter()

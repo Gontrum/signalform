@@ -22,7 +22,7 @@ const navLinkClasses = (isActive: boolean): readonly string[] => [
 
 <template>
   <nav
-    :aria-label="t('nav.brandTagline')"
+    :aria-label="t('nav.primary')"
     data-testid="main-nav"
     class="app-chrome mb-4 border-b border-neutral-200 px-4 pt-4 pb-3 sm:px-6"
   >

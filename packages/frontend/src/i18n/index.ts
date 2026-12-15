@@ -32,7 +32,6 @@ export type MessageKey =
   | 'settings.lmsMacAddressHint'
   | 'nav.settings'
   | 'nav.primary'
-  | 'nav.brandTagline'
   | 'nav.brandMotto'
   | 'nav.search'
   | 'nav.library'
@@ -438,7 +437,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
       'Sent as a wake-up packet when you open the app, so a sleeping server starts up.',
     'nav.settings': 'Settings',
     'nav.primary': 'Primary',
-    'nav.brandTagline': 'Signalform · Focus on the music',
     'nav.brandMotto': 'Focus on the music',
     'nav.search': 'Search',
     'nav.library': 'Library',
@@ -856,7 +854,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
       'Wird beim Öffnen der App als Wecksignal geschickt, damit ein schlafender Server hochfährt.',
     'nav.settings': 'Einstellungen',
     'nav.primary': 'Hauptnavigation',
-    'nav.brandTagline': 'Signalform · Fokus auf die Musik',
     'nav.brandMotto': 'Fokus auf die Musik',
     'nav.search': 'Suche',
     'nav.library': 'Bibliothek',
