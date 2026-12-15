@@ -43,6 +43,12 @@ describe('button classes', () => {
     expect(tokens(ICON_BUTTON_CLASS)).toEqual(expect.arrayContaining(['min-w-11', 'rounded-full']))
   })
 
+  it('gives the icon button exactly one pressed opacity', () => {
+    expect(
+      tokens(ICON_BUTTON_CLASS).filter((token) => token.startsWith('active:opacity-')),
+    ).toEqual(['active:opacity-50'])
+  })
+
   it('fills the primary button with accent-600 only', () => {
     const primary = tokens(BUTTON_PRIMARY_CLASS)
 

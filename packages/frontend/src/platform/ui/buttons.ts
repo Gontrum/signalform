@@ -8,4 +8,4 @@ export const BUTTON_SECONDARY_CLASS = `${BUTTON_BASE_CLASS} border border-neutra
 export const BUTTON_DANGER_CLASS = `${BUTTON_BASE_CLASS} border border-error/40 bg-white text-error-content hover:bg-error/10`
 
 export const ICON_BUTTON_CLASS =
-  'flex min-h-11 min-w-11 items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
+  'flex min-h-11 min-w-11 items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 active:opacity-50 disabled:cursor-not-allowed disabled:opacity-50'
