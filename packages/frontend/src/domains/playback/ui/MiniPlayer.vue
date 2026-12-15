@@ -36,7 +36,9 @@ const navigateToQueue = (): void => {
       <!-- Track info -->
       <div class="min-w-0 flex-1">
         <span v-if="playbackStore.hasCurrentTrack" class="sr-only">{{
-          t('nowPlaying.playingBadge')
+          playbackStore.isCurrentlyPlaying
+            ? t('nowPlaying.playingBadge')
+            : t('nowPlaying.pausedBadge')
         }}</span>
         <p data-testid="mini-player-title" class="truncate text-sm font-medium text-neutral-900">
           {{ playbackStore.currentTrack?.title ?? t('nav.queue') }}
@@ -55,11 +57,7 @@ const navigateToQueue = (): void => {
       data-testid="mini-player-playpause"
       type="button"
       class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center bg-transparent px-2 hover:bg-neutral-50"
-      :aria-label="
-        playbackStore.isCurrentlyPlaying
-          ? t('nowPlaying.playingBadge')
-          : t('nowPlaying.pausedBadge')
-      "
+      :aria-label="playbackStore.isCurrentlyPlaying ? t('nowPlaying.pause') : t('nowPlaying.play')"
       @click="handlePlayPause"
     >
       <svg

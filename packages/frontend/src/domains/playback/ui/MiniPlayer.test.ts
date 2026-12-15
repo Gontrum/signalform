@@ -200,4 +200,44 @@ describe('MiniPlayer', () => {
 
     expect(nameParts(wrapper)).toEqual(['Warteschlange', 'Warteschlange anzeigen'])
   })
+
+  it.each([
+    { state: 'playing', isPlaying: true, en: 'Pause', de: 'Pause' },
+    { state: 'not playing', isPlaying: false, en: 'Play', de: 'Abspielen' },
+  ])(
+    'names the play/pause button by its action while $state in both languages',
+    async ({ isPlaying, en, de }) => {
+      const i18nStore = setupTestEnv()
+      stubPhonePlaybackShortcut({ title: 'Test Track', artist: 'Test Artist', isPlaying })
+      const { wrapper } = await mountMiniPlayer()
+      const button = wrapper.get('[data-testid="mini-player-playpause"]')
+
+      expect(button.attributes('aria-label')).toBe(en)
+
+      i18nStore.setLanguage('de')
+      await nextTick()
+
+      expect(button.attributes('aria-label')).toBe(de)
+    },
+  )
+
+  it.each([
+    { state: 'playing', isPlaying: true, en: 'Now Playing', de: 'Läuft gerade' },
+    { state: 'paused', isPlaying: false, en: 'Paused', de: 'Pausiert' },
+  ])(
+    'announces the $state state before title and artist in both languages',
+    async ({ isPlaying, en, de }) => {
+      const i18nStore = setupTestEnv()
+      stubPhonePlaybackShortcut({ title: 'Test Track', artist: 'Test Artist', isPlaying })
+      usePlaybackStore().$patch({ isPaused: !isPlaying })
+      const { wrapper } = await mountMiniPlayer()
+
+      expect(nameParts(wrapper)).toEqual([en, 'Test Track', 'Test Artist'])
+
+      i18nStore.setLanguage('de')
+      await nextTick()
+
+      expect(nameParts(wrapper)).toEqual([de, 'Test Track', 'Test Artist'])
+    },
+  )
 })
