@@ -7,15 +7,17 @@ import { formatSeconds } from '@signalform/shared'
 import PageHeader from '@/ui/PageHeader.vue'
 import QualityBadge from '@/ui/QualityBadge.vue'
 import Banner from '@/ui/Banner.vue'
-import Popover from '@/ui/Popover.vue'
 import { useI18nStore } from '@/app/i18nStore'
-import { BUTTON_SECONDARY_CLASS, ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
+import { useResponsiveLayout } from '@/app/useResponsiveLayout'
+import { BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
+import QueueActions from './QueueActions.vue'
 import { getQueueEntryKey, isRadioTrack as isQueueRadioTrack } from '../core/service'
 import { useQueueDrag } from '../shell/useQueueDrag'
 import { useQueueScrollMemory } from '../shell/useQueueScrollMemory'
 import { useQueueStore } from '../shell/useQueueStore'
 
 const router = useRouter()
+const { isPhone } = useResponsiveLayout()
 
 // Roving-focus handler and template must agree on how to find the list. Its
 // aria-label is translated, so it cannot serve as the selector any more.
@@ -81,13 +83,15 @@ const clearConfirmTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 const isQueueMenuOpen = ref(false)
 
-const toggleQueueMenu = (): void => {
-  isQueueMenuOpen.value = !isQueueMenuOpen.value
+const setQueueMenuOpen = (open: boolean): void => {
+  isQueueMenuOpen.value = open
 }
 
 const closeQueueMenu = (): void => {
   isQueueMenuOpen.value = false
 }
+
+watch(isPhone, closeQueueMenu)
 
 const handleOpenPlaylists = (): void => {
   closeQueueMenu()
@@ -168,6 +172,27 @@ const handleRemoveSelected = (): void => {
 
 const handleRadioModeToggle = (): void => {
   void queueStore.setRadioMode(!isRadioMode.value)
+}
+
+const actionProps = computed(() => ({
+  isRadioMode: isRadioMode.value,
+  isRadioToggleDisabled:
+    isLoading.value || isJumping.value || isMutatingQueue.value || isRadioModeUpdating.value,
+  isMenuOpen: isQueueMenuOpen.value,
+  hasTrackActions: tracks.value.length > 0 || isSelectMode.value,
+  isSelectMode: isSelectMode.value,
+  isSelectToggleDisabled: isLoading.value || isMutatingQueue.value,
+  isClearConfirmPending: clearConfirmPending.value,
+  isClearDisabled:
+    isLoading.value || isMutatingQueue.value || isJumping.value || isClearingQueue.value,
+}))
+
+const actionListeners = {
+  'toggle-radio-mode': handleRadioModeToggle,
+  'update:isMenuOpen': setQueueMenuOpen,
+  'open-playlists': handleOpenPlaylists,
+  'toggle-select-mode': handleToggleSelectModeFromMenu,
+  'clear-queue': handleClearQueueFromMenu,
 }
 
 const handleQueueItemKeydown = (event: KeyboardEvent): void => {
@@ -275,109 +300,23 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
 </script>
 
 <template>
-  <div ref="viewRoot" data-testid="queue-view" class="flex h-full min-h-0 flex-col">
-    <PageHeader :title="t('queue.title')">
+  <div ref="viewRoot" data-testid="queue-view" class="flex h-full min-h-0 flex-col bg-white">
+    <PageHeader v-if="isPhone" :title="t('queue.title')">
       <template #trailing>
-        <button
-          type="button"
-          role="switch"
-          data-testid="radio-mode-toggle"
-          class="-outline-offset-2"
-          :class="ICON_BUTTON_CLASS"
-          :aria-checked="isRadioMode ? 'true' : 'false'"
-          :aria-label="t('queue.radioModeToggle')"
-          :disabled="isLoading || isJumping || isMutatingQueue || isRadioModeUpdating"
-          @click="handleRadioModeToggle"
-        >
-          <span
-            data-testid="radio-mode-indicator"
-            class="flex h-9 w-9 items-center justify-center rounded-full transition-colors"
-            :class="{ 'bg-neutral-900 text-white': isRadioMode }"
-          >
-            <svg
-              class="h-6 w-6"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="2" />
-              <path d="M16.24 7.76a6 6 0 0 1 0 8.49" />
-              <path d="M7.76 16.24a6 6 0 0 1 0-8.49" />
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              <path d="M4.93 19.07a10 10 0 0 1 0-14.14" />
-            </svg>
-          </span>
-        </button>
-
-        <div class="relative">
-          <button
-            type="button"
-            data-testid="queue-menu"
-            class="-outline-offset-2"
-            :class="ICON_BUTTON_CLASS"
-            :aria-label="t('queue.menu')"
-            aria-haspopup="menu"
-            :aria-expanded="isQueueMenuOpen"
-            @click="toggleQueueMenu"
-          >
-            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="5" cy="12" r="1.75" />
-              <circle cx="12" cy="12" r="1.75" />
-              <circle cx="19" cy="12" r="1.75" />
-            </svg>
-          </button>
-
-          <Popover
-            v-model:open="isQueueMenuOpen"
-            data-testid="queue-menu-panel"
-            :aria-label="t('queue.menu')"
-            panel-class="absolute right-0 top-full mt-1 flex w-48 flex-col"
-          >
-            <button
-              type="button"
-              role="menuitem"
-              data-testid="playlists-toggle"
-              class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
-              @click="handleOpenPlaylists"
-            >
-              <span>{{ t('playlists.title') }}</span>
-            </button>
-
-            <template v-if="tracks.length > 0 || isSelectMode">
-              <button
-                type="button"
-                role="menuitem"
-                data-testid="queue-select-mode-toggle"
-                class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
-                :disabled="isLoading || isMutatingQueue"
-                @click="handleToggleSelectModeFromMenu"
-              >
-                {{ isSelectMode ? t('queue.cancelSelect') : t('queue.selectMode') }}
-              </button>
-
-              <button
-                v-if="!isSelectMode"
-                type="button"
-                role="menuitem"
-                data-testid="queue-clear-button"
-                class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm hover:bg-neutral-100 focus:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
-                :class="clearConfirmPending ? 'text-error-content' : 'text-neutral-800'"
-                :disabled="isLoading || isMutatingQueue || isJumping || isClearingQueue"
-                @click="handleClearQueueFromMenu"
-              >
-                {{ clearConfirmPending ? t('queue.clearConfirm') : t('queue.clear') }}
-              </button>
-            </template>
-          </Popover>
-        </div>
+        <QueueActions v-bind="actionProps" v-on="actionListeners" />
       </template>
     </PageHeader>
+    <h1 v-else class="sr-only">{{ t('queue.title') }}</h1>
 
     <div class="flex min-h-0 flex-1 flex-col px-4 sm:px-6 sm:pt-4">
+      <div
+        v-if="!isPhone"
+        data-testid="queue-list-header"
+        class="mb-2 flex items-center justify-end gap-0.5"
+      >
+        <QueueActions v-bind="actionProps" v-on="actionListeners" />
+      </div>
+
       <Banner
         v-if="radioUnavailableMessage"
         data-testid="radio-unavailable-banner"

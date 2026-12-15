@@ -75,7 +75,7 @@ describe('TagChipRow', () => {
   })
 
   // The library sheet pads its chip rows with px-4, so there the -mx-4/px-4
-  // bleed cancels out. This row lives in the search panel's p-6 container,
+  // bleed cancels out. This row lives inside the search panel's padded column,
   // where the same bleed left it hanging 16px past the pane and the results
   // list turned that overhang into horizontal scrolling.
   it('does not bleed into the padding of its container', () => {

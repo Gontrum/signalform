@@ -214,7 +214,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
 <template>
   <div>
     <section v-if="artists && artists.length > 0" data-testid="artist-results" class="mb-6">
-      <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+      <h2 class="mb-4 text-lg font-semibold text-neutral-900">
         {{ t('home.artistsSection') }}
       </h2>
       <ul class="space-y-1">
@@ -246,7 +246,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
     </section>
 
     <section v-if="tags && tags.length > 0" data-testid="tag-results" class="mb-6">
-      <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+      <h2 class="mb-4 text-lg font-semibold text-neutral-900">
         {{ t('search.tagsSection') }}
       </h2>
       <ul class="space-y-1">
@@ -270,13 +270,13 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
     <!-- Tracks Section -->
     <h2
       v-if="results.length > 0"
-      class="text-lg font-semibold text-neutral-900 mb-4"
+      class="mb-4 text-lg font-semibold text-neutral-900"
       data-testid="tracks-section-heading"
     >
       {{ t('home.tracksSection') }}
     </h2>
     <Listbox v-model="selectedTrack" @update:model-value="handleSelect">
-      <div data-testid="results-list" class="space-y-2 overflow-x-hidden">
+      <div data-testid="results-list" class="space-y-2 overflow-x-hidden overflow-y-hidden">
         <ListboxOptions
           static
           class="space-y-2 -outline-offset-2"
@@ -461,7 +461,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
       class="mt-8 space-y-2"
       :aria-label="t('home.albumsSection')"
     >
-      <h2 class="text-lg font-semibold text-neutral-900 mb-4">{{ t('home.albumsSection') }}</h2>
+      <h2 class="mb-4 text-lg font-semibold text-neutral-900">{{ t('home.albumsSection') }}</h2>
       <template v-for="album in albums" :key="album.id">
         <!--
           Unified album card: local albums (albumId defined) are navigable with a Play button;

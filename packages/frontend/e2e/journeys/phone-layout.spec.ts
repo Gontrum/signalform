@@ -6,6 +6,7 @@
  */
 import { test, expect, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
+import { listenBrainzConfig } from '../helpers/fixtures.ts'
 
 test.describe('Phone Layout (375px)', () => {
   test.use({ viewport: { width: 375, height: 812 } })
@@ -708,6 +709,118 @@ test.describe('Phone Layout (375px)', () => {
     expect(scrollers, `vertical scrollers on /playlists: ${scrollers.join(' | ')}`).toEqual([
       'playlists-view',
     ])
+  })
+
+  const findPageScrollers = async (page: Page): Promise<readonly string[]> =>
+    (await findVerticalScrollers(page)).filter((testId) => testId !== 'tag-chip-row')
+
+  test('the search home has exactly one vertical scroll container', async ({ page }) => {
+    await setupApiMocks(page, { config: listenBrainzConfig })
+    await page.goto('/')
+    await expect(page.getByTestId('loved-radio-button')).toBeVisible()
+
+    const scrollers = await findPageScrollers(page)
+
+    expect(scrollers, `vertical scrollers on /: ${scrollers.join(' | ')}`).toEqual(['search-home'])
+    await expectNoInnerHorizontalOverflow(page, 'search home')
+  })
+
+  test('the full search results have exactly one vertical scroll container', async ({ page }) => {
+    await setupApiMocks(page, { search: remasteredSearchResponse })
+    await page.goto('/')
+
+    const searchInput = page.getByTestId('search-input')
+    await searchInput.fill('remastered anniversary edition')
+    await searchInput.press('Enter')
+    await expect(page.getByTestId('results-list')).toBeVisible()
+
+    const scrollers = await findPageScrollers(page)
+
+    expect(scrollers, `vertical scrollers in the results: ${scrollers.join(' | ')}`).toEqual([
+      'full-results-list',
+    ])
+    await expectNoInnerHorizontalOverflow(page, 'full search results')
+  })
+
+  test('the results header sticks to the top edge of the scrolled results', async ({ page }) => {
+    const tracks = Array.from({ length: 20 }, (_, index) => ({
+      id: `track-sticky-${String(index + 1)}`,
+      title: `Result Track ${String(index + 1)}`,
+      artist: 'Local Artist',
+      album: 'Local Album',
+      url: `file:///music/result-${String(index + 1)}.flac`,
+      source: 'local' as const,
+      duration: 180 + index,
+    }))
+    await setupApiMocks(page, {
+      search: { tracks, albums: [], artists: [], query: 'result', totalResults: tracks.length },
+    })
+    await page.goto('/')
+
+    const searchInput = page.getByTestId('search-input')
+    await searchInput.fill('result')
+    await searchInput.press('Enter')
+    await expect(page.getByTestId('add-to-queue-button')).toHaveCount(tracks.length)
+
+    const results = page.getByTestId('full-results-list')
+    await results.evaluate((el) => {
+      el.scrollTop = 400
+    })
+    expect(await results.evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+
+    const resultsBox = await results.boundingBox()
+    const headerBox = await page.getByTestId('scroll-header').boundingBox()
+    expect(resultsBox).not.toBeNull()
+    expect(headerBox).not.toBeNull()
+    expect(Math.abs((headerBox?.y ?? 0) - (resultsBox?.y ?? 0))).toBeLessThanOrEqual(1)
+  })
+
+  test('the search page header spans the full phone width', async ({ page }) => {
+    await setupApiMocks(page, {})
+    await page.goto('/')
+    const header = page.getByTestId('search-container').getByTestId('page-header')
+    await expect(header).toBeVisible()
+
+    const box = await header.boundingBox()
+
+    expect(box?.x).toBe(0)
+    expect(box?.width).toBe(375)
+  })
+
+  test.describe('search home on a 667x375 phone', () => {
+    test.use({ viewport: { width: 667, height: 375 } })
+
+    test('the home content stays reachable with personal radio enabled', async ({ page }) => {
+      await setupApiMocks(page, { config: listenBrainzConfig })
+      await page.goto('/')
+      await expect(page.getByTestId('search-container').getByTestId('page-header')).toBeVisible()
+      await expect(page.getByTestId('loved-radio-button')).toBeVisible()
+
+      for (const testId of [
+        'tag-chip-row',
+        'search-input',
+        'personal-radio-button',
+        'loved-radio-button',
+      ]) {
+        await expectVerticallyReachable(page, `[data-testid="${testId}"]`, '667x375 search home')
+      }
+
+      const home = page.getByTestId('search-home')
+      const overflowPx = await home.evaluate((el) => el.scrollHeight - el.clientHeight)
+      expect(overflowPx, 'the home content must overflow its scroller').toBeGreaterThan(0)
+
+      await home.evaluate((el) => {
+        el.scrollTop = el.scrollHeight
+      })
+
+      const homeBox = await home.boundingBox()
+      const buttonBox = await page.getByTestId('loved-radio-button').boundingBox()
+      expect(homeBox).not.toBeNull()
+      expect(buttonBox).not.toBeNull()
+      expect((buttonBox?.y ?? 0) + (buttonBox?.height ?? 0)).toBeLessThanOrEqual(
+        (homeBox?.y ?? 0) + (homeBox?.height ?? 0),
+      )
+    })
   })
 
   test('an expanded saved playlist stays reachable on the playlists screen', async ({ page }) => {

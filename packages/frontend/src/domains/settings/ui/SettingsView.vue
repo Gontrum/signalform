@@ -55,7 +55,7 @@ const appVersion = __APP_VERSION__
 </script>
 
 <template>
-  <div class="h-full overflow-y-auto" data-testid="settings-view">
+  <div class="h-full overflow-y-auto bg-white" data-testid="settings-view">
     <PageHeader v-if="isPhone" :title="t('settings.title')" />
     <h1 v-else class="sr-only">{{ t('settings.title') }}</h1>
 

@@ -220,7 +220,7 @@ test.describe('Autocomplete footer — keyboard navigation survives the DOM move
 // behavior or lost focus, so it's a separate,
 // targeted test rather than a widened rule set on an existing route case
 // above. Driven through the queue overflow menu (Popover consumer in
-// QueueView.vue) since /queue is already an existing route case and
+// QueueActions.vue) since /queue is already an existing route case and
 // setupApiMocks defaults the queue mock to a single track.
 test.describe('Popover — Escape closes and returns focus', () => {
   test('queue overflow menu, opened by keyboard, closes on Escape and refocuses its trigger', async ({

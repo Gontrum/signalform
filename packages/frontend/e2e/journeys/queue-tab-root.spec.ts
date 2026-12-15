@@ -3,6 +3,7 @@
  */
 import { test, expect, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
+import { singleTrackQueueResponse } from '../helpers/fixtures.ts'
 
 const PHONE = { width: 375, height: 812 }
 const DESKTOP = { width: 1280, height: 800 }
@@ -72,6 +73,49 @@ test.describe('Queue tab root on desktop (1280px)', () => {
     await setupApiMocks(page)
     await page.goto('/queue')
 
-    await expectQueueWithoutBackArrow(page)
+    const queueView = page.getByTestId('queue-view')
+    await expect(
+      queueView.getByRole('heading', { level: 1, name: 'Queue', exact: true }),
+    ).toHaveCount(1)
+    await expect(queueView.getByTestId('page-header')).toHaveCount(0)
+    await expect(queueView.getByTestId('page-header-back')).toHaveCount(0)
+  })
+
+  test('the radio toggle in the list header switches radio mode on', async ({ page }) => {
+    await setupApiMocks(page)
+    await page.route('**/api/queue/radio-mode', async (route) => {
+      await route.fulfill({ json: { ...singleTrackQueueResponse, radioModeActive: true } })
+    })
+    await page.goto('/queue')
+
+    const toggle = page.getByTestId('queue-list-header').getByTestId('radio-mode-toggle')
+    await expect(toggle).toBeVisible()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+
+    const radioRequest = page.waitForRequest('**/api/queue/radio-mode')
+    await toggle.click()
+
+    expect((await radioRequest).postDataJSON()).toEqual({ enabled: true })
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  })
+
+  test('the menu in the list header opens above the list and its items take clicks', async ({
+    page,
+  }) => {
+    await setupApiMocks(page)
+    await page.goto('/queue')
+    await expect(page.getByTestId('queue-track')).toHaveCount(1)
+
+    const trigger = page.getByTestId('queue-list-header').getByTestId('queue-menu')
+    await expect(trigger).toBeVisible()
+    await trigger.click()
+
+    const panel = page.getByTestId('queue-menu-panel')
+    await expect(panel.getByTestId('playlists-toggle')).toBeVisible()
+    await expect(panel.getByTestId('queue-clear-button')).toBeVisible()
+    await panel.getByTestId('queue-select-mode-toggle').click()
+
+    await expect(panel).toHaveCount(0)
+    await expect(page.getByTestId('queue-select-action-bar')).toBeVisible()
   })
 })

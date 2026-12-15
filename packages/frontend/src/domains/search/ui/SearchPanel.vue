@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import Banner from '@/ui/Banner.vue'
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
@@ -87,18 +87,36 @@ const suggestionCountLabel = computed(() => {
 
 const paneClass = computed(() =>
   showFullResults.value
-    ? 'flex-1 min-h-0 overflow-y-auto'
-    : 'flex h-full flex-col items-center justify-center',
+    ? 'flex-1 min-h-0 overflow-y-auto px-4 sm:px-6'
+    : 'flex min-h-0 flex-1 flex-col overflow-y-auto px-4 sm:px-6',
 )
 
-const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full max-w-2xl'))
+const paneEl = useTemplateRef<HTMLDivElement>('paneEl')
+
+watch(
+  showFullResults,
+  () => {
+    if (paneEl.value !== null) {
+      paneEl.value.scrollTop = 0
+    }
+  },
+  { flush: 'post' },
+)
+
+const columnClass = computed(() =>
+  showFullResults.value ? 'w-full py-4' : 'm-auto w-full max-w-2xl py-4',
+)
 </script>
 
 <template>
-  <div data-testid="search-container" class="flex h-full flex-col p-6">
+  <div data-testid="search-container" class="flex h-full flex-col bg-white">
     <PageHeader v-if="isPhone" :title="t('nav.search')" />
     <h1 v-else class="sr-only">{{ t('nav.search') }}</h1>
-    <div :class="paneClass" :data-testid="showFullResults ? 'full-results-list' : undefined">
+    <div
+      ref="paneEl"
+      :class="paneClass"
+      :data-testid="showFullResults ? 'full-results-list' : 'search-home'"
+    >
       <div :class="columnClass">
         <div
           v-if="showFullResults"

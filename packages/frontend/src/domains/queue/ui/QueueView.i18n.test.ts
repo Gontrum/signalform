@@ -8,12 +8,18 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 import { ok, type Result, type QueueTrack } from '@signalform/shared'
 import QueueView from './QueueView.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 import type { Language } from '@/types/i18n'
+
+const isPhone = ref(false)
+
+vi.mock('@/app/useResponsiveLayout', () => ({
+  useResponsiveLayout: (): { readonly isPhone: typeof isPhone } => ({ isPhone }),
+}))
 
 vi.mock('@/app/useWebSocket', () => ({
   useWebSocket: vi.fn(() => ({
@@ -251,26 +257,34 @@ describe('QueueView – list and radio separator labels', () => {
 describe('QueueView – a language switch after mount', () => {
   beforeEach(() => {
     setupTestEnv()
+    isPhone.value = false
     vi.clearAllMocks()
     mockGetQueue.mockResolvedValue(queueResult)
   })
 
   // `const t = i18nStore.t` reads the translator once and keeps it: everything
   // below stayed English for the rest of the session, no matter the setting.
-  it('re-renders the heading and the row labels in the new language', async () => {
-    const wrapper = await mountQueue('en')
+  it.each([
+    { layout: 'phone', phone: true, heading: '[data-testid="page-header"] h1' },
+    { layout: 'desktop', phone: false, heading: '[data-testid="queue-view"] > h1.sr-only' },
+  ])(
+    're-renders the heading and the row labels in the new language on $layout',
+    async ({ phone, heading }) => {
+      isPhone.value = phone
+      const wrapper = await mountQueue('en')
 
-    expect(wrapper.find('[data-testid="page-header"] h1').text()).toBe('Queue')
-    expect(labelsOf(wrapper, 'queue-track-remove')[0]).toBe('Remove Paranoid Android from queue')
+      expect(wrapper.get(heading).text()).toBe('Queue')
+      expect(labelsOf(wrapper, 'queue-track-remove')[0]).toBe('Remove Paranoid Android from queue')
 
-    useI18nStore().setLanguage('de')
-    await nextTick()
+      useI18nStore().setLanguage('de')
+      await nextTick()
 
-    expect(wrapper.find('[data-testid="page-header"] h1').text()).toBe('Warteschlange')
-    expect(labelsOf(wrapper, 'queue-track-remove')[0]).toBe(
-      'Paranoid Android aus Warteschlange entfernen',
-    )
-  })
+      expect(wrapper.get(heading).text()).toBe('Warteschlange')
+      expect(labelsOf(wrapper, 'queue-track-remove')[0]).toBe(
+        'Paranoid Android aus Warteschlange entfernen',
+      )
+    },
+  )
 
   // The drop hint goes into useQueueDrag, which is created once in setup — so
   // it has to arrive as a getter, not as an already-translated string.

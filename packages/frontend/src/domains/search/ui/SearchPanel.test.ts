@@ -602,11 +602,8 @@ describe('SearchPanel', () => {
   const thenSearchBarIsCentered = async (wrapper: VueWrapper): Promise<void> => {
     const container = wrapper.find('[data-testid="search-container"]')
     expect(container.exists()).toBe(true)
-    // In autocomplete mode, the inner container should be centered
-    // Root container has flex flex-col p-6
-    // Inner div has flex h-full flex-col items-center justify-center
-    const innerContainer = container.find('.flex.h-full.flex-col.items-center.justify-center')
-    expect(innerContainer.exists()).toBe(true)
+    const column = container.get('[data-testid="search-home"] > div')
+    expect(column.classes()).toEqual(expect.arrayContaining(['m-auto', 'w-full', 'max-w-2xl']))
   }
 
   const thenInputHasSubtleBorder = async (wrapper: VueWrapper): Promise<void> => {
@@ -979,9 +976,7 @@ describe('SearchPanel', () => {
       const fullResultsList = context.wrapper.find('[data-testid="full-results-list"]')
       expect(fullResultsList.exists()).toBe(false)
 
-      const autocompleteMode = context.wrapper.find(
-        '.flex.h-full.flex-col.items-center.justify-center',
-      )
+      const autocompleteMode = context.wrapper.find('[data-testid="search-home"]')
       expect(autocompleteMode.exists()).toBe(true)
     })
 
@@ -1243,9 +1238,7 @@ describe('SearchPanel', () => {
       const fullResultsList = context.wrapper.find('[data-testid="full-results-list"]')
       expect(fullResultsList.exists()).toBe(false)
 
-      const autocompleteMode = context.wrapper.find(
-        '.flex.h-full.flex-col.items-center.justify-center',
-      )
+      const autocompleteMode = context.wrapper.find('[data-testid="search-home"]')
       expect(autocompleteMode.exists()).toBe(true)
     })
 

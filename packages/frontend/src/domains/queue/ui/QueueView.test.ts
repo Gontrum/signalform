@@ -1562,9 +1562,9 @@ describe('QueueView', () => {
   })
 
   it.each([
-    { layout: 'phone', width: 375 },
-    { layout: 'desktop', width: 1280 },
-  ])('shows no back arrow in the page header on $layout', async ({ width }) => {
+    { layout: 'phone', width: 375, hasPageHeader: true },
+    { layout: 'desktop', width: 1280, hasPageHeader: false },
+  ])('shows no back arrow on $layout', async ({ width, hasPageHeader }) => {
     stubViewportWidth(width)
     mockGetQueue.mockResolvedValue(makeQueueResponse([]))
 
@@ -1572,7 +1572,7 @@ describe('QueueView', () => {
     const wrapper = mount(QueueView, { global: { plugins: [router] } })
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="page-header"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="page-header"]').exists()).toBe(hasPageHeader)
     expect(wrapper.find('[data-testid="page-header-back"]').exists()).toBe(false)
   })
 
