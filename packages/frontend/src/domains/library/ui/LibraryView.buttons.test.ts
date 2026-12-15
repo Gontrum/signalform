@@ -147,6 +147,16 @@ describe('LibraryView — view toggle and controls row', () => {
     },
   )
 
+  it.each(['source-local', 'source-tidal', 'browse-mode-albums', 'browse-mode-artists'])(
+    'gives the %s segment a 44px minimum in both directions',
+    async (testId) => {
+      const wrapper = await mountView()
+
+      const minimums = classesOf(wrapper, testId).filter((name) => /(^|:)min-[hw]-/.test(name))
+      expect(minimums).toEqual(['min-h-11', 'min-w-11'])
+    },
+  )
+
   it('fills only the pressed view button and swaps the fill on click', async () => {
     const wrapper = await mountView()
 

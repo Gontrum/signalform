@@ -187,7 +187,7 @@ const SEGMENT_GROUP_CLASS =
   'flex flex-shrink-0 gap-1 rounded-lg border border-neutral-200 p-1 sm:gap-2'
 
 const SEGMENT_BUTTON_CLASS =
-  'min-h-11 whitespace-nowrap rounded px-1.5 text-sm font-medium transition-colors sm:px-3'
+  'min-h-11 min-w-11 whitespace-nowrap rounded px-1.5 text-sm font-medium transition-colors sm:px-3'
 
 const segmentClass = (isActive: boolean): readonly string[] => [
   SEGMENT_BUTTON_CLASS,
