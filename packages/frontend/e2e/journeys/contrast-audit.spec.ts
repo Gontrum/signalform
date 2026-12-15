@@ -12,6 +12,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import {
   albumDetailResponse,
+  listenBrainzConfig,
   localAlbumSearchResult,
   localTrack,
   radioQueueResponse,
@@ -103,6 +104,10 @@ const playingStatus = {
   queuePreview: [],
 }
 
+const userWithoutToken = {
+  users: [{ id: 'user-ada', name: 'Ada', hasListenBrainzToken: false }],
+}
+
 const NEUTRAL_500 = 'rgb(115, 115, 115)'
 const NEUTRAL_600 = 'rgb(82, 82, 82)'
 const ACCENT_50 = 'rgb(239, 246, 255)'
@@ -135,9 +140,11 @@ const settle = async (page: Page): Promise<void> => {
 const expectSufficientContrast = async (
   page: Page,
   measuredTexts: readonly string[],
+  scope?: string,
 ): Promise<void> => {
   await settle(page)
-  const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
+  const builder = new AxeBuilder({ page }).withRules(['color-contrast'])
+  const results = await (scope === undefined ? builder : builder.include(scope)).analyze()
 
   const violations = results.violations.flatMap((violation) =>
     violation.nodes.map((node) => `${node.html} -> ${node.any.map((c) => c.message).join(' ')}`),
@@ -290,6 +297,21 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     await expect(confirmation).toBeVisible()
 
     await expectSufficientContrast(page, [await confirmation.innerText()])
+  })
+
+  test('settings with a pending profile delete', async ({ page }) => {
+    await setupApiMocks(page, { config: listenBrainzConfig, users: userWithoutToken })
+    await page.goto('/settings')
+    const deleteButton = page.getByTestId('user-delete-button').first()
+    await deleteButton.click()
+
+    await expect(deleteButton).toHaveText('Delete?')
+
+    await expectSufficientContrast(
+      page,
+      ['data-testid="user-delete-button"'],
+      '[data-testid="users-section"]',
+    )
   })
 
   test('now playing with a failed pause', async ({ page }) => {

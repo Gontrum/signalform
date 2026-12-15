@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
+import { BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { useUserProfiles } from '../shell/useUserProfiles'
 import UserProfileCard from './UserProfileCard.vue'
 
@@ -71,7 +72,8 @@ const {
         <button
           type="submit"
           data-testid="add-user-button"
-          class="min-h-11 shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+          class="shrink-0"
+          :class="BUTTON_SECONDARY_CLASS"
         >
           {{ t('settings.profileAddButton') }}
         </button>

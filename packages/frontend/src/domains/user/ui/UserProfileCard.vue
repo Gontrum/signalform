@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
+import { BUTTON_DANGER_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { hasOwnListenBrainzAccount, type ProfileDraft, type UserSummary } from '../core/service'
 
 const props = defineProps<{
@@ -179,7 +180,8 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
         <button
           type="submit"
           data-testid="user-save-button"
-          class="min-h-11 shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+          class="shrink-0"
+          :class="BUTTON_SECONDARY_CLASS"
         >
           {{ t('settings.profileSave') }}
         </button>
@@ -194,7 +196,8 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
           v-else
           type="button"
           data-testid="this-is-me-button"
-          class="min-h-11 shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+          class="shrink-0"
+          :class="BUTTON_SECONDARY_CLASS"
           @click="emit('select')"
         >
           {{ t('settings.profileThisIsMe') }}
@@ -203,7 +206,8 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
           v-if="user.hasListenBrainzToken"
           type="button"
           data-testid="user-lb-token-clear"
-          class="min-h-11 shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+          class="shrink-0"
+          :class="BUTTON_SECONDARY_CLASS"
           @click="emit('clear-token')"
         >
           {{ t('settings.profileTokenClear') }}
@@ -211,7 +215,8 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
         <button
           type="button"
           data-testid="user-delete-button"
-          class="min-h-11 shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-error hover:bg-error/10"
+          class="shrink-0"
+          :class="pendingDelete ? BUTTON_DANGER_CLASS : BUTTON_SECONDARY_CLASS"
           @click="handleDelete"
         >
           {{ pendingDelete ? t('settings.profileDeleteConfirm') : t('settings.profileDelete') }}

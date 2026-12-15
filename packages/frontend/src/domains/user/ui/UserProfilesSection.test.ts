@@ -3,6 +3,7 @@ import { mount, flushPromises, type DOMWrapper, type VueWrapper } from '@vue/tes
 import { ok } from '@signalform/shared'
 import { setupTestEnv } from '@/test-utils'
 import type { ApiUser } from '@/platform/api/usersApi'
+import { BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import UserProfilesSection from './UserProfilesSection.vue'
 
 vi.mock('@/platform/api/usersApi', () => ({
@@ -83,5 +84,19 @@ describe('UserProfilesSection — drafts and limits', () => {
     await flushPromises()
 
     expect(inputValue(row(wrapper, 1), 'user-name-input')).toBe('Inna G')
+  })
+})
+
+describe('UserProfilesSection — button styles', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+  })
+
+  it('styles the add button as a shared secondary button that does not shrink', async () => {
+    const wrapper = await mountSection([david, inna])
+
+    const classes = wrapper.get('[data-testid="add-user-button"]').classes()
+    expect([...classes].sort()).toEqual(`${BUTTON_SECONDARY_CLASS} shrink-0`.split(' ').sort())
   })
 })
