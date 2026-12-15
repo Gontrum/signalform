@@ -149,7 +149,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
             ref="searchInputEl"
             v-model="searchQuery"
             type="text"
-            class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-400 transition-all duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+            class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-500 transition-all duration-200 ease-out focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500"
             :placeholder="t('home.searchPlaceholder')"
             :aria-label="t('home.searchPlaceholder')"
             role="combobox"
