@@ -97,12 +97,10 @@ the v0.16.12 regression re-tested first.
 - **Font size below 16px makes iOS Safari zoom the page on focus.** The
   viewport meta intentionally does not set `maximum-scale` or
   `user-scalable=no` (suppressing zoom is an accessibility violation), so the
-  auto-zoom is not suppressed. An input the user types into wants `text-base`
-  (16px), not `text-sm`. Verify on a real device — WebKit in Playwright does
-  not reproduce iOS auto-zoom.
-  **Open question:** the same auto-zoom is widely reported for `<select>` too.
-  Selects here are still `text-sm`. If a device check confirms it, widen this
-  rule to any focusable form control and fix them in one pass.
+  auto-zoom is not suppressed. Every form control that shows text —
+  text inputs, `<textarea>`, `<select>` — carries `text-base` (16px), not
+  `text-sm`. Checkboxes, radios and sliders show none and are exempt. Verify
+  on a real device — WebKit in Playwright does not reproduce iOS auto-zoom.
 - The on-screen keyboard shrinks the visual viewport, not the layout viewport.
   A focused input inside a scroller with sticky chrome can end up behind the
   keyboard. Check any new form on a phone with the keyboard open.
@@ -156,7 +154,7 @@ For any change touching layout, navigation, or input:
 - [ ] If a new destination: push with `PageHeader :show-back`, not an inline block?
 - [ ] Reachable at 375×812 — proven with `expectVerticallyReachable`, not jsdom classes?
 - [ ] No new horizontal overflow at 375px (`expectNoInnerHorizontalOverflow`)?
-- [ ] Typed-into inputs at `text-base`?
+- [ ] Text inputs, `<textarea>` and `<select>` at `text-base`?
 - [ ] `viewport-fit` untouched?
 - [ ] Scroll restoration decided (either implemented or explicitly not needed)?
 - [ ] Focus moved on route entry?

@@ -123,10 +123,7 @@ describe('PlaylistImportSection – layout', () => {
     expect(classesOf(wrapper, 'playlist-import-save-toggle')).toContain('shrink-0')
   })
 
-  // iOS Safari zooms the page when a focused field is under 16px and the
-  // viewport meta deliberately leaves zoom enabled. A <select> is opened, never
-  // typed into, so it keeps the denser text-sm.
-  it('gives every typed-into field a 16px font and leaves the selects at text-sm', async () => {
+  it('gives every typed-into field and every select a 16px font', async () => {
     const wrapper = await openSection()
 
     expect(classesOf(wrapper, 'playlist-import-text')).toContain('text-base')
@@ -136,14 +133,14 @@ describe('PlaylistImportSection – layout', () => {
 
     await chooseDiscovery(wrapper, 'tag')
     expect(classesOf(wrapper, 'playlist-import-discovery-tag')).toContain('text-base')
-    expect(classesOf(wrapper, 'playlist-import-discovery-kind')).toContain('text-sm')
+    expect(classesOf(wrapper, 'playlist-import-discovery-kind')).toContain('text-base')
 
     await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('artist')
     expect(classesOf(wrapper, 'playlist-import-discovery-artist')).toContain('text-base')
 
     await wrapper.find('[data-testid="playlist-import-discovery-kind"]').setValue('top-tracks')
-    expect(classesOf(wrapper, 'playlist-import-discovery-period')).toContain('text-sm')
-    expect(classesOf(wrapper, 'playlist-import-discovery-limit')).toContain('text-sm')
+    expect(classesOf(wrapper, 'playlist-import-discovery-period')).toContain('text-base')
+    expect(classesOf(wrapper, 'playlist-import-discovery-limit')).toContain('text-base')
   })
 
   it('gives the submit button the full width and a 44px touch target', async () => {

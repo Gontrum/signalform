@@ -137,15 +137,8 @@ const segmentClass = (active: boolean): readonly string[] => [
   active ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-100',
 ]
 
-const FIELD_BASE_CLASS =
-  'min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-neutral-900 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:opacity-50'
-
-const selectClass = `${FIELD_BASE_CLASS} text-sm`
-
-// iOS Safari zooms the page when a focused field is under 16px, and the
-// viewport meta deliberately allows zoom; a <select> is not typed into and is
-// never focused that way.
-const textFieldClass = `${FIELD_BASE_CLASS} text-base`
+const fieldClass =
+  'min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base text-neutral-900 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:opacity-50'
 
 const labelClass = 'text-xs font-medium text-neutral-700'
 </script>
@@ -245,7 +238,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
             v-model="discoveryKind"
             data-testid="playlist-import-discovery-kind"
             :disabled="isImporting"
-            :class="selectClass"
+            :class="fieldClass"
           >
             <option value="top-tracks" :disabled="!isKindAvailable('top-tracks')">
               {{ t('playlists.import.discoveryKindTopTracks') }}
@@ -277,7 +270,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
             v-model="period"
             data-testid="playlist-import-discovery-period"
             :disabled="isImporting"
-            :class="selectClass"
+            :class="fieldClass"
           >
             <option value="7day">{{ t('playlists.import.discoveryPeriod7day') }}</option>
             <option value="1month">{{ t('playlists.import.discoveryPeriod1month') }}</option>
@@ -297,7 +290,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
             data-testid="playlist-import-discovery-tag"
             :disabled="isImporting"
             :placeholder="t('playlists.import.discoveryTagPlaceholder')"
-            :class="textFieldClass"
+            :class="fieldClass"
           />
         </div>
 
@@ -312,7 +305,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
             data-testid="playlist-import-discovery-artist"
             :disabled="isImporting"
             :placeholder="t('playlists.import.discoveryArtistPlaceholder')"
-            :class="textFieldClass"
+            :class="fieldClass"
           />
         </div>
 
@@ -325,7 +318,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
             v-model="limit"
             data-testid="playlist-import-discovery-limit"
             :disabled="isImporting"
-            :class="selectClass"
+            :class="fieldClass"
           >
             <option :value="25">25</option>
             <option :value="50">50</option>
@@ -362,7 +355,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
           data-testid="playlist-import-save-name"
           :disabled="isImporting"
           :placeholder="t('playlists.import.saveNamePlaceholder')"
-          :class="textFieldClass"
+          :class="fieldClass"
         />
       </div>
 

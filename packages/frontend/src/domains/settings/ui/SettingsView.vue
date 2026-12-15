@@ -74,7 +74,7 @@ const appVersion = __APP_VERSION__
           </h2>
 
           <div class="space-y-3">
-            <div class="flex items-end gap-2">
+            <div class="flex flex-wrap items-end gap-2 sm:flex-nowrap">
               <div class="min-w-0 flex-1">
                 <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="lms-host">
                   {{ t('settings.hostLabel') }}
@@ -85,7 +85,7 @@ const appVersion = __APP_VERSION__
                   type="text"
                   data-testid="lms-host-input"
                   placeholder="192.168.1.100"
-                  class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
                 />
               </div>
               <div class="w-24">
@@ -98,13 +98,13 @@ const appVersion = __APP_VERSION__
                   type="number"
                   data-testid="lms-port-input"
                   placeholder="9000"
-                  class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
                 />
               </div>
               <button
                 type="button"
                 data-testid="discover-button"
-                class="shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                class="min-h-11 w-full shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 sm:w-auto"
                 :disabled="discovering"
                 @click="discover"
               >
@@ -151,7 +151,7 @@ const appVersion = __APP_VERSION__
                 type="text"
                 data-testid="lms-mac-input"
                 placeholder="aa:bb:cc:dd:ee:ff"
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 font-mono text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
               />
               <p class="mt-1 text-xs text-neutral-500">{{ t('settings.lmsMacAddressHint') }}</p>
             </div>
@@ -175,13 +175,13 @@ const appVersion = __APP_VERSION__
                   type="text"
                   data-testid="player-id-input"
                   placeholder="aa:bb:cc:dd:ee:ff"
-                  class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base font-mono focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
                 />
               </div>
               <button
                 type="button"
                 data-testid="list-players-button"
-                class="shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                class="min-h-11 shrink-0 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
                 :disabled="loadingPlayers || !lmsHost.trim()"
                 @click="listPlayers"
               >
@@ -236,7 +236,7 @@ const appVersion = __APP_VERSION__
                 id="language-select"
                 v-model="language"
                 data-testid="language-select"
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
               >
                 <option value="en">{{ t('settings.languageEnglish') }}</option>
                 <option value="de">{{ t('settings.languageGerman') }}</option>
@@ -271,7 +271,7 @@ const appVersion = __APP_VERSION__
                     ? t('settings.fanartPlaceholderConfigured')
                     : t('settings.fanartPlaceholderEmpty')
                 "
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
               />
             </div>
 
@@ -295,7 +295,7 @@ const appVersion = __APP_VERSION__
                     ? t('settings.discogsPlaceholderConfigured')
                     : t('settings.discogsPlaceholderEmpty')
                 "
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
               />
               <p class="mt-1 text-xs text-neutral-500">{{ t('settings.discogsTokenHint') }}</p>
             </div>
@@ -472,7 +472,7 @@ const appVersion = __APP_VERSION__
           <button
             type="button"
             data-testid="run-setup-button"
-            class="text-sm text-neutral-500 underline hover:text-neutral-900"
+            class="min-h-11 text-sm text-neutral-500 underline hover:text-neutral-900"
             @click="runSetupWizard"
           >
             {{ t('settings.runSetupAgain') }}

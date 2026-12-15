@@ -127,6 +127,15 @@ describe('LibraryView — which filter control the viewport gets', () => {
     expect(chipMarkup(wrapper)).toEqual(chipMarkupAll(false))
   })
 
+  it('gives the genre input a 16px font', async () => {
+    const wrapper = await mountView()
+    await openSheet(wrapper)
+
+    const classes = wrapper.get('[data-testid="genre-filter-input"]').classes()
+    expect(classes).toContain('text-base')
+    expect(classes).not.toContain('text-sm')
+  })
+
   it('keeps the chip rows and shows no summary line above phone width', async () => {
     isPhone.value = false
 
