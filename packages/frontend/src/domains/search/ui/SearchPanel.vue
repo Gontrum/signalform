@@ -11,6 +11,7 @@ import SearchResultsList from './SearchResultsList.vue'
 import TagChipRow from './TagChipRow.vue'
 import TagAlbumGrid from '@/domains/tags/ui/TagAlbumGrid.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
+import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { useSearchPanel } from '../shell/useSearchPanel'
 import { useTagAlbums } from '@/domains/tags/shell/useTagAlbums'
 
@@ -107,7 +108,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
           <div class="flex items-center gap-3">
             <button
               type="button"
-              class="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
+              :class="[BUTTON_SECONDARY_CLASS, 'shrink-0']"
               data-testid="back-button"
               @click="backToSearch"
             >
@@ -124,7 +125,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
               type="button"
               data-testid="genre-radio-from-search-button"
               :disabled="genreRadioLoading"
-              class="rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-700 disabled:opacity-50 transition-colors"
+              :class="BUTTON_SECONDARY_CLASS"
               @click="handleGenreRadioStart"
             >
               {{
@@ -221,7 +222,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
               type="button"
               data-testid="personal-radio-button"
               :disabled="personalRadioLoading"
-              class="rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 transition-colors"
+              :class="BUTTON_SECONDARY_CLASS"
               @click="handlePersonalRadioStart"
             >
               {{ personalRadioLoading ? t('home.personalRadioStarting') : t('home.personalRadio') }}
@@ -237,7 +238,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
               type="button"
               data-testid="loved-radio-button"
               :disabled="lovedRadioLoading"
-              class="rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 transition-colors"
+              :class="BUTTON_SECONDARY_CLASS"
               @click="startLovedRadioMode"
             >
               {{ lovedRadioLoading ? t('home.lovedRadioStarting') : t('home.lovedRadio') }}
@@ -297,7 +298,8 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
                 </p>
                 <button
                   type="button"
-                  class="mt-4 rounded-lg bg-accent-500 px-4 py-2 text-sm font-medium text-white hover:bg-accent-600"
+                  data-testid="full-results-retry"
+                  :class="[BUTTON_PRIMARY_CLASS, 'mt-4']"
                   @click="handleEnterKey"
                 >
                   {{ t('common.tryAgain') }}

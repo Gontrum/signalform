@@ -2,6 +2,13 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import AlbumActionButtons from './AlbumActionButtons.vue'
 import { setupTestEnv } from '@/test-utils'
+import {
+  BUTTON_PRIMARY_CLASS,
+  BUTTON_SECONDARY_CLASS,
+  ICON_BUTTON_CLASS,
+} from '@/platform/ui/buttons'
+
+const tokens = (classes: string): readonly string[] => classes.split(' ')
 
 describe('AlbumActionButtons', () => {
   beforeEach(() => {
@@ -22,7 +29,7 @@ describe('AlbumActionButtons', () => {
       },
     })
 
-  describe('default (compact) size — zero visual change for SearchResultsList', () => {
+  describe('default (compact) size (SearchResultsList rows)', () => {
     it('renders the play button label hidden below sm (hidden sm:inline)', () => {
       const wrapper = mountButtons()
 
@@ -37,19 +44,40 @@ describe('AlbumActionButtons', () => {
       expect(wrapper.find('[data-testid="add-album-to-queue-text"]').exists()).toBe(false)
     })
 
-    it('uses the compact button padding classes', () => {
+    it('styles play as a secondary button, because every result row has one', () => {
       const wrapper = mountButtons()
 
-      const playButton = wrapper.find('[data-testid="play-album-button-42"]')
-      expect(playButton.classes()).toContain('px-3')
-      expect(playButton.classes()).toContain('sm:px-6')
-      expect(playButton.classes()).not.toContain('px-6')
+      const classes = wrapper.get('[data-testid="play-album-button-42"]').classes()
+      expect(classes).toEqual(tokens(BUTTON_SECONDARY_CLASS))
+      expect(classes).not.toContain('bg-accent-600')
     })
 
-    it('keeps the compact ml-4 wrapper margin', () => {
+    it('styles queue as an icon button', () => {
       const wrapper = mountButtons()
 
-      expect(wrapper.classes()).toContain('ml-4')
+      expect(wrapper.get('[data-testid="add-album-to-queue-button-42"]').classes()).toEqual(
+        tokens(ICON_BUTTON_CLASS),
+      )
+    })
+
+    it('keeps the wrapper margin from sm up only', () => {
+      const wrapper = mountButtons()
+
+      expect(wrapper.classes()).toContain('sm:ml-4')
+      expect(wrapper.classes()).not.toContain('ml-4')
+    })
+
+    it.each([
+      ['success', 'text-success'],
+      ['error', 'text-error'],
+    ] as const)('shows the play %s icon in a colour visible on white', (playState, colour) => {
+      const wrapper = mountButtons({ playState })
+
+      expect(wrapper.get('[data-testid="play-album-button-42"] svg').classes()).toEqual([
+        'h-5',
+        'w-5',
+        colour,
+      ])
     })
   })
 
@@ -71,30 +99,40 @@ describe('AlbumActionButtons', () => {
       expect(label.text()).toBe('Queue')
     })
 
-    it('uses the larger padding and font-semibold classes for the play button', () => {
+    it('styles play as the filled primary button', () => {
       const wrapper = mountButtons({ size: 'large' })
 
-      const playButton = wrapper.find('[data-testid="play-album-button"]')
-      expect(playButton.classes()).toContain('px-6')
-      expect(playButton.classes()).toContain('py-3')
-      expect(playButton.classes()).toContain('font-semibold')
-      expect(playButton.classes()).not.toContain('font-medium')
+      const classes = wrapper.get('[data-testid="play-album-button"]').classes()
+      expect(classes).toEqual([...tokens(BUTTON_PRIMARY_CLASS), 'mt-2'])
+      expect(classes).toContain('bg-accent-600')
     })
 
-    it('uses the larger padding and font-semibold classes for the queue button', () => {
+    it('styles queue as a secondary button', () => {
       const wrapper = mountButtons({ size: 'large' })
 
-      const queueButton = wrapper.find('[data-testid="add-album-to-queue-button"]')
-      expect(queueButton.classes()).toContain('px-4')
-      expect(queueButton.classes()).toContain('py-3')
-      expect(queueButton.classes()).toContain('font-semibold')
-      expect(queueButton.classes()).not.toContain('font-medium')
+      expect(wrapper.get('[data-testid="add-album-to-queue-button"]').classes()).toEqual([
+        ...tokens(BUTTON_SECONDARY_CLASS),
+        'mt-2',
+      ])
     })
 
-    it('drops the ml-4 wrapper margin (not needed outside a dense results row)', () => {
+    it('drops the wrapper margin (not needed outside a dense results row)', () => {
       const wrapper = mountButtons({ size: 'large' })
 
-      expect(wrapper.classes()).not.toContain('ml-4')
+      expect(wrapper.classes()).toEqual(['flex', 'gap-2'])
+    })
+
+    it.each([
+      ['success', 'text-white'],
+      ['error', 'text-error/30'],
+    ] as const)('keeps the play %s icon colour of the filled button', (playState, colour) => {
+      const wrapper = mountButtons({ size: 'large', playState })
+
+      expect(wrapper.get('[data-testid="play-album-button"] svg').classes()).toEqual([
+        'h-5',
+        'w-5',
+        colour,
+      ])
     })
 
     // Regression guard: AlbumDetailView renders exactly one album per page, so its
@@ -164,6 +202,36 @@ describe('AlbumActionButtons', () => {
       const wrapper = mountButtons({ showGoToArtist: true })
 
       expect(wrapper.find('[data-testid="go-to-artist-button-42"]').exists()).toBe(true)
+    })
+  })
+
+  describe.each([
+    ['compact', 'go-to-artist-button-42'],
+    ['large', 'go-to-artist-button'],
+  ] as const)('go-to-artist button, size="%s"', (size, testId) => {
+    it('is hidden below sm through its wrapper, not through its own display classes', () => {
+      const wrapper = mountButtons({ size, showGoToArtist: true })
+
+      const button = wrapper.get(`[data-testid="${testId}"]`)
+      expect(button.classes()).toEqual(tokens(BUTTON_SECONDARY_CLASS))
+      expect([...(button.element.parentElement?.classList ?? [])]).toEqual([
+        'hidden',
+        'sm:contents',
+      ])
+    })
+
+    it('emits go-to-artist on click', async () => {
+      const wrapper = mountButtons({ size, showGoToArtist: true })
+
+      await wrapper.get(`[data-testid="${testId}"]`).trigger('click')
+
+      expect(wrapper.emitted('go-to-artist')).toHaveLength(1)
+    })
+
+    it('leaves no empty wrapper behind when it is not shown', () => {
+      const wrapper = mountButtons({ size })
+
+      expect(wrapper.element.children).toHaveLength(2)
     })
   })
 })

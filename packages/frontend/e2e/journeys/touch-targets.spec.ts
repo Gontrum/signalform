@@ -94,13 +94,7 @@ interface MeasuredControl {
 }
 
 const KNOWN_VIOLATIONS: Readonly<Record<string, readonly string[]>> = {
-  '/': ['personal-radio-button', 'loved-radio-button'],
-  'search results': [
-    'back-button',
-    'genre-radio-from-search-button',
-    'track-artist-link',
-    'add-to-queue-button',
-  ],
+  'search results': ['track-artist-link'],
   '/library grid': ['grid-view-button', 'list-view-button', 'add-album-to-queue-button'],
   '/library list': ['grid-view-button', 'list-view-button'],
   '/album/42': ['artist-link-button', 'track-play-button', 'track-add-to-queue-button'],

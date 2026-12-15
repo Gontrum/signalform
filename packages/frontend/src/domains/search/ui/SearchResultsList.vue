@@ -12,6 +12,7 @@ import { getSourceLabel, getSourceTooltip } from '@/utils/sourceInfo'
 import { createAlsoAvailableText, createTrackAnnouncement } from '@/domains/playback/core/service'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import { useI18nStore } from '@/app/i18nStore'
+import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
 import { useSearchResultsActions } from '../shell/useSearchResultsActions'
 import { buildSearchRouteQuery } from '../core/route-query'
 
@@ -344,7 +345,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
                 type="button"
                 :aria-label="addToQueueAriaLabel(result)"
                 data-testid="add-to-queue-button"
-                class="ml-2 rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
+                :class="ICON_BUTTON_CLASS"
                 @click.stop="handleAddToQueue(result)"
               >
                 <!-- Success checkmark — shown only after confirmed API success -->

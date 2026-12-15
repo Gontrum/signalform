@@ -35,6 +35,10 @@ describe('button classes', () => {
     expect(tokens(classes)).toContain('rounded-lg')
   })
 
+  it.each(textButtons)('%s keeps a wrapped label away from its border', (_name, classes) => {
+    expect(tokens(classes)).toContain('py-2')
+  })
+
   it('gives the icon button a round shape and the minimum touch width', () => {
     expect(tokens(ICON_BUTTON_CLASS)).toEqual(expect.arrayContaining(['min-w-11', 'rounded-full']))
   })

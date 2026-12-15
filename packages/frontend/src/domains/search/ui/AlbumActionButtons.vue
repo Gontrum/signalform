@@ -8,6 +8,11 @@
  */
 import { computed } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
+import {
+  BUTTON_PRIMARY_CLASS,
+  BUTTON_SECONDARY_CLASS,
+  ICON_BUTTON_CLASS,
+} from '@/platform/ui/buttons'
 
 interface Props {
   albumId: string
@@ -50,9 +55,9 @@ const goToArtistAriaLabel = computed(() =>
   t('home.goToArtistAria').replace('{name}', props.albumArtist),
 )
 
-// 'large' is the always-labelled, more generously padded variant used by the album
-// detail page's hero CTA; 'compact' (default) preserves the dense search-results row
-// styling — labels hidden below `sm:`, tighter padding — with zero visual change.
+// 'large' is the always-labelled variant with a filled Play button, used by the album
+// detail page's hero CTA; 'compact' (default) is for dense search-results rows: Play is
+// not filled and loses its label below `sm:`, Queue is icon-only.
 const isLarge = computed(() => props.size === 'large')
 
 // Test-id parametrization by albumId only makes sense in 'compact' mode, where many
@@ -72,22 +77,16 @@ const goToArtistTestId = computed(() =>
   isLarge.value ? 'go-to-artist-button' : `go-to-artist-button-${props.albumId}`,
 )
 
-const wrapperClasses = computed(() => (isLarge.value ? 'flex gap-2' : 'ml-4 flex gap-2'))
+const wrapperClasses = computed(() => (isLarge.value ? 'flex gap-2' : 'flex gap-2 sm:ml-4'))
 
 const playButtonClasses = computed(() =>
-  isLarge.value
-    ? 'mt-2 inline-flex items-center gap-2 rounded-lg bg-accent-600 px-6 py-3 font-semibold text-white transition-all duration-200 ease-out hover:bg-accent-700 active:bg-accent-800'
-    : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-700 active:bg-accent-800 sm:px-6',
+  isLarge.value ? [BUTTON_PRIMARY_CLASS, 'mt-2'] : BUTTON_SECONDARY_CLASS,
 )
-
-const playIconClasses = computed(() => (isLarge.value ? 'h-5 w-5' : 'h-5 w-5 sm:mr-2'))
 
 const playLabelClasses = computed(() => (isLarge.value ? '' : 'hidden sm:inline'))
 
 const queueButtonClasses = computed(() =>
-  isLarge.value
-    ? 'mt-2 inline-flex items-center gap-2 rounded-lg border border-accent-600 px-4 py-3 font-semibold text-accent-600 transition-all duration-200 ease-out hover:bg-accent-50'
-    : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-accent-600 px-3 py-2 text-sm font-medium text-accent-600 transition-all duration-200 ease-out hover:bg-accent-50',
+  isLarge.value ? [BUTTON_SECONDARY_CLASS, 'mt-2'] : ICON_BUTTON_CLASS,
 )
 </script>
 
@@ -102,7 +101,7 @@ const queueButtonClasses = computed(() =>
     >
       <svg
         v-if="props.playState === 'success'"
-        :class="[playIconClasses, 'text-white']"
+        :class="['h-5 w-5', isLarge ? 'text-white' : 'text-success']"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -112,7 +111,7 @@ const queueButtonClasses = computed(() =>
       </svg>
       <svg
         v-else-if="props.playState === 'error'"
-        :class="[playIconClasses, 'text-error/30']"
+        :class="['h-5 w-5', isLarge ? 'text-error/30' : 'text-error']"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -127,7 +126,7 @@ const queueButtonClasses = computed(() =>
       </svg>
       <svg
         v-else
-        :class="playIconClasses"
+        class="h-5 w-5"
         fill="currentColor"
         viewBox="0 0 24 24"
         xmlns="http://www.w3.org/2000/svg"
@@ -186,15 +185,16 @@ const queueButtonClasses = computed(() =>
       }}</span>
     </button>
 
-    <button
-      v-if="props.showGoToArtist && props.albumArtist"
-      :data-testid="goToArtistTestId"
-      type="button"
-      class="hidden min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-600 transition-all duration-200 ease-out hover:bg-neutral-50 sm:inline-flex"
-      :aria-label="goToArtistAriaLabel"
-      @click.stop="emit('go-to-artist')"
-    >
-      {{ t('home.goToArtist') }}
-    </button>
+    <span v-if="props.showGoToArtist && props.albumArtist" class="hidden sm:contents">
+      <button
+        :data-testid="goToArtistTestId"
+        type="button"
+        :class="BUTTON_SECONDARY_CLASS"
+        :aria-label="goToArtistAriaLabel"
+        @click.stop="emit('go-to-artist')"
+      >
+        {{ t('home.goToArtist') }}
+      </button>
+    </span>
   </div>
 </template>
