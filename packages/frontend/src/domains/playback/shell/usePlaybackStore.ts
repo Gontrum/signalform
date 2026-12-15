@@ -391,12 +391,13 @@ export const usePlaybackStore = defineStore('playback', () => {
    * Play a track
    *
    * @param track - Track information to play
+   * @param followingUrls - Tracks to insert right behind it
    */
-  const play = async (track: TrackInfo): Promise<void> => {
+  const play = async (track: TrackInfo, followingUrls: readonly string[] = []): Promise<void> => {
     isLoading.value = true
     error.value = null
 
-    const result = await insertAndPlay([track.url])
+    const result = await insertAndPlay([track.url, ...followingUrls])
 
     if (!result.ok) {
       error.value = mapPlaybackErrorMessage(result.error)

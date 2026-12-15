@@ -96,8 +96,8 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'artist-link-button',
       'play-album-button',
       'add-album-to-queue-button',
-      'track-play-button',
-      'track-add-to-queue-button',
+      'track-row-play',
+      'track-row-add-to-queue',
     ],
   },
   '/artist/unified': {
@@ -313,6 +313,19 @@ for (const viewport of VIEWPORTS) {
         'album-result-item-album-local-1',
       ])
       expect(labels.filter((label) => label === 'track-row-play')).toHaveLength(2)
+    })
+
+    test('Tab walks through every album track row in order', async ({ page }) => {
+      await openFocusScreen(page, screenNamed('/album/42'), viewport.name)
+
+      const labels = labelsOf(await walkFocusByTab(page))
+
+      expect(labels.filter((label) => label.startsWith('track-row'))).toEqual([
+        'track-row-play',
+        'track-row-add-to-queue',
+        'track-row-play',
+        'track-row-add-to-queue',
+      ])
     })
 
     test('without a photo only the filled artist radio button is white, and inside', async ({

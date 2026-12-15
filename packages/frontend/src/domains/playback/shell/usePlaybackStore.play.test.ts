@@ -49,6 +49,17 @@ describe('usePlaybackStore play', () => {
     expect(store.error).toBeNull()
   })
 
+  it('inserts the following urls behind the track, which alone becomes the current one', async () => {
+    const store = usePlaybackStore()
+
+    await store.play(makeTrack('b'), ['file:///music/c.flac', 'file:///music/a.flac'])
+
+    expect(vi.mocked(insertAndPlay).mock.calls).toEqual([
+      [['file:///music/b.flac', 'file:///music/c.flac', 'file:///music/a.flac']],
+    ])
+    expect(store.currentTrack).toEqual(makeTrack('b'))
+  })
+
   it('keeps the previous track and sets the error when the insert fails', async () => {
     const store = usePlaybackStore()
     await store.play(makeTrack('a'))

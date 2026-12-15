@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import AlbumDetailView from './AlbumDetailView.vue'
 import type { AlbumDetailResponse } from '@/platform/api/albumApi'
-import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 
 vi.mock('@/platform/api/albumApi', () => ({
@@ -80,29 +79,10 @@ describe('AlbumDetailView — button styles', () => {
     return wrapper
   }
 
-  it.each(['track-play-button', 'track-add-to-queue-button'])(
-    'styles %s as a shared icon button without extra classes',
-    async (testid) => {
-      const wrapper = await mountView()
-
-      expect(wrapper.get(`[data-testid="${testid}"]`).classes()).toEqual(
-        ICON_BUTTON_CLASS.split(' '),
-      )
-    },
-  )
-
   it('gives the artist link the minimum touch height', async () => {
     const wrapper = await mountView()
 
     expect(wrapper.get('[data-testid="artist-link-button"]').classes()).toContain('min-h-11')
-  })
-
-  it('tightens the track row gap on phones only', async () => {
-    const wrapper = await mountView()
-
-    const classes = wrapper.get('[data-testid="track-item"]').classes()
-    expect(classes).toEqual(expect.arrayContaining(['gap-2', 'sm:gap-4']))
-    expect(classes).not.toContain('gap-4')
   })
 
   it('fills only the play album button with the accent colour', async () => {

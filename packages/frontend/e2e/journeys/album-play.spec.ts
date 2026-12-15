@@ -1,11 +1,12 @@
 /**
  * Journey 3: Album Detail → Play Album
  *
- * Two scenarios:
+ * Scenarios:
  * - Local album: Search → click album card → AlbumDetailView → Play Album
  *   → asserts POST /api/playback/play-album
  * - Tidal album: Search → click play-track-list button
  *   → asserts POST /api/playback/play-tidal-search-album
+ * - Track tap on the album page → asserts POST /api/queue/insert-and-play
  */
 import { test, expect } from '@playwright/test'
 import { setupApiMocks, captureRequest } from '../helpers/mockApi.ts'
@@ -81,4 +82,61 @@ test('Journey 3b: click Tidal album play button in search → POST /api/playback
   expect(body.albumTitle).toBe(tidalAlbumSearchResult.title)
   expect(body.artist).toBe(tidalAlbumSearchResult.artist)
   expect(body.trackUrls).toEqual(tidalAlbumSearchResult.trackUrls)
+})
+
+const fourTracks = [1, 2, 3, 4].map((trackNumber) => ({
+  id: String(trackNumber),
+  trackNumber,
+  title: `Track ${String(trackNumber)}`,
+  artist: 'Local Artist',
+  duration: 200 + trackNumber,
+  url: `file:///music/track${String(trackNumber)}.flac`,
+}))
+
+test('Journey 3c: tap on the second track → inserts tracks 2 to 4, pending until done, next tap pauses', async ({
+  page,
+}) => {
+  await setupApiMocks(page, { albumDetail: { ...albumDetailResponse, tracks: fourTracks } })
+  let release = (): void => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/queue/insert-and-play', async (route) => {
+    await held
+    await route.fulfill({ status: 204 })
+  })
+  const insertFromSecond = {
+    path: '/api/queue/insert-and-play',
+    body: { trackUrls: fourTracks.slice(1).map(({ url }) => url) },
+  }
+
+  await page.goto('/album/42')
+  const rows = page.getByTestId('track-row-play')
+  await expect(rows).toHaveCount(4)
+  const posts: { readonly path: string; readonly body: unknown }[] = []
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (request.method() === 'POST' && path.startsWith('/api/')) {
+      posts.push({ path, body: request.postDataJSON() })
+    }
+  })
+  const second = rows.nth(1)
+
+  await second.click()
+  await expect(second).toHaveAttribute('aria-busy', 'true')
+  await expect(page.getByTestId('track-row-pending')).toHaveCount(1)
+  await second.click()
+  await page.waitForTimeout(300)
+  expect(posts).toEqual([insertFromSecond])
+
+  release()
+  await expect(second).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByTestId('track-row-pending')).toHaveCount(0)
+  await expect(page.locator('[data-testid="track-row-play"][aria-current]')).toHaveCount(1)
+
+  await second.click()
+  await expect
+    .poll(() => posts.map(({ path }) => path))
+    .toEqual(['/api/queue/insert-and-play', '/api/playback/pause'])
+  await expect(second.getByTestId('track-row-action')).toHaveText('Play')
 })

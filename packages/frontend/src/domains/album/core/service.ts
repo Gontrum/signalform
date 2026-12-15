@@ -1,4 +1,8 @@
+import type { TrackInfo } from '@/domains/playback/core/types'
 import type { AlbumDetailResponse, AlbumDetailStatus, AlbumTrack } from './types'
+
+// The insert-and-play endpoint rejects longer lists.
+const MAX_INSERTED_TRACKS = 500
 
 export const getAlbumIdParam = (value: unknown): string => (typeof value === 'string' ? value : '')
 
@@ -51,16 +55,7 @@ export const getAlbumErrorStatus = (
 ): 'error-not-found' | 'error-server' =>
   errorType === 'NOT_FOUND' ? 'error-not-found' : 'error-server'
 
-export const formatDuration = (seconds: number): string => {
-  if (seconds <= 0) {
-    return '--:--'
-  }
-  const minutes = Math.floor(seconds / 60)
-  const remainder = Math.floor(seconds % 60)
-  return `${String(minutes)}:${String(remainder).padStart(2, '0')}`
-}
-
-export const detectSource = (url: string): 'local' | 'qobuz' | 'tidal' | 'unknown' => {
+const detectSource = (url: string): 'local' | 'qobuz' | 'tidal' | 'unknown' => {
   if (url.startsWith('file://')) {
     return 'local'
   }
@@ -71,4 +66,32 @@ export const detectSource = (url: string): 'local' | 'qobuz' | 'tidal' | 'unknow
     return 'tidal'
   }
   return 'unknown'
+}
+
+export const getPlaybackFromTrack = (
+  { title, artist, coverArtUrl, tracks }: AlbumDetailResponse,
+  index: number,
+): { readonly track: TrackInfo; readonly followingUrls: ReadonlyArray<string> } | undefined => {
+  const tapped = tracks[index]
+  if (tapped === undefined || tapped.url === '') {
+    return undefined
+  }
+  return {
+    track: {
+      id: tapped.id,
+      title: tapped.title,
+      artist: tapped.artist || artist,
+      album: title,
+      url: tapped.url,
+      duration: tapped.duration,
+      source: detectSource(tapped.url),
+      audioQuality: tapped.audioQuality,
+      coverArtUrl: coverArtUrl ?? undefined,
+    },
+    followingUrls: tracks
+      .slice(index + 1)
+      .map(({ url }) => url)
+      .filter((url) => url !== '')
+      .slice(0, MAX_INSERTED_TRACKS - 1),
+  }
 }

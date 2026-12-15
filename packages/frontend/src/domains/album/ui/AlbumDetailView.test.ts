@@ -150,7 +150,7 @@ describe('AlbumDetailView', () => {
     await nextTick()
     await nextTick()
 
-    expect(wrapper.findAll('[data-testid="track-item"]')).toHaveLength(2)
+    expect(wrapper.findAll('[data-testid="track-row"]')).toHaveLength(2)
   })
 
   it('shows "Play Album" button', async () => {
@@ -225,10 +225,10 @@ describe('AlbumDetailView', () => {
     await nextTick()
     await nextTick()
 
-    expect(wrapper.find('[data-testid="track-quality-badge"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="quality-badge"]').text()).toBe('FLAC 1411/44.1')
   })
 
-  it('shows --:-- when track duration is 0', async () => {
+  it('shows no duration when track duration is 0', async () => {
     const { getAlbumDetail } = await import('@/platform/api/albumApi')
     vi.mocked(getAlbumDetail).mockResolvedValue({
       ok: true,
@@ -251,7 +251,9 @@ describe('AlbumDetailView', () => {
     await nextTick()
     await nextTick()
 
-    expect(wrapper.text()).toContain('--:--')
+    expect(wrapper.find('[data-testid="track-row"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="track-row-duration"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('0:00')
   })
 
   it('shows music note fallback when no coverArtUrl', async () => {
@@ -308,7 +310,7 @@ describe('AlbumDetailView', () => {
     expect(playAlbum).toHaveBeenCalledWith('42')
   })
 
-  it('calls insertAndPlay with track url on track play click', async () => {
+  it('calls insertAndPlay with the urls from the tapped track on', async () => {
     const { getAlbumDetail } = await import('@/platform/api/albumApi')
     const { insertAndPlay } = await import('@/platform/api/playbackApi')
     vi.mocked(getAlbumDetail).mockResolvedValue({
@@ -321,11 +323,11 @@ describe('AlbumDetailView', () => {
     await nextTick()
     await nextTick()
 
-    const playButtons = wrapper.findAll('[data-testid="track-play-button"]')
-    await playButtons[0]?.trigger('click')
+    const rows = wrapper.findAll('[data-testid="track-row-play"]')
+    await rows[0]?.trigger('click')
     await nextTick()
 
-    expect(insertAndPlay).toHaveBeenCalledWith(['file:///music/1.flac'])
+    expect(insertAndPlay).toHaveBeenCalledWith(['file:///music/1.flac', 'file:///music/2.flac'])
   })
 
   it('root div has bg-white class (not bg-background-primary)', async () => {
@@ -940,11 +942,11 @@ describe('AlbumDetailView — queue buttons', () => {
     await nextTick()
     await nextTick()
 
-    const addButtons = wrapper.findAll('[data-testid="track-add-to-queue-button"]')
+    const addButtons = wrapper.findAll('[data-testid="track-row-add-to-queue"]')
     expect(addButtons).toHaveLength(2)
   })
 
-  it('track add-to-queue button is disabled when track.url is empty', async () => {
+  it('track row is disabled when track.url is empty', async () => {
     const { getAlbumDetail } = await import('@/platform/api/albumApi')
     vi.mocked(getAlbumDetail).mockResolvedValue({
       ok: true,
@@ -960,8 +962,10 @@ describe('AlbumDetailView — queue buttons', () => {
     await nextTick()
     await nextTick()
 
-    const btn = wrapper.find('[data-testid="track-add-to-queue-button"]')
+    const btn = wrapper.find('[data-testid="track-row-add-to-queue"]')
     expect(btn.attributes('disabled')).toBeDefined()
+    const row = wrapper.find('[data-testid="track-row-play"]')
+    expect(row.attributes('disabled')).toBeDefined()
   })
 
   it('renders "Add Album to Queue" button', async () => {

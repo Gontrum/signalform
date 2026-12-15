@@ -138,6 +138,15 @@ const mountWithAlbum = async (language: Language): Promise<VueWrapper> => {
   return wrapper
 }
 
+const rowActionsOf = (wrapper: VueWrapper): readonly string[] =>
+  wrapper
+    .findAll('[data-testid="track-row-play"]')
+    .map((row) =>
+      ['track-row-action', 'track-row-title']
+        .map((testId) => row.get(`[data-testid="${testId}"]`).text())
+        .join(' '),
+    )
+
 const labelsOf = (wrapper: VueWrapper, testId: string): readonly (string | undefined)[] =>
   wrapper.findAll(`[data-testid="${testId}"]`).map((button) => button.attributes('aria-label'))
 
@@ -146,25 +155,22 @@ describe('AlbumDetailView — translated track row labels', () => {
     vi.clearAllMocks()
   })
 
-  it('names each track in the English play label', async () => {
+  it('names each track in the English play action', async () => {
     const wrapper = await mountWithAlbum('en')
 
-    expect(labelsOf(wrapper, 'track-play-button')).toEqual(['Play Angel', 'Play Teardrop'])
+    expect(rowActionsOf(wrapper)).toEqual(['Play Angel', 'Play Teardrop'])
   })
 
-  it('names each track in the German play label', async () => {
+  it('names each track in the German play action', async () => {
     const wrapper = await mountWithAlbum('de')
 
-    expect(labelsOf(wrapper, 'track-play-button')).toEqual([
-      'Angel abspielen',
-      'Teardrop abspielen',
-    ])
+    expect(rowActionsOf(wrapper)).toEqual(['Abspielen Angel', 'Abspielen Teardrop'])
   })
 
   it('names each track in the English add-to-queue label', async () => {
     const wrapper = await mountWithAlbum('en')
 
-    expect(labelsOf(wrapper, 'track-add-to-queue-button')).toEqual([
+    expect(labelsOf(wrapper, 'track-row-add-to-queue')).toEqual([
       'Add Angel to queue',
       'Add Teardrop to queue',
     ])
@@ -173,7 +179,7 @@ describe('AlbumDetailView — translated track row labels', () => {
   it('names each track in the German add-to-queue label', async () => {
     const wrapper = await mountWithAlbum('de')
 
-    expect(labelsOf(wrapper, 'track-add-to-queue-button')).toEqual([
+    expect(labelsOf(wrapper, 'track-row-add-to-queue')).toEqual([
       'Angel zur Warteschlange hinzufügen',
       'Teardrop zur Warteschlange hinzufügen',
     ])

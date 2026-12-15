@@ -4,19 +4,19 @@ import { useRoute, useRouter } from 'vue-router'
 import { isTidalAlbumId } from '@signalform/shared'
 import type { AlbumEnrichment, EnrichmentErrorState } from '@/platform/api/enrichmentApi'
 import { getAlbumEnrichment, mapEnrichmentError } from '@/platform/api/enrichmentApi'
-import { playAlbum, playTidalSearchAlbum, insertAndPlay } from '@/platform/api/playbackApi'
+import { playAlbum, playTidalSearchAlbum } from '@/platform/api/playbackApi'
 import { getTidalAlbumDetail } from '@/platform/api/tidalAlbumsApi'
 import { useTransientSet } from '@/app/useTransientSet'
+import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 import { addAlbumToQueue, addTidalSearchAlbumToQueue, addToQueue } from '@/platform/api/queueApi'
 import { getAlbumDetail } from '@/platform/api/albumApi'
 import { getHistoryStateValue } from '@/utils/historyState'
 import {
-  detectSource,
-  formatDuration,
   getAlbumErrorStatus,
   getAlbumIdParam,
   getHistoryString,
   getHistoryStringArray,
+  getPlaybackFromTrack,
   parseTidalAudioQuality,
   toTidalSearchFallbackAlbum,
 } from '../core/service'
@@ -38,17 +38,16 @@ type UseAlbumDetailViewResult = {
   readonly albumQueueKey: 'album'
   readonly onCoverError: () => void
   readonly handlePlayAlbum: () => Promise<void>
-  readonly handlePlayTrack: (trackUrl: string) => Promise<void>
+  readonly handlePlayFromTrack: (index: number) => Promise<void>
   readonly handleAddTrackToQueue: (url: string) => Promise<void>
   readonly handleAddAlbumToQueue: () => Promise<void>
   readonly handleArtistClick: () => void
-  readonly formatDuration: (seconds: number) => string
-  readonly detectSource: (url: string) => 'local' | 'qobuz' | 'tidal' | 'unknown'
 }
 
 export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
   const route = useRoute()
   const router = useRouter()
+  const playbackStore = usePlaybackStore()
 
   const albumId = getAlbumIdParam(route.params['albumId'])
   const isTidalSearchPath = route.name === 'tidal-search-album'
@@ -195,14 +194,15 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
     }
   }
 
-  const handlePlayTrack = async (trackUrl: string): Promise<void> => {
-    if (trackUrl === '') {
+  const handlePlayFromTrack = async (index: number): Promise<void> => {
+    if (album.value === null) {
       return
     }
-    const playResult = await insertAndPlay([trackUrl])
-    if (!playResult.ok) {
+    const playback = getPlaybackFromTrack(album.value, index)
+    if (playback === undefined) {
       return
     }
+    await playbackStore.play(playback.track, playback.followingUrls)
   }
 
   const handleAddTrackToQueue = async (url: string): Promise<void> => {
@@ -264,11 +264,9 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
     albumQueueKey,
     onCoverError,
     handlePlayAlbum,
-    handlePlayTrack,
+    handlePlayFromTrack,
     handleAddTrackToQueue,
     handleAddAlbumToQueue,
     handleArtistClick,
-    formatDuration,
-    detectSource,
   }
 }

@@ -101,8 +101,8 @@ export const appScreens: readonly AppScreen[] = [
     expectedTestIds: [
       'page-header-back',
       'artist-link-button',
-      'track-play-button',
-      'track-add-to-queue-button',
+      'track-row-play',
+      'track-row-add-to-queue',
       ...BOTTOM_CHROME_TEST_IDS,
     ],
   },

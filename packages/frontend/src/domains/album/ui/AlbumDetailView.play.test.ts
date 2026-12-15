@@ -33,7 +33,7 @@ const mountAlbum = async (): Promise<VueWrapper> => {
   )
   const wrapper = mount(AlbumDetailView, { global: { plugins: [router] } })
   await vi.waitFor(() => {
-    expect(wrapper.findAll('[data-testid="track-play-button"]')).toHaveLength(3)
+    expect(wrapper.findAll('[data-testid="track-row-play"]')).toHaveLength(3)
   })
   return wrapper
 }
@@ -57,14 +57,17 @@ describe('AlbumDetailView play requests', () => {
     vi.unstubAllGlobals()
   })
 
-  it('a track click inserts exactly the url of that track', async () => {
+  it('a tap on a track inserts the album from that track on', async () => {
     const wrapper = await mountAlbum()
 
-    await wrapper.findAll('[data-testid="track-play-button"]')[1]?.trigger('click')
+    await wrapper.findAll('[data-testid="track-row-play"]')[1]?.trigger('click')
     await flushPromises()
 
     expect(postedRequests()).toEqual([
-      ['/api/queue/insert-and-play', { trackUrls: ['file:///music/2.flac'] }],
+      [
+        '/api/queue/insert-and-play',
+        { trackUrls: ['file:///music/2.flac', 'file:///music/3.flac'] },
+      ],
     ])
   })
 

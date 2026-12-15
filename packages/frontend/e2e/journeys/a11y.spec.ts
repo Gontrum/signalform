@@ -11,7 +11,7 @@
  * `.exclude()` removes the noise without shrinking what's checked.
  */
 import { test, expect } from '@playwright/test'
-import AxeBuilder from '@axe-core/playwright'
+import { analyzeA11y, breakpoints, playingStatusWithProgressResponse } from '../helpers/a11y.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import {
   populatedAutocompleteResponse,
@@ -21,26 +21,6 @@ import {
   singleTrackQueueResponse,
   twoUsersResponse,
 } from '../helpers/fixtures.ts'
-
-const playingStatusWithProgressResponse = {
-  status: 'playing',
-  currentTime: 65,
-  trackDuration: 240,
-  volume: 70,
-  currentTrack: {
-    id: 'track-1',
-    title: 'Money',
-    artist: 'Pink Floyd',
-    album: 'Dark Side of the Moon',
-    url: 'file:///music/money.flac',
-    source: 'local',
-    // ProgressBar's trackDuration comes from currentTrack.duration (see
-    // usePlaybackStore's setTrack), not the top-level trackDuration field —
-    // kept equal to it here so the expected "1:05 / 4:00" is unambiguous.
-    duration: 240,
-  },
-  queuePreview: [],
-}
 
 interface RouteCheck {
   readonly path: string
@@ -58,12 +38,6 @@ const routes: readonly RouteCheck[] = [
   // it was previously outside this scan loop entirely — which is how a
   // missing <main> sat undetected here.
   { path: '/now-playing', testid: 'page-header' },
-]
-
-const breakpoints = [
-  { name: 'phone (375x812)', width: 375, height: 812 },
-  { name: 'tablet (768x1024)', width: 768, height: 1024 },
-  { name: 'desktop (1440x900)', width: 1440, height: 900 },
 ]
 
 for (const breakpoint of breakpoints) {
@@ -125,9 +99,7 @@ for (const breakpoint of breakpoints) {
           await page.waitForTimeout(300)
         }
 
-        const results = await new AxeBuilder({ page })
-          .exclude('.vue-devtools__anchor-btn')
-          .analyze()
+        const results = await analyzeA11y(page)
 
         expect(results.violations).toEqual([])
 
@@ -153,9 +125,7 @@ for (const breakpoint of breakpoints) {
           await page.getByTestId('search-input').fill('xyz')
           await page.waitForSelector('[data-testid="empty-state"]')
 
-          const emptyStateResults = await new AxeBuilder({ page })
-            .exclude('.vue-devtools__anchor-btn')
-            .analyze()
+          const emptyStateResults = await analyzeA11y(page)
 
           expect(emptyStateResults.violations).toEqual([])
         }
@@ -188,9 +158,7 @@ for (const breakpoint of breakpoints) {
         await list.evaluate((el) => el.scrollIntoView({ block: 'end' }))
         await page.waitForTimeout(300)
 
-        const results = await new AxeBuilder({ page })
-          .exclude('.vue-devtools__anchor-btn')
-          .analyze()
+        const results = await analyzeA11y(page)
 
         expect(results.violations).toEqual([])
       })

@@ -403,13 +403,15 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
   test('album detail', async ({ page }) => {
     await setupApiMocks(page, { albumDetail })
     await page.goto('/album/42')
-    await expect(page.getByTestId('track-item')).toHaveCount(2)
+    await expect(page.getByTestId('track-row')).toHaveCount(2)
 
     await expectSufficientContrast(page, [
       'data-testid="artist-link-button"',
       'data-testid="play-album-text"',
       'data-testid="add-album-to-queue-text"',
-      '>11<',
+      'data-testid="track-row-number"',
+      'data-testid="track-row-subline"',
+      'data-testid="track-row-duration"',
     ])
   })
 

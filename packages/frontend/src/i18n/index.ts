@@ -386,7 +386,6 @@ export type MessageKey =
   | 'home.addTrackToQueue'
   | 'home.playAlbumAria'
   | 'home.goToArtistAria'
-  | 'album.playTrack'
   | 'nowPlaying.play'
   | 'nowPlaying.pause'
   | 'nowPlaying.skipPrevious'
@@ -798,7 +797,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.addTrackToQueue': 'Add {title} to queue',
     'home.playAlbumAria': 'Play album {title}',
     'home.goToArtistAria': 'Go to artist {name}',
-    'album.playTrack': 'Play {title}',
     'nowPlaying.play': 'Play',
     'nowPlaying.pause': 'Pause',
     'nowPlaying.skipPrevious': 'Skip to previous track',
@@ -1216,7 +1214,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.addTrackToQueue': '{title} zur Warteschlange hinzufügen',
     'home.playAlbumAria': 'Album abspielen: {title}',
     'home.goToArtistAria': 'Zum Künstler {name}',
-    'album.playTrack': '{title} abspielen',
     'nowPlaying.play': 'Abspielen',
     'nowPlaying.pause': 'Pause',
     'nowPlaying.skipPrevious': 'Zum vorherigen Titel springen',

@@ -2,13 +2,14 @@
 import { computed } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
-import QualityBadge from '@/ui/QualityBadge.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import PageHeader from '@/ui/PageHeader.vue'
+import TrackRow from '@/ui/TrackRow.vue'
 import AlbumActionButtons from '@/domains/search/ui/AlbumActionButtons.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
-import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
+import { useTrackRowPlayback } from '@/domains/playback/shell/useTrackRowPlayback'
 import { useAlbumDetailView } from '../shell/useAlbumDetailView'
+import type { AlbumTrack } from '../core/types'
 
 const i18n = useI18nStore()
 
@@ -33,18 +34,24 @@ const {
   albumQueueKey,
   onCoverError,
   handlePlayAlbum,
-  handlePlayTrack,
+  handlePlayFromTrack,
   handleAddTrackToQueue,
   handleAddAlbumToQueue,
   handleArtistClick,
-  formatDuration,
-  detectSource,
 } = useAlbumDetailView()
 
-const playTrackAriaLabel = (title: string): string => t('album.playTrack').replace('{title}', title)
+const { rowState, isRowPending, tapRow } = useTrackRowPlayback()
 
-const addTrackToQueueAriaLabel = (title: string): string =>
-  t('home.addTrackToQueue').replace('{title}', title)
+const handleTrackTap = (track: AlbumTrack, index: number): void => {
+  tapRow({ key: String(index), url: track.url, play: () => void handlePlayFromTrack(index) })
+}
+
+const trackQueueState = (url: string): 'idle' | 'success' | 'error' => {
+  if (queueSuccessUrls.items.value.has(url)) {
+    return 'success'
+  }
+  return queueErrorUrls.items.value.has(url) ? 'error' : 'idle'
+}
 
 const trackCountLabel = (count: number): string =>
   buildCountLabel(count, t('album.trackCountOne'), t('album.trackCountOther'), locale())
@@ -181,113 +188,24 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
         </div>
 
         <!-- Tracklist -->
-        <div data-testid="tracklist" class="space-y-1">
-          <div
-            v-for="track in album.tracks"
-            :key="track.id"
-            data-testid="track-item"
-            class="flex items-center gap-2 rounded-lg px-4 py-3 hover:bg-neutral-50 sm:gap-4"
-          >
-            <!-- Track number -->
-            <span class="w-6 text-right text-sm text-neutral-500">{{ track.trackNumber }}</span>
-
-            <!-- Track info -->
-            <div class="flex-1 overflow-hidden">
-              <p class="text-sm font-medium text-neutral-900 sm:truncate">
-                {{ track.title }}
-              </p>
-              <p class="text-xs text-neutral-500 sm:truncate">
-                {{ track.artist }}
-              </p>
-            </div>
-
-            <!-- Quality badge + duration: hidden on phone to give title more space -->
-            <div class="hidden sm:contents">
-              <QualityBadge
-                v-if="track.audioQuality"
-                :quality="track.audioQuality"
-                :source="detectSource(track.url)"
-                data-testid="track-quality-badge"
-              />
-              <span class="text-sm text-neutral-500">{{ formatDuration(track.duration) }}</span>
-            </div>
-
-            <!-- Play button -->
-            <button
-              type="button"
-              data-testid="track-play-button"
-              :class="ICON_BUTTON_CLASS"
+        <ol data-testid="tracklist" class="space-y-1">
+          <li v-for="(track, index) in album.tracks" :key="track.id">
+            <TrackRow
+              :title="track.title"
+              :artist="track.artist"
+              :track-number="track.trackNumber"
+              :quality="track.audioQuality"
+              :duration-seconds="track.duration"
+              :current-state="rowState(track.url)"
+              :queue-state="trackQueueState(track.url)"
+              :pending="isRowPending(String(index))"
               :disabled="!track.url"
-              :aria-label="playTrackAriaLabel(track.title)"
-              @click="handlePlayTrack(track.url)"
-            >
-              <svg
-                class="h-4 w-4"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <path d="M8 5v14l11-7z" />
-              </svg>
-            </button>
-
-            <button
-              type="button"
-              data-testid="track-add-to-queue-button"
-              :class="ICON_BUTTON_CLASS"
-              :disabled="!track.url"
-              :aria-label="addTrackToQueueAriaLabel(track.title)"
-              @click="handleAddTrackToQueue(track.url)"
-            >
-              <svg
-                v-if="queueSuccessUrls.items.value.has(track.url)"
-                class="h-4 w-4 text-success"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
-              <svg
-                v-else-if="queueErrorUrls.items.value.has(track.url)"
-                class="h-4 w-4 text-error"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-              <svg
-                v-else
-                class="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-            </button>
-          </div>
-        </div>
+              @play="handleTrackTap(track, index)"
+              @pause="handleTrackTap(track, index)"
+              @add-to-queue="handleAddTrackToQueue(track.url)"
+            />
+          </li>
+        </ol>
 
         <!-- Album enrichment skeleton -->
         <div
