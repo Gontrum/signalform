@@ -162,4 +162,24 @@ describe('AlbumListRow', () => {
 
     expect(wrapper.emitted('click:navigate')).toBeFalsy()
   })
+
+  it.each(['list-row-play-button', 'list-row-add-to-queue-button'])(
+    '%s is 44px and hidden only on hover-capable devices',
+    (testId) => {
+      const wrapper = mount(AlbumListRow, { props: { album: makeAlbum() } })
+
+      const classes = wrapper.find(`[data-testid="${testId}"]`).classes()
+
+      expect(classes).not.toContain('opacity-0')
+      expect(classes).toEqual(
+        expect.arrayContaining([
+          'h-11',
+          'w-11',
+          '[@media(hover:hover)]:opacity-0',
+          '[@media(hover:hover)]:focus:opacity-100',
+          '[@media(hover:hover)]:group-hover:opacity-100',
+        ]),
+      )
+    },
+  )
 })

@@ -33,7 +33,7 @@ const addToQueueAriaLabel = computed(() =>
 <template>
   <div
     data-testid="album-list-row"
-    class="group flex cursor-pointer items-center gap-4 rounded-lg p-3 hover:bg-neutral-50"
+    class="group flex cursor-pointer items-center gap-2 sm:gap-4 rounded-lg p-3 hover:bg-neutral-50"
     role="button"
     tabindex="0"
     @click="emit('click:navigate', album.id)"
@@ -86,11 +86,10 @@ const addToQueueAriaLabel = computed(() =>
       {{ album.releaseYear ?? '—' }}
     </p>
 
-    <!-- Play button (hover-revealed) -->
     <button
       type="button"
       data-testid="list-row-play-button"
-      class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-accent-500 text-white opacity-0 transition-opacity hover:bg-accent-600 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-accent-400 group-hover:opacity-100"
+      class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent-600 text-white transition-opacity hover:bg-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-400 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
       :aria-label="playAriaLabel"
       @click.stop="emit('click:play', album.id)"
     >
@@ -102,7 +101,7 @@ const addToQueueAriaLabel = computed(() =>
     <button
       type="button"
       data-testid="list-row-add-to-queue-button"
-      class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-neutral-300 text-neutral-500 opacity-0 transition-opacity hover:border-accent-400 hover:text-accent-500 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-accent-400 group-hover:opacity-100"
+      class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-neutral-300 text-neutral-600 transition-opacity hover:border-accent-400 hover:text-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-400 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
       :aria-label="addToQueueAriaLabel"
       @click.stop="emit('click:add-to-queue', album.id)"
     >
