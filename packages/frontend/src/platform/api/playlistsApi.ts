@@ -103,7 +103,7 @@ export const savePlaylist = async (name: string): Promise<PlaylistWriteResult> =
   return await toWriteResult(response)
 }
 
-export const listPlaylists = async (): Promise<readonly SavedPlaylist[]> => {
+export const listPlaylists = async (): Promise<readonly SavedPlaylist[] | undefined> => {
   const response = await fetch(
     getApiUrl('/api/playlists'),
     withUserHeader({
@@ -112,11 +112,11 @@ export const listPlaylists = async (): Promise<readonly SavedPlaylist[]> => {
     }),
   )
   if (!response.ok) {
-    return []
+    return undefined
   }
   const raw: unknown = await response.json()
   const parsed = ListPlaylistsResponseSchema.safeParse(raw)
-  return parsed.success ? parsed.data.playlists : []
+  return parsed.success ? parsed.data.playlists : undefined
 }
 
 export const deletePlaylist = async (id: string): Promise<PlaylistWriteResult> => {

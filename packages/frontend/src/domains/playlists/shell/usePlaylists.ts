@@ -19,6 +19,7 @@ type UsePlaylistsResult = {
   readonly isLoading: Ref<boolean>
   readonly isSaving: Ref<boolean>
   readonly error: ComputedRef<boolean>
+  readonly listFailed: Ref<boolean>
   readonly playlistDirMissing: ComputedRef<boolean>
   readonly playlistGone: ComputedRef<boolean>
   readonly expandedId: Ref<string | undefined>
@@ -43,13 +44,14 @@ const TRACKS_MAX_LIMIT = 999
 
 // One source of truth: "there is an error" and "which error" can never drift
 // apart, and clearing one clears the other.
-type PlaylistsErrorKind = 'generic' | 'no-playlist-dir' | 'playlist-gone'
+type PlaylistsErrorKind = 'generic' | 'list-failed' | 'no-playlist-dir' | 'playlist-gone'
 
 export const usePlaylists = (): UsePlaylistsResult => {
   const playlists = ref<readonly SavedPlaylist[]>([])
   const isLoading = ref(false)
   const isSaving = ref(false)
   const errorKind = ref<PlaylistsErrorKind | undefined>(undefined)
+  const listFailed = ref(false)
   const error = computed(() => errorKind.value !== undefined)
   const playlistDirMissing = computed(() => errorKind.value === 'no-playlist-dir')
   const playlistGone = computed(() => errorKind.value === 'playlist-gone')
@@ -61,13 +63,13 @@ export const usePlaylists = (): UsePlaylistsResult => {
 
   const queueStore = useQueueStore()
 
-  const fail = (): void => {
+  const fail = (kind: 'generic' | 'list-failed' = 'generic'): void => {
     // The server's 404 is settled; a later failed request adds bad news but
     // cannot turn a gone playlist back into something worth retrying.
     if (errorKind.value === 'playlist-gone') {
       return
     }
-    errorKind.value = 'generic'
+    errorKind.value = kind
   }
 
   const clearError = (): void => {
@@ -81,20 +83,34 @@ export const usePlaylists = (): UsePlaylistsResult => {
     return result === 'playlist-gone' ? 'playlist-gone' : 'generic'
   }
 
+  const failList = (): void => {
+    listFailed.value = true
+    fail('list-failed')
+  }
+
   const fetchList = async (): Promise<void> => {
     isLoading.value = true
     try {
-      playlists.value = await listPlaylists()
+      const loaded = await listPlaylists()
+      if (!loaded) {
+        failList()
+        return
+      }
+      playlists.value = loaded
+      listFailed.value = false
+      if (errorKind.value === 'list-failed') {
+        clearError()
+      }
     } catch {
-      fail()
+      failList()
     } finally {
       isLoading.value = false
     }
   }
 
-  // A gone playlist proves the list on screen is stale. `fetchList` neither
-  // clears nor downgrades the error, so the message survives the reload it
-  // triggers.
+  // A gone playlist proves the list on screen is stale. `fetchList` clears
+  // only its own error and never downgrades this one, so the message survives
+  // the reload it triggers.
   const failFromWrite = async (result: PlaylistWriteResult): Promise<void> => {
     errorKind.value = toErrorKind(result)
     if (result === 'playlist-gone') {
@@ -281,6 +297,7 @@ export const usePlaylists = (): UsePlaylistsResult => {
     isLoading,
     isSaving,
     error,
+    listFailed,
     playlistDirMissing,
     playlistGone,
     expandedId,

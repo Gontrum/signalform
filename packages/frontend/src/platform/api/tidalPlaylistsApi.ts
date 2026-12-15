@@ -48,7 +48,7 @@ const TidalPlaylistTracksResponseSchema = z.object({
   hasMore: z.boolean(),
 })
 
-export const listTidalPlaylists = async (): Promise<readonly TidalPlaylist[]> => {
+export const listTidalPlaylists = async (): Promise<readonly TidalPlaylist[] | undefined> => {
   const response = await fetch(
     getApiUrl('/api/tidal/playlists'),
     withUserHeader({
@@ -57,11 +57,11 @@ export const listTidalPlaylists = async (): Promise<readonly TidalPlaylist[]> =>
     }),
   )
   if (!response.ok) {
-    return []
+    return undefined
   }
   const raw: unknown = await response.json()
   const parsed = ListTidalPlaylistsResponseSchema.safeParse(raw)
-  return parsed.success ? parsed.data.playlists : []
+  return parsed.success ? parsed.data.playlists : undefined
 }
 
 /**

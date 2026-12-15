@@ -22,6 +22,7 @@ const {
   playlists,
   isSaving,
   error,
+  listFailed,
   playlistDirMissing,
   playlistGone,
   expandedId,
@@ -293,10 +294,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
       {{ t(errorKey) }}
     </p>
 
-    <p v-if="playlists.length === 0" data-testid="playlists-empty" class="text-sm text-neutral-500">
-      {{ t('playlists.empty') }}
-    </p>
-    <ul v-else class="flex flex-col gap-1">
+    <ul v-if="playlists.length > 0" class="flex flex-col gap-1">
       <li v-for="playlist in playlists" :key="playlist.id" data-testid="playlist-row">
         <div class="flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-neutral-50">
           <template v-if="editingId === playlist.id">
@@ -531,6 +529,9 @@ const handleTidalPlay = async (id: string): Promise<void> => {
         </div>
       </li>
     </ul>
+    <p v-else-if="!listFailed" data-testid="playlists-empty" class="text-sm text-neutral-500">
+      {{ t('playlists.empty') }}
+    </p>
 
     <div data-testid="tidal-playlists-section" class="mt-6 border-t border-neutral-200 pt-4">
       <h2 class="mb-3 text-base font-semibold text-neutral-900">

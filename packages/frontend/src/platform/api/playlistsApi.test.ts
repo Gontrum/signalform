@@ -69,19 +69,31 @@ describe('playlistsApi', () => {
       expect(call?.[1]?.method).toBe('GET')
     })
 
-    it('returns [] on http error', async () => {
-      fetchMock.mockResolvedValue({ ok: false, status: 500 })
+    it('returns [] when the server has no playlists', async () => {
+      fetchMock.mockResolvedValue({ ok: true, json: async () => ({ playlists: [] }) })
 
       expect(await listPlaylists()).toEqual([])
     })
 
-    it('returns [] when the response shape does not match the schema', async () => {
+    it('returns undefined on http error', async () => {
+      fetchMock.mockResolvedValue({ ok: false, status: 503 })
+
+      expect(await listPlaylists()).toBeUndefined()
+    })
+
+    it('returns undefined when the response shape does not match the schema', async () => {
       fetchMock.mockResolvedValue({
         ok: true,
         json: async () => ({ wrong: 'shape' }),
       })
 
-      expect(await listPlaylists()).toEqual([])
+      expect(await listPlaylists()).toBeUndefined()
+    })
+
+    it('rejects when the body is not JSON', async () => {
+      fetchMock.mockResolvedValue(new Response('<html>Bad gateway</html>', { status: 200 }))
+
+      await expect(listPlaylists()).rejects.toThrow(SyntaxError)
     })
   })
 

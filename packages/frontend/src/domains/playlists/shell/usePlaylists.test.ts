@@ -451,4 +451,97 @@ describe('usePlaylists', () => {
     expect(result.error.value).toBe(true)
     expect(result.playlists.value).toEqual([])
   })
+
+  describe('a list that cannot be loaded', () => {
+    it('reports a failed load as an error, not as an empty list', async () => {
+      mockListPlaylists.mockResolvedValue(undefined)
+
+      const { result } = await mountComposable()
+
+      expect(result.error.value).toBe(true)
+      expect(result.listFailed.value).toBe(true)
+      expect(result.playlistGone.value).toBe(false)
+      expect(result.isLoading.value).toBe(false)
+    })
+
+    it('marks the list as failed when the request rejects', async () => {
+      mockListPlaylists.mockRejectedValue(new Error('network'))
+
+      const { result } = await mountComposable()
+
+      expect(result.listFailed.value).toBe(true)
+    })
+
+    it('reports no error for a list that is genuinely empty', async () => {
+      const { result } = await mountComposable()
+
+      expect(result.playlists.value).toEqual([])
+      expect(result.error.value).toBe(false)
+      expect(result.listFailed.value).toBe(false)
+    })
+
+    it('keeps the loaded list when a reload fails', async () => {
+      mockListPlaylists.mockResolvedValueOnce([{ id: 'a', name: 'One' }])
+      mockListPlaylists.mockResolvedValueOnce(undefined)
+      const { result } = await mountComposable()
+
+      await result.save('Two')
+
+      expect(result.playlists.value).toEqual([{ id: 'a', name: 'One' }])
+      expect(result.error.value).toBe(true)
+    })
+
+    it('drops its error once a reload succeeds', async () => {
+      mockListPlaylists.mockResolvedValueOnce(undefined)
+      mockListPlaylists.mockResolvedValueOnce([{ id: 'a', name: 'One' }])
+      const { result } = await mountComposable()
+
+      await result.fetchList()
+
+      expect(result.playlists.value).toEqual([{ id: 'a', name: 'One' }])
+      expect(result.error.value).toBe(false)
+      expect(result.listFailed.value).toBe(false)
+    })
+
+    it('keeps a write error when a later reload succeeds', async () => {
+      mockSavePlaylist.mockResolvedValue('no-playlist-dir')
+      const { result } = await mountComposable()
+
+      await result.save('Two')
+      await result.fetchList()
+
+      expect(result.playlistDirMissing.value).toBe(true)
+    })
+
+    it('does not mark the list as failed when only a write fails', async () => {
+      mockSavePlaylist.mockResolvedValue('failed')
+      const { result } = await mountComposable()
+
+      await result.save('Two')
+
+      expect(result.error.value).toBe(true)
+      expect(result.listFailed.value).toBe(false)
+    })
+
+    it('still marks the list as failed after a write fails on top', async () => {
+      mockListPlaylists.mockResolvedValue(undefined)
+      mockSavePlaylist.mockResolvedValue('failed')
+      const { result } = await mountComposable()
+
+      await result.save('Two')
+
+      expect(result.listFailed.value).toBe(true)
+    })
+
+    it('keeps saying the playlist is gone when the reload after it fails', async () => {
+      const { result } = await mountComposable()
+      mockDeletePlaylist.mockResolvedValue('playlist-gone')
+      mockListPlaylists.mockResolvedValue(undefined)
+
+      await result.remove('a')
+
+      expect(result.playlistGone.value).toBe(true)
+      expect(result.listFailed.value).toBe(true)
+    })
+  })
 })

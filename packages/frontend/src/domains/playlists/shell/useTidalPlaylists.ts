@@ -42,7 +42,12 @@ export const useTidalPlaylists = (): UseTidalPlaylistsResult => {
   const fetchList = async (): Promise<void> => {
     isLoading.value = true
     try {
-      playlists.value = await listTidalPlaylists()
+      const loaded = await listTidalPlaylists()
+      if (!loaded) {
+        error.value = true
+        return
+      }
+      playlists.value = loaded
     } catch {
       error.value = true
     } finally {

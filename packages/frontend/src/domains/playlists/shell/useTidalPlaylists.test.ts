@@ -100,6 +100,37 @@ describe('useTidalPlaylists', () => {
       expect(result.error.value).toBe(true)
       expect(result.playlists.value).toEqual([])
     })
+
+    it('reports a failed load as an error, not as an empty list', async () => {
+      mockListTidalPlaylists.mockResolvedValue(undefined)
+
+      const { result } = await mountComposable()
+
+      expect(result.error.value).toBe(true)
+      expect(result.isLoading.value).toBe(false)
+    })
+
+    it('reports no error for a list that is genuinely empty', async () => {
+      mockListTidalPlaylists.mockResolvedValue([])
+
+      const { result } = await mountComposable()
+
+      expect(result.playlists.value).toEqual([])
+      expect(result.error.value).toBe(false)
+    })
+
+    it('keeps the loaded list when a reload fails', async () => {
+      const { result } = await mountComposable()
+      mockListTidalPlaylists.mockResolvedValue(undefined)
+
+      await result.fetchList()
+
+      expect(result.playlists.value).toEqual([
+        { id: 'a', name: 'One', coverArtUrl: 'cover-a' },
+        { id: 'b', name: 'Two', coverArtUrl: 'cover-b' },
+      ])
+      expect(result.error.value).toBe(true)
+    })
   })
 
   describe('play', () => {
