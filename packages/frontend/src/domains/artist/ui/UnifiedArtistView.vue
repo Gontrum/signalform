@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted, useTemplateRef, watch } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
@@ -52,6 +53,16 @@ const {
   handleGenreRadioStart,
 } = useUnifiedArtistView(t('artist.errorNotFoundMessage'))
 
+const header = useTemplateRef<InstanceType<typeof PageHeader>>('header')
+
+const focusTitle = (): void => {
+  header.value?.focusTitle()
+}
+
+onMounted(focusTitle)
+// Another artist only changes the query, so this view is not mounted again.
+watch(artistName, focusTitle, { flush: 'post' })
+
 const { rowState, isRowPending, tapRow } = useTrackRowPlayback()
 
 // Two ranks can resolve to the same library track, so neither id nor url is unique.
@@ -74,7 +85,7 @@ const playsLabel = (count: number): string =>
 
 <template>
   <div class="h-full min-h-0 overflow-y-auto bg-white" data-testid="unified-artist-view">
-    <PageHeader :title="artistName" :show-back="true" />
+    <PageHeader ref="header" :title="artistName" :show-back="true" />
 
     <!-- Loading -->
     <div

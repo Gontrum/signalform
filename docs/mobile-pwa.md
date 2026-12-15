@@ -138,9 +138,10 @@ drilling in and coming back is a regression the tests will not catch.
 A pushed route leaves screen-reader focus where it was. Move focus to the new
 screen's heading on entry, so a route change is perceivable without sight.
 
-**Applies to new pushed routes.** `PlaylistsView` does this; `AlbumDetailView`,
-`UnifiedArtistView` and `NowPlayingView` predate the rule and do not. That is a
-known gap, not a licence to skip it — fix them when you next touch them.
+**Applies to new pushed routes.** `PlaylistsView`, `AlbumDetailView` and
+`UnifiedArtistView` do this — the last one also when only the artist in the
+query changes. `NowPlayingView` predates the rule and does not. That is a known
+gap, not a licence to skip it — fix it when you next touch it.
 
 Use `PageHeader`'s exposed `focusTitle()` — the `<h1>` carries `tabindex="-1"`
 for it. Like rule 4's `:show-back`, this is the one mechanism; do not add a

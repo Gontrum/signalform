@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
@@ -40,6 +40,12 @@ const {
   handleArtistClick,
 } = useAlbumDetailView()
 
+const header = useTemplateRef<InstanceType<typeof PageHeader>>('header')
+
+onMounted(() => {
+  header.value?.focusTitle()
+})
+
 const { rowState, isRowPending, tapRow } = useTrackRowPlayback()
 
 const handleTrackTap = (track: AlbumTrack, index: number): void => {
@@ -73,7 +79,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
 
 <template>
   <div class="h-full min-h-0 overflow-y-auto bg-white" data-testid="album-detail-view">
-    <PageHeader :title="album?.title ?? t('album.titleFallback')" :show-back="true" />
+    <PageHeader ref="header" :title="album?.title ?? t('album.titleFallback')" :show-back="true" />
 
     <div class="px-4 py-4 sm:px-6">
       <!-- Loading state -->

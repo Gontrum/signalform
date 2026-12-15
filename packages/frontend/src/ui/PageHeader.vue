@@ -25,7 +25,7 @@ const titleEl = useTemplateRef<HTMLHeadingElement>('titleEl')
 // the screen change is silent; the title is the only element that names the
 // new screen. tabindex="-1" keeps it out of the tab order.
 const focusTitle = (): void => {
-  titleEl.value?.focus()
+  titleEl.value?.focus({ preventScroll: true })
 }
 
 defineExpose({ focusTitle })

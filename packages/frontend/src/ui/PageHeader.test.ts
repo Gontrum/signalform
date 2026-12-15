@@ -109,9 +109,11 @@ describe('PageHeader', () => {
     expect(title.attributes('tabindex')).toBe('-1')
     expect(document.activeElement).not.toBe(title.element)
 
+    const focusSpy = vi.spyOn(title.element, 'focus')
     wrapper.vm.focusTitle()
 
     expect(document.activeElement).toBe(title.element)
+    expect(focusSpy).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
 
     wrapper.unmount()
   })
