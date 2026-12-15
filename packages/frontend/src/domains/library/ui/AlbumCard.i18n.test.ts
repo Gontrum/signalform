@@ -1,7 +1,7 @@
 /**
- * AlbumCard — three accessible names, all of them interpolating album data:
- * the navigate region (title *and* artist), the play button and the
- * add-to-queue button.
+ * AlbumCard — three accessible names: the navigate region takes its own from
+ * the visible title and artist, the play and add-to-queue buttons interpolate
+ * the title into a translated label.
  *
  * Own file so AlbumCard.test.ts stays about the hover-overlay hit-testing
  * rules it was written to guard.
@@ -32,42 +32,30 @@ const mountCard = (language: Language, album: LibraryAlbum): VueWrapper => {
 const labelOf = (wrapper: VueWrapper, testId: string): string | undefined =>
   wrapper.find(`[data-testid="${testId}"]`).attributes('aria-label')
 
-const navigateLabel = (wrapper: VueWrapper): string | undefined =>
-  labelOf(wrapper, 'album-navigate-button')
+const navigateCaptions = (wrapper: VueWrapper): readonly string[] =>
+  wrapper.findAll('[data-testid="album-navigate-button"] p').map((line) => line.text())
 
 const playLabel = (wrapper: VueWrapper): string | undefined => labelOf(wrapper, 'play-album-button')
 
 const queueLabel = (wrapper: VueWrapper): string | undefined =>
   labelOf(wrapper, 'add-album-to-queue-button')
 
-describe('AlbumCard — translated navigate label', () => {
-  it('puts title and artist into the English template in that order', () => {
-    expect(navigateLabel(mountCard('en', makeAlbum('Animals', 'Pink Floyd', '1')))).toBe(
-      'View Animals by Pink Floyd',
-    )
-  })
+describe('AlbumCard — navigate region named by its content', () => {
+  it.each([['en'], ['de']] as const)(
+    'shows title then artist without an overriding label in %s',
+    (language) => {
+      const wrapper = mountCard(language, makeAlbum('Animals', 'Pink Floyd', '1'))
 
-  it('puts title and artist into the German template in that order', () => {
-    expect(navigateLabel(mountCard('de', makeAlbum('Animals', 'Pink Floyd', '1')))).toBe(
-      'Animals von Pink Floyd anzeigen',
-    )
-  })
+      expect(labelOf(wrapper, 'album-navigate-button')).toBeUndefined()
+      expect(navigateCaptions(wrapper)).toEqual(['Animals', 'Pink Floyd'])
+    },
+  )
 
-  // Both placeholders are filled from different fields; swapping them would
-  // still produce a plausible-looking sentence, so assert the exact order.
-  it('does not swap the title and the artist', () => {
-    expect(navigateLabel(mountCard('en', makeAlbum('Pink Floyd', 'Animals', '1')))).toBe(
-      'View Pink Floyd by Animals',
-    )
-  })
+  it('is still named by the title when the artist is missing', () => {
+    const wrapper = mountCard('en', makeAlbum('Animals', '', '1'))
 
-  it('gives two albums distinct navigate labels', () => {
-    expect(navigateLabel(mountCard('de', makeAlbum('The Wall', 'Pink Floyd', '1')))).toBe(
-      'The Wall von Pink Floyd anzeigen',
-    )
-    expect(navigateLabel(mountCard('de', makeAlbum('Mezzanine', 'Massive Attack', '2')))).toBe(
-      'Mezzanine von Massive Attack anzeigen',
-    )
+    expect(labelOf(wrapper, 'album-navigate-button')).toBeUndefined()
+    expect(wrapper.find('[data-testid="album-navigate-button"]').text()).toBe('Animals')
   })
 })
 
@@ -105,6 +93,5 @@ describe('AlbumCard — translated overlay button labels', () => {
     await nextTick()
 
     expect(playLabel(wrapper)).toBe('Album Animals abspielen')
-    expect(navigateLabel(wrapper)).toBe('Animals von Pink Floyd anzeigen')
   })
 })

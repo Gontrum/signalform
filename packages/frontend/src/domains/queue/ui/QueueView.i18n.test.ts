@@ -116,6 +116,13 @@ const mountQueue = async (
 const labelsOf = (wrapper: VueWrapper, testId: string): readonly (string | undefined)[] =>
   wrapper.findAll(`[data-testid="${testId}"]`).map((button) => button.attributes('aria-label'))
 
+const jumpCaptionsOf = (wrapper: VueWrapper): readonly (readonly string[])[] =>
+  wrapper
+    .findAll('[data-testid="queue-track-jump"]')
+    .map((button) =>
+      button.findAll('p, [data-testid="queue-current-badge"]').map((part) => part.text()),
+    )
+
 describe('QueueView – row action labels', () => {
   beforeEach(() => {
     setupTestEnv()
@@ -182,7 +189,7 @@ describe('QueueView – row action labels', () => {
   })
 })
 
-describe('QueueView – jump button labels', () => {
+describe('QueueView – jump button names', () => {
   beforeEach(() => {
     setupTestEnv()
     vi.clearAllMocks()
@@ -199,19 +206,31 @@ describe('QueueView – jump button labels', () => {
   it('marks only the playing row as current in English', async () => {
     const wrapper = await mountQueue('en')
 
-    expect(labelsOf(wrapper, 'queue-track-jump')).toEqual([
-      'Paranoid Android by Radiohead',
-      'Karma Police by Radiohead — currently playing',
+    expect(labelsOf(wrapper, 'queue-track-jump')).toEqual([undefined, undefined])
+    expect(jumpCaptionsOf(wrapper)).toEqual([
+      ['Paranoid Android', 'Radiohead · 6:23'],
+      ['Karma Police', 'Now Playing', 'Radiohead · 4:21'],
     ])
   })
 
   it('marks only the playing row as current in German', async () => {
     const wrapper = await mountQueue('de')
 
-    expect(labelsOf(wrapper, 'queue-track-jump')).toEqual([
-      'Paranoid Android von Radiohead',
-      'Karma Police von Radiohead — läuft gerade',
+    expect(labelsOf(wrapper, 'queue-track-jump')).toEqual([undefined, undefined])
+    expect(jumpCaptionsOf(wrapper)).toEqual([
+      ['Paranoid Android', 'Radiohead · 6:23'],
+      ['Karma Police', 'Läuft gerade', 'Radiohead · 4:21'],
     ])
+  })
+
+  it('exposes aria-current on the playing row only', async () => {
+    const wrapper = await mountQueue('en')
+
+    expect(
+      wrapper
+        .findAll('[data-testid="queue-track-jump"]')
+        .map((button) => button.attributes('aria-current')),
+    ).toEqual([undefined, 'true'])
   })
 })
 

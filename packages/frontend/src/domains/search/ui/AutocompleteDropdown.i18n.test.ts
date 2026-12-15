@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 
 vi.mock('@/platform/api/heroImageApi', async () => {
   const { ok } = await import('@signalform/shared')
@@ -47,8 +47,10 @@ const switchTo = async (language: Language): Promise<void> => {
 const listboxLabel = (wrapper: VueWrapper): string | undefined =>
   wrapper.find('ul[role="listbox"]').attributes('aria-label')
 
-const footerLabel = (wrapper: VueWrapper): string | undefined =>
-  wrapper.find('[data-testid="autocomplete-footer-hint"]').attributes('aria-label')
+const footerOf = (wrapper: VueWrapper): DOMWrapper<Element> =>
+  wrapper.find('[data-testid="autocomplete-footer-hint"]')
+
+const footerText = (wrapper: VueWrapper): string => footerOf(wrapper).text()
 
 describe('AutocompleteDropdown — translated accessible names', () => {
   beforeEach(() => {
@@ -68,8 +70,8 @@ describe('AutocompleteDropdown — translated accessible names', () => {
   })
 
   it('keeps the query itself untranslated inside the English footer CTA', async () => {
-    expect(footerLabel(await mountDropdown('teardrop'))).toBe('Search for teardrop')
-    expect(footerLabel(await mountDropdown('unfinished sympathy'))).toBe(
+    expect(footerText(await mountDropdown('teardrop'))).toBe('Search for teardrop')
+    expect(footerText(await mountDropdown('unfinished sympathy'))).toBe(
       'Search for unfinished sympathy',
     )
   })
@@ -79,10 +81,19 @@ describe('AutocompleteDropdown — translated accessible names', () => {
   it('keeps the query itself untranslated inside the German footer CTA', async () => {
     const short = await mountDropdown('teardrop')
     await switchTo('de')
-    expect(footerLabel(short)).toBe('Nach teardrop suchen')
+    expect(footerText(short)).toBe('Nach teardrop suchen')
 
     const long = await mountDropdown('unfinished sympathy')
     await switchTo('de')
-    expect(footerLabel(long)).toBe('Nach unfinished sympathy suchen')
+    expect(footerText(long)).toBe('Nach unfinished sympathy suchen')
+  })
+
+  it('lets the visible footer caption be its accessible name in both languages', async () => {
+    const wrapper = await mountDropdown('teardrop')
+    expect(footerOf(wrapper).attributes('aria-label')).toBeUndefined()
+
+    await switchTo('de')
+
+    expect(footerOf(wrapper).attributes('aria-label')).toBeUndefined()
   })
 })

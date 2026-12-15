@@ -208,11 +208,6 @@ const reorderTrackAriaLabel = (title: string): string =>
 const selectTrackAriaLabel = (title: string): string =>
   t('queue.selectTrack').replace('{title}', title)
 
-const jumpToTrackAriaLabel = (track: (typeof tracks.value)[number]): string =>
-  t(track.isCurrent ? 'queue.trackLabelCurrent' : 'queue.trackLabel')
-    .replace('{title}', track.title)
-    .replace('{name}', track.artist)
-
 const draggedTrack = computed(
   () => tracks.value.find((track) => getTrackKey(track) === dragTrackId.value) ?? null,
 )
@@ -542,7 +537,6 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                       ? 'cursor-not-allowed opacity-70'
                       : 'hover:bg-neutral-50',
                   ]"
-                  :aria-label="jumpToTrackAriaLabel(track)"
                   :aria-current="track.isCurrent ? 'true' : undefined"
                   :disabled="isRowBusy(getTrackKey(track)) || isMutatingQueue"
                   @click="
