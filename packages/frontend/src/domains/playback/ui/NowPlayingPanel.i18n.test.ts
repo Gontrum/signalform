@@ -142,6 +142,22 @@ const mountWithSource = async (source: 'local' | 'qobuz' | 'tidal'): Promise<Vue
 const sourceTooltip = (wrapper: VueWrapper): string | undefined =>
   wrapper.find('[data-testid="source-info"]').find('span[title]').attributes('title')
 
+const mountDisconnected = async (isRetryingLms: boolean): Promise<VueWrapper> => {
+  const wrapper = await mountPanel()
+  const store = await getPlaybackStore()
+  store.$patch({ isLmsDisconnected: true, isRetryingLms })
+  await nextTick()
+
+  return wrapper
+}
+
+const retryLabel = (wrapper: VueWrapper): string =>
+  Array.from(wrapper.get('[data-testid="lms-retry-button"]').element.childNodes)
+    .filter((node) => node.nodeType === Node.TEXT_NODE)
+    .map((node) => node.textContent ?? '')
+    .join('')
+    .trim()
+
 describe('NowPlayingPanel — translated visible text', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -162,6 +178,26 @@ describe('NowPlayingPanel — translated visible text', () => {
 
     expect(dismissLabel(wrapper)).toBe('Ausblenden')
   })
+
+  it.each([
+    { state: 'idle', isRetrying: false, en: 'Try Again', de: 'Erneut versuchen' },
+    {
+      state: 'retrying',
+      isRetrying: true,
+      en: 'Connecting…',
+      de: 'Verbindung wird hergestellt…',
+    },
+  ])(
+    'labels the $state music server retry button in both languages',
+    async ({ isRetrying, en, de }) => {
+      const wrapper = await mountDisconnected(isRetrying)
+      expect(retryLabel(wrapper)).toBe(en)
+
+      await switchTo('de')
+
+      expect(retryLabel(wrapper)).toBe(de)
+    },
+  )
 
   it('describes the local source in English', async () => {
     expect(sourceTooltip(await mountWithSource('local'))).toBe('Playing from Local library')

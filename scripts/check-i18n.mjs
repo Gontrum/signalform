@@ -8,8 +8,9 @@
 //
 // ponytail: grep + a hand-rolled string-literal scanner, not an AST or the
 // Vue template compiler. It sees literals inside `aria-label`/`alt` bindings,
-// one level of same-file `const` behind a bare binding, and the defaults of
-// `alt`/`ariaLabel`/`title` props — nothing else.
+// one level of same-file `const` behind a bare binding, the defaults of
+// `alt`/`ariaLabel`/`title` props, literals inside `{{ … }}`, and what rules
+// 4–7 describe at their own headers — nothing else.
 // Known blind spots, in the order worth fixing: `title`/placeholder
 // attributes, non-literal English (a string built from a
 // `Record<string, string>` map), and the two shapes rule 4 documents at its
@@ -149,6 +150,11 @@ const endOfTemplate = (source, start) => {
 const isTranslatorArgument = (source, quoteIndex) =>
   /(^|[^\w$])t\(\s*$/.test(source.slice(0, quoteIndex));
 
+const isComparisonOperand = (source, start, end) =>
+  /(?:[=!]=|\.(?:startsWith|endsWith|includes)\()\s*$/.test(
+    source.slice(0, start),
+  ) || /^\s*[=!]=/.test(source.slice(end));
+
 // Every piece of literal text in a JS-ish expression: quoted strings plus the
 // static chunks of template literals. Interpolations are scanned recursively,
 // so `${cond ? t('a') : 'Play'}` still surfaces the 'Play'.
@@ -157,12 +163,18 @@ const collectLiterals = (source, offset = 0) => {
   let index = 0;
   while (index < source.length) {
     const char = source[index];
+    if (source.startsWith("/*", index)) {
+      const end = source.indexOf("*/", index + 2);
+      index = end === -1 ? source.length : end + 2;
+      continue;
+    }
     if (char === "'" || char === '"') {
       const end = skipQuoted(source, index);
       literals.push({
         text: source.slice(index + 1, end - 1),
         index: offset + index,
         isKey: isTranslatorArgument(source, index),
+        isCompared: isComparisonOperand(source, index, end),
       });
       index = end;
       continue;
@@ -992,6 +1004,57 @@ export const findIdenticalTranslationViolations = (file, i18nSource) => {
   return violations;
 };
 
+// Rule 8 — an English literal inside `{{ … }}`. Rules 5 and 6 read the text
+// *around* an interpolation and skip the interpolation itself, so
+// `{{ isRetryingLms ? 'Connecting…' : 'Retry' }}` in NowPlayingPanel.vue stayed
+// English on a German screen while both reported a clean template.
+//
+// Same scanner and same exemptions as rule 1. A literal that is only compared
+// (`state === 'playing'`, `error.startsWith('failed:')`) decides what is
+// rendered and never is, so it is skipped.
+const collectInterpolations = (template) => {
+  const interpolations = [];
+  let index = 0;
+  while (index < template.length) {
+    if (template.startsWith("<!--", index)) {
+      const end = template.indexOf("-->", index);
+      index = end === -1 ? template.length : end + 3;
+    } else if (template.startsWith("{{", index)) {
+      const close = template.indexOf("}}", index);
+      const end = close === -1 ? template.length : close;
+      interpolations.push({
+        text: template.slice(index + 2, end),
+        index: index + 2,
+      });
+      index = end + 2;
+    } else if (template[index] === "<") {
+      index = endOfTag(template, index);
+    } else {
+      index += 1;
+    }
+  }
+  return interpolations;
+};
+
+export const findInterpolationViolations = (file, content) => {
+  const block = templateOf(content);
+  if (block === undefined) return [];
+
+  const violations = [];
+  for (const { text, index } of collectInterpolations(block.text)) {
+    const offenders = collectLiterals(text, block.start + index).filter(
+      (literal) => !literal.isCompared && isEnglishWording(literal),
+    );
+    if (offenders.length === 0) continue;
+    violations.push({
+      file,
+      line: lineOf(content, offenders[0].index),
+      expression: `{{ ${text.trim()} }}`,
+    });
+  }
+  return violations;
+};
+
 const moduleCache = new Map();
 
 const readFrontendModule = (fromFile) => (specifier) => {
@@ -1094,6 +1157,16 @@ const RULES = [
         I18N_FILE,
         readFileSync(I18N_FILE, "utf-8"),
       ),
+  },
+  {
+    title: "untranslated literal rendered by an interpolation",
+    hint: "Add a key to src/i18n/index.ts and render it through t('…') inside the {{ … }}.",
+    collect: (files) =>
+      files
+        .filter((file) => file.endsWith(".vue"))
+        .flatMap((file) =>
+          findInterpolationViolations(file, readFileSync(file, "utf-8")),
+        ),
   },
 ];
 

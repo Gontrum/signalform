@@ -118,7 +118,9 @@ describe('PlaylistsPanel – a language switch after mount', () => {
     useI18nStore().setLanguage('de')
     await nextTick()
 
-    expect(wrapper.find('[data-testid="playlist-save-button"]').text()).toBe('Queue speichern')
+    expect(wrapper.find('[data-testid="playlist-save-button"]').text()).toBe(
+      'Warteschlange speichern',
+    )
     expect(wrapper.find('[data-testid="playlist-name-input"]').attributes('placeholder')).toBe(
       'Playlist-Name',
     )

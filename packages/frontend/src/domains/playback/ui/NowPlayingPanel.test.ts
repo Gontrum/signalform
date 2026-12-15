@@ -752,7 +752,7 @@ describe('NowPlayingPanel', () => {
       expect(banner.exists()).toBe(false)
     })
 
-    it('shows Retry button in lms-error-banner', async () => {
+    it('shows the retry button in lms-error-banner', async () => {
       const context = await createMountedContext()
       await patchPlaybackStore((store) => {
         store.$patch({ isLmsDisconnected: true })
@@ -760,10 +760,10 @@ describe('NowPlayingPanel', () => {
 
       const retryBtn = context.wrapper.find('[data-testid="lms-retry-button"]')
       expect(retryBtn.exists()).toBe(true)
-      expect(retryBtn.text()).toContain('Retry')
+      expect(retryBtn.text()).toBe('Try Again')
     })
 
-    it('calls retryLmsConnection when Retry button is clicked', async () => {
+    it('calls retryLmsConnection when the retry button is clicked', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }))
 
       const context = await createMountedContext()

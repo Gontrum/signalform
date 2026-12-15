@@ -406,11 +406,11 @@ const albumPageAriaLabel = computed((): string =>
           type="button"
           data-testid="lms-retry-button"
           :disabled="playbackStore.isRetryingLms"
-          class="flex min-h-11 items-center gap-1.5 px-2 text-xs font-medium text-warning underline hover:text-warning disabled:opacity-50 disabled:cursor-not-allowed"
+          class="flex min-h-11 items-center gap-1.5 px-2 text-xs font-medium text-warning-content underline disabled:opacity-50 disabled:cursor-not-allowed"
           @click="playbackStore.retryLmsConnection()"
         >
           <span v-if="playbackStore.isRetryingLms" aria-hidden="true">↻</span>
-          {{ playbackStore.isRetryingLms ? 'Connecting…' : 'Retry' }}
+          {{ playbackStore.isRetryingLms ? t('nowPlaying.lmsConnecting') : t('common.tryAgain') }}
         </button>
       </template>
     </Banner>

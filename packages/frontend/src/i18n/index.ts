@@ -317,6 +317,7 @@ export type MessageKey =
   | 'artist.tidalHeading'
   | 'album.titleFallback'
   | 'nowPlaying.dismissError'
+  | 'nowPlaying.lmsConnecting'
   | 'home.playing'
   | 'source.local'
   | 'source.qobuz'
@@ -731,6 +732,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'artist.tidalHeading': 'On Tidal',
     'album.titleFallback': 'Album',
     'nowPlaying.dismissError': 'Dismiss',
+    'nowPlaying.lmsConnecting': 'Connecting…',
     'home.playing': 'Playing…',
     'source.local': 'Local',
     'source.qobuz': 'Qobuz',
@@ -957,7 +959,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'setup.hint.discogs':
       'Kostenlos. Ermöglicht das Stöbern in Alben nach Tag und ergänzt Künstler- und Albumtexte, die Wikipedia fehlen. Erzeuge ein persönliches Token unter ',
     'setup.hint.fanart':
-      'Kostenlos. Melde dich bei Fanart.tv an und kopiere deinen persönlichen API-Key aus deinem Profil: ',
+      'Kostenlos. Melde dich bei Fanart.tv an und kopiere deinen persönlichen API-Schlüssel aus deinem Profil: ',
     'setup.playerOnline': 'online',
     'setup.doneConnected': 'Signalform ist mit {host} · {player} verbunden.',
     'setup.scan': 'Server suchen',
@@ -1058,9 +1060,9 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.personalRadio': 'Persönliches Radio',
     'home.personalRadioStarting': 'Wird gestartet…',
     'home.personalRadioError': 'Persönliches Radio konnte nicht gestartet werden.',
-    'home.lovedRadio': 'Loved-Tracks-Radio',
+    'home.lovedRadio': 'Lieblingstitel-Radio',
     'home.lovedRadioStarting': 'Wird gestartet…',
-    'home.lovedRadioError': 'Loved-Tracks-Radio konnte nicht gestartet werden.',
+    'home.lovedRadioError': 'Lieblingstitel-Radio konnte nicht gestartet werden.',
     'sleepTimer.label': 'Sleep-Timer',
     'sleepTimer.off': 'Aus',
     'sleepTimer.min15': '15 Min',
@@ -1069,7 +1071,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'sleepTimer.min60': '60 Min',
     'playlists.title': 'Playlists',
     'playlists.namePlaceholder': 'Playlist-Name',
-    'playlists.save': 'Queue speichern',
+    'playlists.save': 'Warteschlange speichern',
     'playlists.loadAria': 'Playlist {name} laden',
     'playlists.deleteConfirm': 'Zum Löschen erneut tippen',
     'playlists.deleteAria': 'Playlist {name} löschen',
@@ -1152,6 +1154,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'artist.tidalHeading': 'Bei Tidal',
     'album.titleFallback': 'Album',
     'nowPlaying.dismissError': 'Ausblenden',
+    'nowPlaying.lmsConnecting': 'Verbindung wird hergestellt…',
     'home.playing': 'Wird gestartet…',
     'source.local': 'Lokal',
     'source.qobuz': 'Qobuz',
