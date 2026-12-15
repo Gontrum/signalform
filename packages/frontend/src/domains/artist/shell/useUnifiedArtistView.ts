@@ -8,6 +8,7 @@ import {
   mapEnrichmentError,
 } from '@/platform/api/enrichmentApi'
 import { isTidalAlbumId } from '@signalform/shared'
+import { useTransientSet } from '@/app/useTransientSet'
 import { useArtistImages } from '@/domains/enrichment/shell/useArtistImage'
 import {
   getArtistByName,
@@ -48,6 +49,7 @@ type UseUnifiedArtistViewResult = {
   readonly coverErrors: Ref<Record<string, boolean>>
   readonly topTracks: Ref<ReadonlyArray<ArtistTopTrack>>
   readonly topTracksLoading: Ref<boolean>
+  readonly topTrackQueueState: (url: string) => 'idle' | 'success' | 'error'
   readonly albumSort: Ref<ArtistAlbumSortOption>
   readonly sortedLocalAlbums: ComputedRef<ReadonlyArray<ArtistByNameAlbum>>
   readonly sortedTidalAlbums: ComputedRef<ReadonlyArray<ArtistByNameAlbum>>
@@ -84,6 +86,8 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
   const coverErrors = ref<Record<string, boolean>>({})
   const topTracks = ref<ReadonlyArray<ArtistTopTrack>>([])
   const topTracksLoading = ref(false)
+  const topTrackQueueSuccess = useTransientSet<string>(1500)
+  const topTrackQueueError = useTransientSet<string>(2000)
   const albumPopularity = ref<ReadonlyArray<ArtistAlbumPopularity>>([])
   const albumSort = ref<ArtistAlbumSortOption>('year')
   const radioLoading = ref(false)
@@ -275,7 +279,19 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
   }
 
   const handleTopTrackAddToQueue = async (track: ArtistTopTrack): Promise<void> => {
-    await addToQueue(track.url)
+    const result = await addToQueue(track.url)
+    if (result.ok) {
+      topTrackQueueSuccess.add(track.url)
+    } else {
+      topTrackQueueError.add(track.url)
+    }
+  }
+
+  const topTrackQueueState = (url: string): 'idle' | 'success' | 'error' => {
+    if (topTrackQueueSuccess.items.value.has(url)) {
+      return 'success'
+    }
+    return topTrackQueueError.items.value.has(url) ? 'error' : 'idle'
   }
 
   const handleAllTopTracksAddToQueue = async (): Promise<void> => {
@@ -325,6 +341,7 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
     coverErrors,
     topTracks,
     topTracksLoading,
+    topTrackQueueState,
     albumSort,
     sortedLocalAlbums,
     sortedTidalAlbums,

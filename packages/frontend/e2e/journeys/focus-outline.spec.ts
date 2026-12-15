@@ -106,8 +106,8 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'artist-radio-button',
       'genre-tag-radio-button',
       'top-tracks-add-all-button',
-      'top-track-add-to-queue-button',
-      'top-track-play-button',
+      'track-row-play',
+      'track-row-add-to-queue',
       'artist-sort-year',
       'local-album-item',
       'tidal-album-item',
@@ -325,6 +325,21 @@ for (const viewport of VIEWPORTS) {
         'track-row-add-to-queue',
         'track-row-play',
         'track-row-add-to-queue',
+      ])
+    })
+
+    test('Tab walks through the top tracks and skips one without a url', async ({ page }) => {
+      await openFocusScreen(page, screenNamed('/artist/unified'), viewport.name)
+      await expect(page.getByTestId('track-row')).toHaveCount(2)
+
+      const labels = labelsOf(await walkFocusByTab(page))
+      const addAll = labels.indexOf('top-tracks-add-all-button')
+
+      expect(labels.slice(addAll, addAll + 4)).toEqual([
+        'top-tracks-add-all-button',
+        'track-row-play',
+        'track-row-add-to-queue',
+        'artist-sort-year',
       ])
     })
 

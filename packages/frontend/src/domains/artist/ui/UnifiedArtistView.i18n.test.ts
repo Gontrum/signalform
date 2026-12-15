@@ -1,6 +1,5 @@
 /**
- * UnifiedArtistView — the icon-only "add to queue" button on a top track
- * carries a translated accessible name that names the track.
+ * UnifiedArtistView — translated labels, headings and stats.
  *
  * Own file because UnifiedArtistView.test.ts is already 40 KB.
  */
@@ -123,12 +122,18 @@ const labelsOf = (wrapper: VueWrapper, testId: string): readonly (string | undef
   wrapper.findAll(`[data-testid="${testId}"]`).map((button) => button.attributes('aria-label'))
 
 const addLabels = (wrapper: VueWrapper): readonly (string | undefined)[] =>
-  labelsOf(wrapper, 'top-track-add-to-queue-button')
+  labelsOf(wrapper, 'track-row-add-to-queue')
 
-const playLabels = (wrapper: VueWrapper): readonly (string | undefined)[] =>
-  labelsOf(wrapper, 'top-track-play-button')
+const playNames = (wrapper: VueWrapper): readonly string[] =>
+  wrapper
+    .findAll('[data-testid="track-row-play"]')
+    .map((row) =>
+      ['action', 'number', 'title', 'subline']
+        .map((part) => row.get(`[data-testid="track-row-${part}"]`).text())
+        .join(' '),
+    )
 
-describe('UnifiedArtistView – top track add-to-queue label', () => {
+describe('UnifiedArtistView – top track labels', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     clearArtistImageCache()
@@ -170,18 +175,16 @@ describe('UnifiedArtistView – top track add-to-queue label', () => {
     ])
   })
 
-  it('names each track in the English play label', async () => {
-    const wrapper = await mountView('en')
+  it.each([
+    { language: 'en', action: 'Play' },
+    { language: 'de', action: 'Abspielen' },
+  ] as const)('names action, rank, title and album of a row in $language', async (expected) => {
+    const wrapper = await mountView(expected.language)
 
-    expect(playLabels(wrapper)).toEqual(['Play Paranoid Android', 'Play Karma Police'])
-  })
-
-  // The old label appended the title to a bare "Abspielen", which read
-  // "Abspielen Paranoid Android" in German.
-  it('puts the track title before the verb in the German play label', async () => {
-    const wrapper = await mountView('de')
-
-    expect(playLabels(wrapper)).toEqual(['Paranoid Android abspielen', 'Karma Police abspielen'])
+    expect(playNames(wrapper)).toEqual([
+      `${expected.action} 1 Paranoid Android OK Computer`,
+      `${expected.action} 2 Karma Police OK Computer`,
+    ])
   })
 })
 

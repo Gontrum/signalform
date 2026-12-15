@@ -806,7 +806,7 @@ describe('UnifiedArtistView', () => {
     await flushPromises()
 
     expect(context.wrapper.find('[data-testid="top-tracks-section"]').exists()).toBe(true)
-    expect(context.wrapper.find('[data-testid="top-track-title"]').text()).toBe('Creep')
+    expect(context.wrapper.find('[data-testid="track-row-title"]').text()).toBe('Creep')
   })
 
   it('top-tracks-section absent when getArtistTopTracks returns no tracks', async () => {
@@ -825,7 +825,7 @@ describe('UnifiedArtistView', () => {
     expect(context.wrapper.find('[data-testid="top-tracks-section"]').exists()).toBe(false)
   })
 
-  it('clicking top-track-play-button calls insertAndPlay with track url', async () => {
+  it('clicking a top track row calls insertAndPlay with track url', async () => {
     const { getArtistByName, getArtistTopTracks } = await import('@/platform/api/artistApi')
     const { insertAndPlay } = await import('@/platform/api/playbackApi')
     vi.mocked(getArtistByName).mockResolvedValue({ ok: true, value: makeResponse() })
@@ -852,13 +852,13 @@ describe('UnifiedArtistView', () => {
     const context = await mountView()
     await flushPromises()
 
-    await context.wrapper.find('[data-testid="top-track-play-button"]').trigger('click')
+    await context.wrapper.find('[data-testid="track-row-play"]').trigger('click')
     await nextTick()
 
     expect(insertAndPlay).toHaveBeenCalledWith(['file:///creep.flac'])
   })
 
-  it('clicking top-track-add-to-queue-button calls addToQueue with track url', async () => {
+  it('clicking "+" on a top track calls addToQueue with track url', async () => {
     const { getArtistByName, getArtistTopTracks } = await import('@/platform/api/artistApi')
     const { addToQueue } = await import('@/platform/api/queueApi')
     vi.mocked(getArtistByName).mockResolvedValue({ ok: true, value: makeResponse() })
@@ -886,7 +886,7 @@ describe('UnifiedArtistView', () => {
     const context = await mountView()
     await flushPromises()
 
-    await context.wrapper.find('[data-testid="top-track-add-to-queue-button"]').trigger('click')
+    await context.wrapper.find('[data-testid="track-row-add-to-queue"]').trigger('click')
     await nextTick()
 
     expect(addToQueue).toHaveBeenCalledWith('tidal://12345.flc')
@@ -937,7 +937,7 @@ describe('UnifiedArtistView', () => {
     expect(addTrackListToQueue).toHaveBeenCalledWith(['tidal://1.flc', 'tidal://2.flc'])
   })
 
-  it('top-track-add-to-queue-button is disabled when track url is empty', async () => {
+  it('"+" on a top track is disabled when its url is empty', async () => {
     const { getArtistByName, getArtistTopTracks } = await import('@/platform/api/artistApi')
     vi.mocked(getArtistByName).mockResolvedValue({ ok: true, value: makeResponse() })
     vi.mocked(getArtistTopTracks).mockResolvedValue({
@@ -963,7 +963,7 @@ describe('UnifiedArtistView', () => {
     const context = await mountView()
     await flushPromises()
 
-    const btn = context.wrapper.find('[data-testid="top-track-add-to-queue-button"]')
+    const btn = context.wrapper.find('[data-testid="track-row-add-to-queue"]')
     expect(btn.attributes('disabled')).toBeDefined()
   })
 

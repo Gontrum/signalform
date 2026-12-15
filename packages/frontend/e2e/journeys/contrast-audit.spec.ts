@@ -12,6 +12,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import {
   albumDetailResponse,
+  artistByNameResponse,
+  artistTopTracksResponse,
   listenBrainzConfig,
   localAlbumSearchResult,
   localTrack,
@@ -412,6 +414,26 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
       'data-testid="track-row-number"',
       'data-testid="track-row-subline"',
       'data-testid="track-row-duration"',
+    ])
+  })
+
+  test('artist top tracks', async ({ page }) => {
+    // axe skips single-character text, so the ranks need two digits.
+    const tracks = artistTopTracksResponse.tracks.map((track) => ({
+      ...track,
+      rank: track.rank + 10,
+    }))
+    await setupApiMocks(page, {
+      artistByName: artistByNameResponse,
+      artistTopTracks: { ...artistTopTracksResponse, tracks },
+    })
+    await page.goto('/artist/unified?name=Mara+Voss')
+    await expect(page.getByTestId('track-row')).toHaveCount(2)
+
+    await expectSufficientContrast(page, [
+      'data-testid="track-row-number"',
+      'data-testid="track-row-title"',
+      'data-testid="track-row-subline"',
     ])
   })
 

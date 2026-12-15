@@ -2,16 +2,15 @@
 import { useI18nStore } from '@/app/i18nStore'
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
+import TrackRow from '@/ui/TrackRow.vue'
 import ArtistHero from './ArtistHero.vue'
 import SimilarArtistGrid from './SimilarArtistGrid.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
-import {
-  BUTTON_PRIMARY_CLASS,
-  BUTTON_SECONDARY_CLASS,
-  ICON_BUTTON_CLASS,
-} from '@/platform/ui/buttons'
+import { useTrackRowPlayback } from '@/domains/playback/shell/useTrackRowPlayback'
+import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { chipClass } from '@/platform/ui/chips'
 import { useUnifiedArtistView } from '../shell/useUnifiedArtistView'
+import type { ArtistTopTrack } from '../core/types'
 
 const i18n = useI18nStore()
 const t = (key: import('@/i18n').MessageKey): string => i18n.t(key)
@@ -32,6 +31,7 @@ const {
   coverErrors,
   topTracks,
   topTracksLoading,
+  topTrackQueueState,
   albumSort,
   sortedLocalAlbums,
   sortedTidalAlbums,
@@ -52,13 +52,18 @@ const {
   handleGenreRadioStart,
 } = useUnifiedArtistView(t('artist.errorNotFoundMessage'))
 
-// Icon-only button, one per row: without the title the accessible name is the
-// same for every top track.
-const addTopTrackAriaLabel = (title: string): string =>
-  t('artist.addTopTrackToQueue').replace('{title}', title)
+const { rowState, isRowPending, tapRow } = useTrackRowPlayback()
 
-const playTopTrackAriaLabel = (title: string): string =>
-  t('artist.playTopTrack').replace('{title}', title)
+// Two ranks can resolve to the same library track, so neither id nor url is unique.
+const topTrackRowKey = (track: ArtistTopTrack): string => `${String(track.rank)}-${track.url}`
+
+const handleTopTrackTap = (track: ArtistTopTrack): void => {
+  tapRow({
+    key: topTrackRowKey(track),
+    url: track.url,
+    play: () => void handleTopTrackPlay(track),
+  })
+}
 
 const listenersLabel = (count: number): string =>
   buildCountLabel(count, t('enrichment.listenersOne'), t('enrichment.listenersOther'), locale())
@@ -248,69 +253,22 @@ const playsLabel = (count: number): string =>
           <div class="h-12 animate-pulse rounded bg-neutral-100" />
           <div class="h-12 animate-pulse rounded bg-neutral-100" />
         </div>
-        <div v-else class="space-y-1">
-          <div
-            v-for="track in topTracks"
-            :key="track.id"
-            data-testid="top-track-item"
-            class="flex min-h-12 items-center gap-2 rounded-lg px-3 py-2 hover:bg-neutral-50 sm:gap-3"
-          >
-            <span class="w-6 flex-shrink-0 text-right text-xs font-medium text-neutral-500">
-              {{ track.rank }}
-            </span>
-            <div class="min-w-0 flex-1">
-              <p
-                data-testid="top-track-title"
-                class="truncate text-sm font-medium text-neutral-900"
-              >
-                {{ track.title }}
-              </p>
-              <p class="truncate text-xs text-neutral-500">
-                {{ track.album }}
-              </p>
-            </div>
-            <button
-              type="button"
-              data-testid="top-track-add-to-queue-button"
-              :class="ICON_BUTTON_CLASS"
-              :aria-label="addTopTrackAriaLabel(track.title)"
-              :disabled="track.url === ''"
-              @click="handleTopTrackAddToQueue(track)"
-            >
-              <svg
-                class="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-            </button>
-            <button
-              type="button"
-              data-testid="top-track-play-button"
-              :class="ICON_BUTTON_CLASS"
-              :aria-label="playTopTrackAriaLabel(track.title)"
-              @click="handleTopTrackPlay(track)"
-            >
-              <svg
-                class="h-4 w-4"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <path d="M8 5v14l11-7z" />
-              </svg>
-            </button>
-          </div>
-        </div>
+        <ol v-else data-testid="top-tracks-list" class="space-y-1">
+          <li v-for="track in topTracks" :key="track.rank">
+            <TrackRow
+              :title="track.title"
+              :album="track.album"
+              :track-number="track.rank"
+              :current-state="rowState(track.url)"
+              :queue-state="topTrackQueueState(track.url)"
+              :pending="isRowPending(topTrackRowKey(track))"
+              :disabled="!track.url"
+              @play="handleTopTrackTap(track)"
+              @pause="handleTopTrackTap(track)"
+              @add-to-queue="handleTopTrackAddToQueue(track)"
+            />
+          </li>
+        </ol>
       </section>
 
       <!-- Sort buttons -->

@@ -4,11 +4,7 @@ import UnifiedArtistView from './UnifiedArtistView.vue'
 import { getArtistByName, getArtistTopAlbums, getArtistTopTracks } from '@/platform/api/artistApi'
 import { getArtistEnrichment, getSimilarArtists } from '@/platform/api/enrichmentApi'
 import { getArtistHeroImage } from '@/platform/api/heroImageApi'
-import {
-  BUTTON_PRIMARY_CLASS,
-  BUTTON_SECONDARY_CLASS,
-  ICON_BUTTON_CLASS,
-} from '@/platform/ui/buttons'
+import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { chipClass } from '@/platform/ui/chips'
 import { clearArtistImageCache } from '@/domains/enrichment/shell/useArtistImage'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
@@ -194,25 +190,6 @@ describe('UnifiedArtistView — button styles', () => {
       ...tokens(BUTTON_SECONDARY_CLASS),
       'shrink-0',
     ])
-  })
-
-  it.each(['top-track-add-to-queue-button', 'top-track-play-button'])(
-    'styles %s as a shared icon button without extra classes',
-    async (testid) => {
-      const wrapper = await mountView()
-
-      const classes = classesOf(wrapper, testid)
-      expect(classes).toEqual(tokens(ICON_BUTTON_CLASS))
-      expect(classes).not.toContain('bg-neutral-900')
-    },
-  )
-
-  it('tightens the top track row gap on phones only', async () => {
-    const wrapper = await mountView()
-
-    const classes = classesOf(wrapper, 'top-track-item')
-    expect(classes).toEqual(expect.arrayContaining(['gap-2', 'sm:gap-3']))
-    expect(classes).not.toContain('gap-3')
   })
 
   it('shows year as the selected sort chip initially', async () => {

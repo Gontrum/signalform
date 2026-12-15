@@ -174,7 +174,6 @@ export type MessageKey =
   | 'artist.errorServerMessage'
   | 'artist.localEmpty'
   | 'artist.topTracksHeading'
-  | 'artist.playTopTrack'
   | 'artist.sortLabel'
   | 'artist.sort.year'
   | 'artist.sort.popularity'
@@ -195,7 +194,6 @@ export type MessageKey =
   | 'queue.selectAll'
   | 'queue.clearConfirm'
   | 'artist.addAllTopTracksToQueue'
-  | 'artist.addTopTrackToQueue'
   | 'artist.startRadio'
   | 'artist.radioStarting'
   | 'artist.radioError'
@@ -575,7 +573,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'artist.errorServerMessage': 'There was a problem loading this artist.',
     'artist.localEmpty': 'No albums found for {name}',
     'artist.topTracksHeading': 'Top tracks',
-    'artist.playTopTrack': 'Play {title}',
     'artist.sortLabel': 'Sort',
     'artist.sort.year': 'Year',
     'artist.sort.popularity': 'Popular',
@@ -596,7 +593,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.selectAll': 'Select all',
     'queue.clearConfirm': 'Clear?',
     'artist.addAllTopTracksToQueue': 'Add all to queue',
-    'artist.addTopTrackToQueue': 'Add {title} to queue',
     'artist.startRadio': 'Artist Radio',
     'artist.radioStarting': 'Starting radio…',
     'artist.radioError': 'Could not start radio',
@@ -987,7 +983,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'artist.errorServerMessage': 'Beim Laden dieses Künstlers ist ein Fehler aufgetreten.',
     'artist.localEmpty': 'Keine Alben für {name} gefunden',
     'artist.topTracksHeading': 'Top-Titel',
-    'artist.playTopTrack': '{title} abspielen',
     'artist.sortLabel': 'Sortieren',
     'artist.sort.year': 'Jahr',
     'artist.sort.popularity': 'Beliebtheit',
@@ -1009,7 +1004,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.selectAll': 'Alle auswählen',
     'queue.clearConfirm': 'Wirklich leeren?',
     'artist.addAllTopTracksToQueue': 'Alle zur Warteschlange',
-    'artist.addTopTrackToQueue': '{title} zur Warteschlange hinzufügen',
     'artist.startRadio': 'Künstler-Radio',
     'artist.radioStarting': 'Radio wird gestartet…',
     'artist.radioError': 'Radio konnte nicht gestartet werden',
