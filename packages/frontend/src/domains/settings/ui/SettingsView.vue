@@ -135,7 +135,7 @@ const appVersion = __APP_VERSION__
                 :key="`${server.host}:${server.port}`"
                 type="button"
                 data-testid="server-option"
-                class="flex w-full flex-wrap items-start px-3 py-2 text-left text-sm hover:bg-neutral-50"
+                class="flex min-h-11 w-full flex-wrap content-center items-start px-3 py-2 text-left text-sm hover:bg-neutral-50"
                 @click="selectServer(server)"
               >
                 <span class="font-medium text-neutral-900">{{ server.name }}</span>
@@ -215,7 +215,7 @@ const appVersion = __APP_VERSION__
                 :key="player.id"
                 type="button"
                 data-testid="player-option"
-                class="flex w-full flex-wrap items-start px-3 py-2 text-left text-sm hover:bg-neutral-50"
+                class="flex min-h-11 w-full flex-wrap content-center items-start px-3 py-2 text-left text-sm hover:bg-neutral-50"
                 @click="selectPlayer(player)"
               >
                 <span class="font-medium text-neutral-900">{{ player.name }}</span>
@@ -318,7 +318,7 @@ const appVersion = __APP_VERSION__
                 autocapitalize="off"
                 spellcheck="false"
                 data-testid="listenbrainz-username-input"
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
               />
               <p data-testid="listenbrainz-global-hint" class="mt-1 text-xs text-neutral-500">
                 {{ t('settings.listenBrainzGlobalHint') }}
@@ -351,7 +351,7 @@ const appVersion = __APP_VERSION__
                     ? t('settings.listenBrainzPlaceholderConfigured')
                     : t('settings.listenBrainzPlaceholderEmpty')
                 "
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
               />
               <p class="mt-1 text-xs text-neutral-500">{{ t('settings.listenBrainzTokenHint') }}</p>
             </div>

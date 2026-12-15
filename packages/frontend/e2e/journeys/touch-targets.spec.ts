@@ -2,12 +2,12 @@
  * Touch Target Size Audit (S05/M002)
  *
  * Verifies the minimum 44x44px touch target size for four spots at tablet
- * viewport (768px wide), and for the buttons, links, selects and switches of
- * every phone screen listed in `appScreens` (375px wide).
+ * viewport (768px wide), and for the buttons, links, switches and text fields
+ * of every phone screen listed in `appScreens` (375px wide).
  *
  * WCAG 2.5.5 / Apple HIG: minimum 44x44px for touch targets.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import { appScreens, mockAppScreen, type AppScreen } from '../helpers/appScreens.ts'
 
@@ -83,7 +83,14 @@ test.describe('Touch Target Sizes (tablet 768px)', () => {
   })
 })
 
-const CONTROL_SELECTOR = 'button, a[href], select, [role="switch"]'
+const CONTROL_SELECTOR = [
+  'button',
+  'a[href]',
+  'select',
+  '[role="switch"]',
+  'textarea:not(.sr-only)',
+  'input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], .sr-only)',
+].join(', ')
 const SUBPIXEL_TOLERANCE_PX = 0.1
 const WHITE = 'rgb(255, 255, 255)'
 const HERO_IMAGE_URL =
@@ -154,6 +161,50 @@ const setupPlayersResponse = {
   ],
 }
 
+const LONG_NAME = 'Lyrion Music Server in the basement'
+const SHORT_OPTION_INDEX = 0
+const WRAPPING_OPTION_INDEX = 1
+
+const withLongSecondName = <T extends { readonly name: string }>(
+  entries: readonly T[],
+): readonly T[] =>
+  entries.map((entry, index) =>
+    index === WRAPPING_OPTION_INDEX ? { ...entry, name: LONG_NAME } : entry,
+  )
+
+interface OptionText {
+  readonly lines: number
+  readonly offCentrePx: number
+}
+
+const measureOptionText = async (option: Locator): Promise<OptionText> =>
+  await option.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const texts = [...element.children].map((child) => child.getBoundingClientRect())
+    const top = Math.min(...texts.map((text) => text.top))
+    const bottom = Math.max(...texts.map((text) => text.bottom))
+    return {
+      lines: new Set(texts.map((text) => Math.round(text.top))).size,
+      offCentrePx: Math.abs((top + bottom) / 2 - (box.top + box.bottom) / 2),
+    }
+  })
+
+const expectDropdownOptionTargets = async (page: Page, testid: string): Promise<void> => {
+  const options = page.getByTestId(testid)
+  await expect(options).toHaveCount(2)
+
+  const controls = (await measureControls(page)).filter((control) => control.testid === testid)
+  expect.soft(controls, `${testid}: measured options`).toHaveLength(2)
+  expect.soft(describeViolations(controls), `${testid}: too small`).toEqual([])
+
+  const short = await measureOptionText(options.nth(SHORT_OPTION_INDEX))
+  const wrapping = await measureOptionText(options.nth(WRAPPING_OPTION_INDEX))
+  expect.soft(short.lines, `${testid}: short name lines`).toBe(1)
+  expect.soft(wrapping.lines, `${testid}: long name lines`).toBe(2)
+  expect.soft(short.offCentrePx, `${testid}: short name off centre`).toBeLessThanOrEqual(1)
+  expect.soft(wrapping.offCentrePx, `${testid}: long name off centre`).toBeLessThanOrEqual(1)
+}
+
 const SETUP_INLINE_LINK_LABELS: readonly string[] = [
   'fanart.tv/profile',
   'discogs.com/settings/developers',
@@ -187,8 +238,8 @@ const openPhoneScreen = async (page: Page, screen: AppScreen): Promise<void> => 
 
 const phoneScreenTitle = (screen: AppScreen): string =>
   knownViolations(screen).length === 0
-    ? `buttons, links, selects and switches on ${screen.name} are at least 44x44px`
-    : `buttons, links, selects and switches on ${screen.name} are at least 44x44px (known violations: ${knownViolations(screen).join(', ')})`
+    ? `controls on ${screen.name} are at least 44x44px`
+    : `controls on ${screen.name} are at least 44x44px (known violations: ${knownViolations(screen).join(', ')})`
 
 test.describe('Touch Target Sizes (phone 375px)', () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
@@ -206,9 +257,7 @@ test.describe('Touch Target Sizes (phone 375px)', () => {
     })
   }
 
-  test('buttons, links, selects and switches on /artist/unified with a photo are at least 44x44px', async ({
-    page,
-  }) => {
+  test('controls on /artist/unified with a photo are at least 44x44px', async ({ page }) => {
     const screen = appScreens.find(({ name }) => name === '/artist/unified')
     if (screen === undefined) {
       throw new Error('Unknown screen /artist/unified')
@@ -226,9 +275,21 @@ test.describe('Touch Target Sizes (phone 375px)', () => {
     expect(describeViolations(controls)).toEqual([])
   })
 
-  test('buttons, links, selects and switches in every setup step are at least 44x44px', async ({
-    page,
-  }) => {
+  test('server and player options in /settings are at least 44x44px', async ({ page }) => {
+    await setupApiMocks(page, {
+      setupDiscover: { servers: withLongSecondName(setupDiscoverResponse.servers) },
+      setupPlayers: { players: withLongSecondName(setupPlayersResponse.players) },
+    })
+    await page.goto('/settings')
+
+    await page.getByTestId('discover-button').click()
+    await expectDropdownOptionTargets(page, 'server-option')
+
+    await page.getByTestId('list-players-button').click()
+    await expectDropdownOptionTargets(page, 'player-option')
+  })
+
+  test('controls in every setup step are at least 44x44px', async ({ page }) => {
     await setupApiMocks(page, {
       setupDiscover: setupDiscoverResponse,
       setupPlayers: setupPlayersResponse,
@@ -238,6 +299,8 @@ test.describe('Touch Target Sizes (phone 375px)', () => {
     await expect(page.getByTestId('step-server')).toBeVisible()
     await expectSetupStepTargets(page, 'server step on arrival', [
       'scan-button',
+      'manual-host-input',
+      'manual-port-input',
       'proceed-to-player-button',
     ])
 
@@ -248,6 +311,8 @@ test.describe('Touch Target Sizes (phone 375px)', () => {
     await expectSetupStepTargets(page, 'server step after scan', [
       'scan-button',
       'discovered-server-item',
+      'manual-host-input',
+      'manual-port-input',
       'proceed-to-player-button',
     ])
 
@@ -265,6 +330,8 @@ test.describe('Touch Target Sizes (phone 375px)', () => {
     await expect(page.getByTestId('step-keys')).toBeVisible()
     await expectSetupStepTargets(page, 'keys step', [
       ...SETUP_INLINE_LINK_LABELS,
+      'fanart-key-input',
+      'discogs-token-input',
       'skip-keys-button',
       'save-button',
     ])
