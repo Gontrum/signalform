@@ -1,26 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { nextTick } from 'vue'
 import { ok, err, type Result, type QueueTrack } from '@signalform/shared'
 import QueueView from './QueueView.vue'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 import { getQueueEntryKey } from '@/domains/queue/core/service'
-
-// Module-level ref so individual tests can flip isPhone before mounting; reset
-// to false in beforeEach so phone-mode leaks never bleed into other tests.
-const isPhone = ref(false)
-
-vi.mock('@/app/useResponsiveLayout', () => ({
-  useResponsiveLayout: (): {
-    readonly isPhone: typeof isPhone
-    readonly isTablet: ReturnType<typeof ref<boolean>>
-    readonly isDesktop: ReturnType<typeof ref<boolean>>
-  } => ({
-    isPhone,
-    isTablet: ref(false),
-    isDesktop: ref(true),
-  }),
-}))
 
 const openQueueMenu = async (wrapper: VueWrapper): Promise<void> => {
   await wrapper.find('[data-testid="queue-menu"]').trigger('click')
@@ -228,11 +212,32 @@ const mockRowRect = (trackIndex: number, top: number, bottom: number): void => {
   }
 }
 
+const stubViewportWidth = (width: number): void => {
+  vi.stubGlobal('innerWidth', width)
+  vi.stubGlobal('matchMedia', (query: string): MediaQueryList => {
+    const minWidth = /min-width:\s*(\d+(?:\.\d+)?)px/.exec(query)?.[1]
+    const maxWidth = /max-width:\s*(\d+(?:\.\d+)?)px/.exec(query)?.[1]
+
+    return {
+      matches:
+        (minWidth !== undefined || maxWidth !== undefined) &&
+        width >= Number(minWidth ?? 0) &&
+        width <= Number(maxWidth ?? Infinity),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }
+  })
+}
+
 describe('QueueView', () => {
   beforeEach(() => {
     setupTestEnv()
     vi.clearAllMocks()
-    isPhone.value = false
     mockRemoveFromQueue.mockResolvedValue(ok(undefined))
     mockReorderQueue.mockResolvedValue(ok(undefined))
     mockJumpToTrack.mockResolvedValue(ok(undefined))
@@ -243,6 +248,7 @@ describe('QueueView', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   it('shows loading state while fetching', async () => {
@@ -1555,21 +1561,19 @@ describe('QueueView', () => {
     wrapper.unmount()
   })
 
-  it('navigates back via the page header back button on phone', async () => {
-    // The back button now lives in PageHeader and only renders on phone —
-    // it calls router.back() (browser-style history back) rather than
-    // pushing a hardcoded route.
-    isPhone.value = true
+  it.each([
+    { layout: 'phone', width: 375 },
+    { layout: 'desktop', width: 1280 },
+  ])('shows no back arrow in the page header on $layout', async ({ width }) => {
+    stubViewportWidth(width)
     mockGetQueue.mockResolvedValue(makeQueueResponse([]))
 
     const router = await makeQueueRouter()
-    const backSpy = vi.spyOn(router, 'back').mockImplementation(() => {})
     const wrapper = mount(QueueView, { global: { plugins: [router] } })
     await flushPromises()
 
-    await wrapper.find('[data-testid="page-header-back"]').trigger('click')
-
-    expect(backSpy).toHaveBeenCalledOnce()
+    expect(wrapper.find('[data-testid="page-header"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="page-header-back"]').exists()).toBe(false)
   })
 
   describe('select mode', () => {

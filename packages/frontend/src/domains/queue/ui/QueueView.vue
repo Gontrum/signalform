@@ -9,13 +9,11 @@ import QualityBadge from '@/ui/QualityBadge.vue'
 import Banner from '@/ui/Banner.vue'
 import Popover from '@/ui/Popover.vue'
 import { useI18nStore } from '@/app/i18nStore'
-import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import { getQueueEntryKey, isRadioTrack as isQueueRadioTrack } from '../core/service'
 import { useQueueDrag } from '../shell/useQueueDrag'
 import { useQueueScrollMemory } from '../shell/useQueueScrollMemory'
 import { useQueueStore } from '../shell/useQueueStore'
 
-const { isPhone } = useResponsiveLayout()
 const router = useRouter()
 
 // Roving-focus handler and template must agree on how to find the list. Its
@@ -277,7 +275,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
 
 <template>
   <div ref="viewRoot" data-testid="queue-view" class="flex h-full min-h-0 flex-col">
-    <PageHeader :title="t('queue.title')" :show-back="isPhone">
+    <PageHeader :title="t('queue.title')">
       <template #trailing>
         <button
           type="button"

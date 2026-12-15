@@ -5,22 +5,10 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h } from 'vue'
 import { RouterView, type Router } from 'vue-router'
 import { ok, type Result, type QueueTrack } from '@signalform/shared'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
-
-vi.mock('@/app/useResponsiveLayout', () => ({
-  useResponsiveLayout: (): {
-    readonly isPhone: ReturnType<typeof ref<boolean>>
-    readonly isTablet: ReturnType<typeof ref<boolean>>
-    readonly isDesktop: ReturnType<typeof ref<boolean>>
-  } => ({
-    isPhone: ref(true),
-    isTablet: ref(false),
-    isDesktop: ref(false),
-  }),
-}))
 
 vi.mock('@/app/useWebSocket', () => ({
   useWebSocket: vi.fn(() => ({

@@ -8,26 +8,12 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { nextTick } from 'vue'
 import { ok, type Result, type QueueTrack } from '@signalform/shared'
 import QueueView from './QueueView.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 import type { Language } from '@/types/i18n'
-
-const isPhone = ref(false)
-
-vi.mock('@/app/useResponsiveLayout', () => ({
-  useResponsiveLayout: (): {
-    readonly isPhone: typeof isPhone
-    readonly isTablet: ReturnType<typeof ref<boolean>>
-    readonly isDesktop: ReturnType<typeof ref<boolean>>
-  } => ({
-    isPhone,
-    isTablet: ref(false),
-    isDesktop: ref(true),
-  }),
-}))
 
 vi.mock('@/app/useWebSocket', () => ({
   useWebSocket: vi.fn(() => ({
@@ -127,7 +113,6 @@ describe('QueueView – row action labels', () => {
   beforeEach(() => {
     setupTestEnv()
     vi.clearAllMocks()
-    isPhone.value = false
     mockGetQueue.mockResolvedValue(queueResult)
   })
 
@@ -193,7 +178,6 @@ describe('QueueView – jump button names', () => {
   beforeEach(() => {
     setupTestEnv()
     vi.clearAllMocks()
-    isPhone.value = false
     mockGetQueue.mockResolvedValue(
       ok({
         tracks: [tracks[0]!, { ...tracks[1]!, isCurrent: true }],
@@ -238,7 +222,6 @@ describe('QueueView – list and radio separator labels', () => {
   beforeEach(() => {
     setupTestEnv()
     vi.clearAllMocks()
-    isPhone.value = false
     mockGetQueue.mockResolvedValue(ok({ tracks, radioModeActive: true, radioBoundaryIndex: 1 }))
   })
 
@@ -269,7 +252,6 @@ describe('QueueView – a language switch after mount', () => {
   beforeEach(() => {
     setupTestEnv()
     vi.clearAllMocks()
-    isPhone.value = false
     mockGetQueue.mockResolvedValue(queueResult)
   })
 
@@ -325,7 +307,6 @@ describe('QueueView – roving focus survives translation', () => {
   beforeEach(() => {
     setupTestEnv()
     vi.clearAllMocks()
-    isPhone.value = false
     mockGetQueue.mockResolvedValue(queueResult)
   })
 
