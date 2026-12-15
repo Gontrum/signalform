@@ -179,7 +179,7 @@ const connectedMessage = computed(() =>
             <span
               v-if="player.connected"
               data-testid="player-online-badge"
-              class="rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success"
+              class="rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success-content"
               >{{ t('setup.playerOnline') }}</span
             >
           </button>
@@ -226,7 +226,7 @@ const connectedMessage = computed(() =>
               :placeholder="t('setup.fanartKeyPlaceholder')"
               class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
             />
-            <p class="mt-1.5 text-xs text-neutral-400">
+            <p class="mt-1.5 text-xs text-neutral-500">
               {{ t('setup.hint.fanart') }}
               <a
                 href="https://fanart.tv/profile/"
@@ -251,7 +251,7 @@ const connectedMessage = computed(() =>
               :placeholder="t('setup.discogsTokenPlaceholder')"
               class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
             />
-            <p class="mt-1.5 text-xs text-neutral-400">
+            <p class="mt-1.5 text-xs text-neutral-500">
               {{ t('setup.hint.discogs') }}
               <a
                 href="https://www.discogs.com/settings/developers"

@@ -7,9 +7,113 @@
  * axe-core uses real browser computed styles — this is the only reliable way
  * to check color contrast (happy-dom/jsdom don't compute CSS).
  */
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { setupApiMocks } from '../helpers/mockApi.ts'
+import {
+  albumDetailResponse,
+  localAlbumSearchResult,
+  localTrack,
+  radioQueueResponse,
+  tidalAlbumSearchResult,
+  tidalTrack,
+} from '../helpers/fixtures.ts'
+
+const streamingOnlyAlbum = {
+  id: 'streaming-artist::streaming-album',
+  source: 'tidal' as const,
+  title: 'Streaming Only Album',
+  artist: 'Streaming Artist',
+  trackCount: 8,
+}
+
+const searchWithTidalNotice = {
+  tracks: [
+    {
+      ...localTrack,
+      duration: 240,
+      availableSources: [
+        { source: 'local' as const, url: localTrack.url },
+        { source: 'tidal' as const, url: tidalTrack.url },
+      ],
+    },
+  ],
+  albums: [localAlbumSearchResult, tidalAlbumSearchResult, streamingOnlyAlbum],
+  artists: [],
+  tags: [],
+  query: 'test',
+  totalResults: 4,
+  tidalAvailable: false,
+}
+
+// axe skips single-character text, so track and position numbers need two digits.
+const radioQueue = {
+  ...radioQueueResponse,
+  tracks: radioQueueResponse.tracks.map((track) => ({ ...track, position: track.position + 10 })),
+  radioBoundaryIndex: 2,
+}
+
+const albumDetail = {
+  ...albumDetailResponse,
+  tracks: albumDetailResponse.tracks.map((track) => ({
+    ...track,
+    trackNumber: track.trackNumber + 10,
+  })),
+}
+
+const playingStatus = {
+  status: 'playing',
+  currentTime: 65,
+  trackDuration: 240,
+  volume: 70,
+  currentTrack: { ...localTrack, duration: 240 },
+  queuePreview: [],
+}
+
+const NEUTRAL_500 = 'rgb(115, 115, 115)'
+const NEUTRAL_600 = 'rgb(82, 82, 82)'
+
+const failPost = async (page: Page, path: string): Promise<void> => {
+  await page.route(
+    (url: URL) => url.pathname === path,
+    (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'LMS_UNREACHABLE', message: 'unreachable' }),
+      }),
+  )
+}
+
+const settle = async (page: Page): Promise<void> => {
+  await page.mouse.move(0, 0)
+  await page.evaluate(async () => {
+    const finite = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+    await Promise.allSettled(finite.map((animation) => animation.finished))
+  })
+}
+
+// `measuredTexts` guards against a vacuous pass: axe files text it cannot
+// resolve a background for under "incomplete", not under "violations".
+const expectSufficientContrast = async (
+  page: Page,
+  measuredTexts: readonly string[],
+): Promise<void> => {
+  await settle(page)
+  const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
+
+  const violations = results.violations.flatMap((violation) =>
+    violation.nodes.map((node) => `${node.html} -> ${node.any.map((c) => c.message).join(' ')}`),
+  )
+  expect(violations).toEqual([])
+
+  const measured = results.passes.flatMap((pass) => pass.nodes.map((node) => node.html)).join('\n')
+  for (const text of measuredTexts) {
+    expect(measured).toContain(text)
+  }
+}
 
 test.describe('WCAG AA Color Contrast', () => {
   test('search view (home) has no color-contrast violations', async ({ page }) => {
@@ -32,5 +136,119 @@ test.describe('WCAG AA Color Contrast', () => {
     const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
 
     expect(results.violations).toEqual([])
+  })
+})
+
+test.describe('WCAG AA Color Contrast with data on screen', () => {
+  // Tall enough that nothing under test sits outside a scroller's visible area.
+  test.use({ viewport: { width: 1280, height: 1200 } })
+
+  test('search results with the Tidal notice', async ({ page }) => {
+    await setupApiMocks(page, { search: searchWithTidalNotice })
+    await page.goto('/')
+    await page.getByTestId('search-input').fill('test')
+    await page.getByTestId('search-input').press('Enter')
+
+    await expect(page.getByTestId('tidal-unavailable-warning')).toBeVisible()
+    await expect(page.getByTestId('also-available')).toBeVisible()
+    await expect(page.getByTestId('track-duration')).toBeVisible()
+    await expect(page.getByTestId('play-album-text')).toHaveCount(2)
+
+    await expectSufficientContrast(page, [
+      'Tidal is currently unavailable.',
+      'data-testid="also-available"',
+      'data-testid="track-duration"',
+      'data-testid="play-album-text"',
+      'data-testid="album-streaming-badge"',
+    ])
+  })
+
+  test('search hint below the minimum query length', async ({ page }) => {
+    await setupApiMocks(page, {})
+    await page.goto('/')
+    await page.getByTestId('search-input').fill('t')
+    await expect(page.getByTestId('min-length-hint')).toBeVisible()
+
+    await expectSufficientContrast(page, ['data-testid="min-length-hint"'])
+  })
+
+  test('queue with radio rows and a failed jump', async ({ page }) => {
+    await setupApiMocks(page, { queue: radioQueue })
+    await failPost(page, '/api/queue/jump')
+    await page.goto('/queue')
+    await page.getByTestId('queue-track-jump').nth(1).click()
+
+    const banner = page.getByTestId('queue-jump-error')
+    await expect(banner).toBeVisible()
+    await expect(page.getByTestId('radio-boundary')).toBeVisible()
+
+    await expectSufficientContrast(page, [
+      await banner.innerText(),
+      'Radio Mode',
+      'Artist C',
+      '>13<',
+    ])
+
+    const reorder = page.getByTestId('queue-track-reorder')
+    await expect(reorder.nth(1)).toHaveCSS('color', NEUTRAL_500)
+    await expect(reorder.nth(2)).toHaveCSS('color', NEUTRAL_600)
+  })
+
+  test('queue in select mode with every row selected', async ({ page }) => {
+    await setupApiMocks(page, { queue: radioQueue })
+    await page.goto('/queue')
+    await page.getByTestId('queue-menu').click()
+    await page.getByTestId('queue-select-mode-toggle').click()
+    await page.getByTestId('queue-select-all').getByRole('checkbox').check()
+
+    await expect(page.getByTestId('queue-remove-selected-button')).toBeEnabled()
+
+    await expectSufficientContrast(page, ['(3)'])
+  })
+
+  test('now playing with a failed pause', async ({ page }) => {
+    await setupApiMocks(page, { playbackStatus: playingStatus })
+    await failPost(page, '/api/playback/pause')
+    await page.goto('/now-playing')
+    await page.getByTestId('play-pause-button').click()
+
+    const banner = page.getByTestId('playback-error')
+    await expect(banner).toBeVisible()
+
+    await expectSufficientContrast(page, [await banner.getByRole('button').innerText()])
+  })
+
+  test('now playing with a running sleep timer', async ({ page }) => {
+    await setupApiMocks(page, { playbackStatus: playingStatus })
+    await page.route(
+      (url: URL) => url.pathname === '/api/playback/sleep',
+      (route) => route.fulfill({ json: { remainingSeconds: 1800 } }),
+    )
+    await page.goto('/now-playing')
+    await expect(page.getByTestId('sleep-timer-remaining')).toBeVisible()
+
+    await expectSufficientContrast(page, ['data-testid="sleep-timer-remaining"'])
+  })
+
+  test('album detail', async ({ page }) => {
+    await setupApiMocks(page, { albumDetail })
+    await page.goto('/album/42')
+    await expect(page.getByTestId('track-item')).toHaveCount(2)
+
+    await expectSufficientContrast(page, [
+      'data-testid="artist-link-button"',
+      'data-testid="play-album-text"',
+      'data-testid="add-album-to-queue-text"',
+      '>11<',
+    ])
+  })
+
+  test('library list view', async ({ page }) => {
+    await setupApiMocks(page, {})
+    await page.goto('/library')
+    await page.getByTestId('list-view-button').click()
+    await expect(page.getByTestId('list-row-year')).toBeVisible()
+
+    await expectSufficientContrast(page, ['data-testid="list-row-year"'])
   })
 })

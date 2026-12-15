@@ -320,7 +320,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
                   <p
                     v-if="alsoAvailableTexts[result.id]"
                     data-testid="also-available"
-                    class="mt-0.5 text-xs text-neutral-400"
+                    class="mt-0.5 text-xs text-neutral-600"
                   >
                     {{ alsoAvailableTexts[result.id] }}
                   </p>
@@ -330,7 +330,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
               <span
                 v-if="durationLabels[result.id]"
                 data-testid="track-duration"
-                class="ml-2 flex-shrink-0 text-sm text-neutral-500"
+                class="ml-2 flex-shrink-0 text-sm text-neutral-600"
               >
                 {{ durationLabels[result.id] }}
               </span>
@@ -340,7 +340,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
                 type="button"
                 :aria-label="addToQueueAriaLabel(result)"
                 data-testid="add-to-queue-button"
-                class="ml-2 rounded-full p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 focus:outline-none focus:ring-2 focus:ring-accent-500"
+                class="ml-2 rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 focus:outline-none focus:ring-2 focus:ring-accent-500"
                 @click.stop="handleAddToQueue(result)"
               >
                 <!-- Success checkmark — shown only after confirmed API success -->
@@ -398,7 +398,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
                 v-if="!isTrackPlaying(result)"
                 :data-testid="`play-button-${result.id}`"
                 type="button"
-                class="ml-4 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 active:bg-accent-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                class="ml-4 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 active:bg-accent-800 disabled:opacity-50 disabled:cursor-not-allowed"
                 :aria-label="playbackStore.isLoading ? undefined : playAriaLabel(result)"
                 :disabled="playbackStore.isLoading"
                 @click.stop="handlePlay(result)"
@@ -498,7 +498,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
               @load="onAlbumCoverLoad($event, album)"
               @error="onAlbumCoverError(album.id)"
             />
-            <span v-else class="text-lg text-neutral-400">♪</span>
+            <span v-else class="text-lg text-neutral-500">♪</span>
           </div>
 
           <!-- Album Info -->
@@ -581,7 +581,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
           <span
             v-else
             data-testid="album-streaming-badge"
-            class="ml-4 inline-flex items-center rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-500"
+            class="ml-4 inline-flex items-center rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600"
           >
             {{ albumSourceLabel(album.source) }}
           </span>

@@ -554,7 +554,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <div
           v-if="showsEmptyArtists"
           data-testid="artists-empty-state"
-          class="py-12 text-center text-neutral-400"
+          class="py-12 text-center text-neutral-500"
         >
           <p class="text-sm">{{ t('library.artistsEmpty') }}</p>
         </div>
@@ -578,7 +578,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <EmptyState :title="t('library.emptyLocal')">
           <template #icon>
             <svg
-              class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-neutral-400"
+              class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-neutral-500"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -643,7 +643,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <div
           v-if="activeSource === 'local' && albums.length === 0"
           data-testid="no-filter-results"
-          class="py-12 text-center text-neutral-400"
+          class="py-12 text-center text-neutral-500"
         >
           <p class="text-sm">{{ t('library.noFilterMatch') }}</p>
         </div>

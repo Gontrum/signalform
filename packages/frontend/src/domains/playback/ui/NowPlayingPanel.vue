@@ -133,7 +133,7 @@ const albumPageAriaLabel = computed((): string =>
             :aria-label="isLoved ? t('nowPlaying.unloveTrack') : t('nowPlaying.loveTrack')"
             :disabled="isLoving"
             data-testid="love-button"
-            class="min-h-11 min-w-11 flex items-center justify-center rounded-full text-neutral-400 hover:text-error focus:outline-none focus:text-error disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class="min-h-11 min-w-11 flex items-center justify-center rounded-full text-neutral-500 hover:text-error focus:outline-none focus:text-error disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             :class="{ 'text-error': isLoved }"
             @click="toggleLove"
           >
@@ -210,8 +210,12 @@ const albumPageAriaLabel = computed((): string =>
           data-testid="sleep-timer-button"
           :aria-expanded="isSleepMenuOpen"
           aria-haspopup="menu"
-          class="flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-neutral-500 hover:text-neutral-900 focus:text-neutral-900 focus:outline-none transition-colors"
-          :class="{ 'bg-accent-100 text-accent-700 hover:text-accent-700': isSleepTimerActive }"
+          class="flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus:text-neutral-900 focus:outline-none transition-colors"
+          :class="
+            isSleepTimerActive
+              ? 'bg-accent-100 text-accent-700'
+              : 'text-neutral-500 hover:text-neutral-900'
+          "
           @click="toggleSleepMenu"
         >
           <svg
@@ -326,7 +330,7 @@ const albumPageAriaLabel = computed((): string =>
       <template #icon>
         <!-- Music Note Icon (simple SVG) -->
         <svg
-          class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-neutral-400"
+          class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-neutral-500"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -385,7 +389,7 @@ const albumPageAriaLabel = computed((): string =>
       <template #action>
         <button
           type="button"
-          class="min-h-11 px-2 text-xs font-medium text-error underline hover:text-error"
+          class="min-h-11 px-2 text-xs font-medium text-error-content underline"
           @click="playbackStore.clearError"
         >
           {{ t('nowPlaying.dismissError') }}

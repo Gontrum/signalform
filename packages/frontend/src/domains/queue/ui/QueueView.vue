@@ -195,6 +195,11 @@ const handleQueueItemKeydown = (event: KeyboardEvent): void => {
 const isRadioTrack = (track: (typeof tracks.value)[number], index: number): boolean =>
   isQueueRadioTrack(track, index, radioBoundaryIndex.value)
 
+const mutedTextClass = (track: (typeof tracks.value)[number], index: number): string =>
+  track.isCurrent || isRadioTrack(track, index) || isDropTarget(index)
+    ? 'text-neutral-600'
+    : 'text-neutral-500'
+
 const getTrackKey = (track: (typeof tracks.value)[number]): string => getQueueEntryKey(track)
 
 // Both row actions are icon-only, so the title in the accessible name is the
@@ -471,7 +476,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
               data-testid="radio-boundary"
               class="flex select-none items-center gap-3 border-t-2 border-dashed border-accent-300 bg-accent-50/20 px-4 py-2"
             >
-              <span class="text-xs font-medium tracking-wide text-accent-500">{{
+              <span class="text-xs font-medium tracking-wide text-accent-600">{{
                 t('queue.radioModeSeparator')
               }}</span>
             </li>
@@ -510,10 +515,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
               <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
                 <span
                   v-if="!isSelectMode"
-                  :class="[
-                    'w-6 text-right text-xs',
-                    track.isCurrent ? 'text-neutral-600' : 'text-neutral-400',
-                  ]"
+                  :class="['w-6 text-right text-xs', mutedTextClass(track, index)]"
                 >
                   {{ track.position }}
                 </span>
@@ -566,7 +568,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                     <p
                       :class="[
                         'mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-xs',
-                        track.isCurrent ? 'text-neutral-600' : 'text-neutral-500',
+                        mutedTextClass(track, index),
                       ]"
                     >
                       <QualityBadge
@@ -586,7 +588,8 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                   <button
                     type="button"
                     data-testid="queue-track-reorder"
-                    class="min-h-9 min-w-9 touch-none select-none rounded-lg px-2 py-2 text-xs text-neutral-400 hover:text-neutral-600 active:opacity-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    :class="mutedTextClass(track, index)"
+                    class="min-h-9 min-w-9 touch-none select-none rounded-lg px-2 py-2 text-xs hover:text-neutral-700 active:opacity-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500 disabled:cursor-not-allowed disabled:opacity-50"
                     :disabled="isMutatingQueue || isJumping"
                     :aria-label="reorderTrackAriaLabel(track.title)"
                     @mousedown="startMouseDrag($event, getTrackKey(track), index)"
@@ -686,8 +689,8 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
           :class="[
             'rounded-lg border px-4 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-error disabled:cursor-not-allowed disabled:opacity-50',
             hasSelectedTracks
-              ? 'border-error/30 bg-error/10 text-error hover:bg-error/10'
-              : 'border-neutral-200 bg-white text-neutral-400',
+              ? 'border-error/30 bg-error/10 text-error-content hover:bg-error/10'
+              : 'border-neutral-200 bg-white text-neutral-500',
           ]"
           :disabled="!hasSelectedTracks || isBatchRemoving"
           @click="handleRemoveSelected"

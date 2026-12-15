@@ -82,7 +82,7 @@ const addToQueueAriaLabel = computed(() =>
     </div>
 
     <!-- Release year -->
-    <p data-testid="list-row-year" class="w-12 flex-shrink-0 text-right text-xs text-neutral-400">
+    <p data-testid="list-row-year" class="w-12 flex-shrink-0 text-right text-xs text-neutral-500">
       {{ album.releaseYear ?? '—' }}
     </p>
 

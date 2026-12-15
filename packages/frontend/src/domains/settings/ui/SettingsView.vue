@@ -446,14 +446,14 @@ const appVersion = __APP_VERSION__
         <p
           v-if="saveSuccess"
           data-testid="save-success"
-          class="rounded-lg bg-success/10 px-4 py-3 text-sm font-medium text-success"
+          class="rounded-lg bg-success/10 px-4 py-3 text-sm font-medium text-success-content"
         >
           {{ t('settings.saveSuccess') }}
         </p>
         <p
           v-if="saveError"
           data-testid="save-error"
-          class="rounded-lg bg-error/10 px-4 py-3 text-sm font-medium text-error"
+          class="rounded-lg bg-error/10 px-4 py-3 text-sm font-medium text-error-content"
         >
           {{ t('settings.error.saveFailed') }}
         </p>
@@ -482,7 +482,7 @@ const appVersion = __APP_VERSION__
 
       <UserProfilesSection v-if="!loading && !loadError" class="mt-6" />
 
-      <p data-testid="app-version" class="mt-8 text-center text-xs text-neutral-400">
+      <p data-testid="app-version" class="mt-8 text-center text-xs text-neutral-500">
         Signalform v{{ appVersion }}
       </p>
     </div>

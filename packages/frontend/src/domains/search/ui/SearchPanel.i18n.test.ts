@@ -61,13 +61,14 @@ import SearchPanel from './SearchPanel.vue'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 import { useI18nStore } from '@/app/i18nStore'
 import { useSearchStore } from '../shell/useSearchStore'
-import { fetchAutocomplete } from '@/platform/api/searchApi'
+import { fetchAutocomplete, fetchFullResults } from '@/platform/api/searchApi'
 import { getConfig } from '@/platform/api/configApi'
 import type { AutocompleteSuggestion } from '../core/types'
 import type { MaskedConfig } from '@/platform/api/configApi'
 import type { Language } from '@/types/i18n'
 
 const mockFetchAutocomplete = vi.mocked(fetchAutocomplete)
+const mockFetchFullResults = vi.mocked(fetchFullResults)
 const mockGetConfig = vi.mocked(getConfig)
 
 const suggestion = (id: string, album: string): AutocompleteSuggestion => ({
@@ -168,5 +169,42 @@ describe('SearchPanel — the spoken suggestion count', () => {
     await switchTo('de')
 
     expect(countText(wrapper)).toBe('1.234 Vorschläge')
+  })
+})
+
+describe('SearchPanel — the Tidal notice', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGetConfig.mockResolvedValue({ ok: true, value: config })
+  })
+
+  it('is a polite status with the full sentence in both languages', async () => {
+    const wrapper = await mountWithSuggestions([])
+    mockFetchFullResults.mockResolvedValue({
+      ok: true,
+      value: {
+        tracks: [],
+        albums: [],
+        artists: [],
+        tags: [],
+        query: 'mezzanine',
+        totalResults: 0,
+        tidalAvailable: false,
+      },
+    })
+    await wrapper.find('input').setValue('mezzanine')
+    await wrapper.find('input').trigger('keydown.enter')
+    await flushPromises()
+
+    const notice = wrapper.find('[data-testid="tidal-unavailable-warning"]')
+    expect(notice.attributes('role')).toBe('status')
+    expect(notice.attributes('aria-live')).toBe('polite')
+    expect(notice.text()).toBe('Tidal is currently unavailable. Only local results are shown.')
+
+    await switchTo('de')
+
+    expect(notice.text()).toBe(
+      'Tidal ist momentan nicht erreichbar. Es werden nur lokale Ergebnisse angezeigt.',
+    )
   })
 })

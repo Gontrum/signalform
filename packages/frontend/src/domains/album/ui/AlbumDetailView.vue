@@ -154,7 +154,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="artist-link-button"
-              class="text-left text-lg text-accent-500 hover:text-accent-600 hover:underline"
+              class="text-left text-lg text-accent-600 hover:text-accent-700 hover:underline"
               @click="handleArtistClick"
             >
               {{ album.artist }}
@@ -188,7 +188,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             class="flex items-center gap-4 rounded-lg px-4 py-3 hover:bg-neutral-50"
           >
             <!-- Track number -->
-            <span class="w-6 text-right text-sm text-neutral-400">{{ track.trackNumber }}</span>
+            <span class="w-6 text-right text-sm text-neutral-500">{{ track.trackNumber }}</span>
 
             <!-- Track info -->
             <div class="flex-1 overflow-hidden">
@@ -215,7 +215,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="track-play-button"
-              class="rounded-full p-2 text-accent-400 hover:bg-accent-400/10 hover:text-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              class="rounded-full p-2 text-accent-600 hover:bg-accent-50 hover:text-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="!track.url"
               :aria-label="playTrackAriaLabel(track.title)"
               @click="handlePlayTrack(track.url)"
@@ -234,7 +234,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="track-add-to-queue-button"
-              class="rounded-full p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              class="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="!track.url"
               :aria-label="addTrackToQueueAriaLabel(track.title)"
               @click="handleAddTrackToQueue(track.url)"

@@ -249,7 +249,7 @@ const playsLabel = (count: number): string =>
             data-testid="top-track-item"
             class="flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 hover:bg-neutral-50"
           >
-            <span class="w-6 flex-shrink-0 text-right text-xs font-medium text-neutral-400">
+            <span class="w-6 flex-shrink-0 text-right text-xs font-medium text-neutral-500">
               {{ track.rank }}
             </span>
             <div class="min-w-0 flex-1">
@@ -312,7 +312,7 @@ const playsLabel = (count: number): string =>
         v-if="data.localAlbums.length > 0 || data.tidalAlbums.length > 0"
         class="mb-4 flex flex-wrap items-center gap-2"
       >
-        <span class="text-xs font-medium uppercase tracking-wide text-neutral-400">
+        <span class="text-xs font-medium uppercase tracking-wide text-neutral-500">
           {{ t('artist.sortLabel') }}
         </span>
         <button
@@ -393,7 +393,7 @@ const playsLabel = (count: number): string =>
               />
               <div
                 v-else
-                class="flex h-full w-full items-center justify-center text-2xl text-neutral-400"
+                class="flex h-full w-full items-center justify-center text-2xl text-neutral-500"
               >
                 ♪
               </div>
@@ -431,7 +431,7 @@ const playsLabel = (count: number): string =>
               />
               <div
                 v-else
-                class="flex h-full w-full items-center justify-center text-2xl text-neutral-400"
+                class="flex h-full w-full items-center justify-center text-2xl text-neutral-500"
               >
                 ♪
               </div>

@@ -62,7 +62,7 @@ const sourceBadge = (album: TagAlbum): string =>
       <EmptyState :title="t('tags.emptyTitle')" :subtitle="t('tags.emptyDescription')">
         <template #icon>
           <svg
-            class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-neutral-400"
+            class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-neutral-500"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -132,7 +132,7 @@ const sourceBadge = (album: TagAlbum): string =>
               :class="
                 album.source === 'local'
                   ? 'bg-accent-50 text-accent-700'
-                  : 'bg-neutral-100 text-neutral-500'
+                  : 'bg-neutral-100 text-neutral-600'
               "
             >
               {{ sourceBadge(album) }}

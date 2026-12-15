@@ -35,6 +35,26 @@ describe('Banner', () => {
     expect(wrapper.attributes('aria-live')).toBe('assertive')
   })
 
+  it('announces politely as role="status" when politeness is polite', () => {
+    const wrapper = mount(Banner, { props: { variant: 'warning', politeness: 'polite' } })
+
+    expect(wrapper.attributes('role')).toBe('status')
+    expect(wrapper.attributes('aria-live')).toBe('polite')
+  })
+
+  it.each([
+    { variant: 'error', expected: 'text-error-content' },
+    { variant: 'warning', expected: 'text-warning-content' },
+  ] as const)(
+    'colours the $variant message with $expected, never the raw tint colour',
+    ({ variant, expected }) => {
+      const classes = mount(Banner, { props: { variant } }).find('p').classes()
+
+      expect(classes).toContain(expected)
+      expect(classes).not.toContain(`text-${variant}`)
+    },
+  )
+
   it('renders the action slot when provided', () => {
     const wrapper = mount(Banner, {
       props: { variant: 'error' },

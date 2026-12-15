@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
 
-const props = defineProps<{
-  readonly variant: 'error' | 'warning'
-}>()
+const props = withDefaults(
+  defineProps<{
+    readonly variant: 'error' | 'warning'
+    readonly politeness?: 'assertive' | 'polite'
+  }>(),
+  { politeness: 'assertive' },
+)
 
 const slots = useSlots()
 
@@ -26,15 +30,17 @@ const messageClasses = computed((): string => {
       return 'text-sm font-medium text-warning-content'
     case 'error':
     default:
-      return 'text-sm font-medium text-error'
+      return 'text-sm font-medium text-error-content'
   }
 })
+
+const role = computed((): string => (props.politeness === 'polite' ? 'status' : 'alert'))
 
 const hasAction = computed((): boolean => Boolean(slots.action))
 </script>
 
 <template>
-  <div :class="containerClasses" role="alert" aria-live="assertive">
+  <div :class="containerClasses" :role="role" :aria-live="props.politeness">
     <p :class="messageClasses">
       <slot />
     </p>

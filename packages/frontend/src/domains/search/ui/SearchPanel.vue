@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import Banner from '@/ui/Banner.vue'
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import EmptyState from '@/ui/EmptyState.vue'
@@ -183,7 +184,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
           <!-- Minimum length hint -->
           <div
             v-if="showMinLengthHint"
-            class="absolute top-full z-raised mt-1 w-full rounded-lg bg-neutral-100 p-3 text-center text-xs text-neutral-500 shadow-sm"
+            class="absolute top-full z-raised mt-1 w-full rounded-lg bg-neutral-100 p-3 text-center text-xs text-neutral-600 shadow-sm"
             role="status"
             aria-live="polite"
             data-testid="min-length-hint"
@@ -262,15 +263,15 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
 
           <template v-else>
             <!-- Tidal Unavailable Warning -->
-            <div
+            <Banner
               v-if="searchStore.showTidalWarning"
-              class="mb-4 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
-              role="status"
-              aria-live="polite"
+              variant="warning"
+              politeness="polite"
+              class="mb-4"
               data-testid="tidal-unavailable-warning"
             >
               {{ t('home.tidalUnavailable') }}
-            </div>
+            </Banner>
 
             <!-- Loading State -->
             <div
@@ -322,7 +323,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
               >
                 <template #icon>
                   <svg
-                    class="h-12 w-12 text-neutral-400"
+                    class="h-12 w-12 text-neutral-500"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
