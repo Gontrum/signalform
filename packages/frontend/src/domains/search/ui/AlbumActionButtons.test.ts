@@ -68,7 +68,7 @@ describe('AlbumActionButtons', () => {
 
       const label = wrapper.find('[data-testid="add-album-to-queue-text"]')
       expect(label.exists()).toBe(true)
-      expect(label.text()).toBe('+ Queue')
+      expect(label.text()).toBe('Queue')
     })
 
     it('uses the larger padding and font-semibold classes for the play button', () => {

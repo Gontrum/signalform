@@ -181,9 +181,9 @@ const queueButtonClasses = computed(() =>
       >
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
       </svg>
-      <span v-if="isLarge" data-testid="add-album-to-queue-text"
-        >+ {{ t('home.addAlbumToQueueButton') }}</span
-      >
+      <span v-if="isLarge" data-testid="add-album-to-queue-text">{{
+        t('home.addAlbumToQueueButton')
+      }}</span>
     </button>
 
     <button

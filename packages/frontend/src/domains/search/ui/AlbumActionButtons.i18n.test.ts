@@ -156,18 +156,16 @@ describe('AlbumActionButtons — visible add-to-queue caption', () => {
       },
     })
 
-  // The "+" is an icon, not a word: it stays put while the caption behind it
-  // follows a language switch made after mount.
-  it('keeps the plus sign and translates only the caption', async () => {
+  it('shows exactly the catalogue value and follows a language switch', async () => {
     const i18nStore = setupTestEnv()
     const wrapper = mountLarge()
 
-    expect(queueCaptionOf(wrapper)).toBe('+ Queue')
+    expect(queueCaptionOf(wrapper)).toBe('Queue')
 
     i18nStore.setLanguage('de')
     await nextTick()
 
-    expect(queueCaptionOf(wrapper)).toBe('+ Warteschlange')
+    expect(queueCaptionOf(wrapper)).toBe('Warteschlange')
   })
 })
 
@@ -198,7 +196,7 @@ describe('AlbumActionButtons — accessible names contain the visible captions',
     expect(playName).toContain(play.toLowerCase())
 
     const [queueCaption, queueName] = captionAndName('add-album-to-queue-button')
-    expect(queueCaption).toBe(`+ ${queue}`)
+    expect(queueCaption).toBe(queue)
     expect(queueName).toContain(queue.toLowerCase())
 
     const [artistCaption, artistName] = captionAndName('go-to-artist-button')
