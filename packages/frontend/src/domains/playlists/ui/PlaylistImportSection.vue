@@ -11,6 +11,7 @@ import {
 } from '../core/import-form'
 import type { ImportFormState, DiscoveryKind, DiscoveryPeriod } from '../core/import-form'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
+import { BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { usePlaylistImport } from '../shell/usePlaylistImport'
 import { useDiscoveryImportAvailability } from '../shell/useDiscoveryImportAvailability'
 
@@ -364,7 +365,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
         data-testid="playlist-import-submit"
         :disabled="isSubmitDisabled"
         :aria-label="submitAriaLabel"
-        class="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
+        :class="[BUTTON_SECONDARY_CLASS, 'mt-3 w-full']"
         @click="handleSubmit"
       >
         <LoadingSpinner

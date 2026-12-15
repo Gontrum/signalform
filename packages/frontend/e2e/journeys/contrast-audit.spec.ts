@@ -15,6 +15,7 @@ import {
   localAlbumSearchResult,
   localTrack,
   radioQueueResponse,
+  savedPlaylistsResponse,
   tidalAlbumSearchResult,
   tidalTrack,
 } from '../helpers/fixtures.ts'
@@ -278,6 +279,17 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     await expect(clearButton).toHaveText('Clear?')
 
     await expectSufficientContrast(page, ['Clear?'])
+  })
+
+  test('playlists with a pending delete', async ({ page }) => {
+    await setupApiMocks(page, { playlists: savedPlaylistsResponse })
+    await page.goto('/playlists')
+    await page.getByTestId('playlist-delete-button').first().click()
+
+    const confirmation = page.getByTestId('playlist-delete-confirm')
+    await expect(confirmation).toBeVisible()
+
+    await expectSufficientContrast(page, [await confirmation.innerText()])
   })
 
   test('now playing with a failed pause', async ({ page }) => {

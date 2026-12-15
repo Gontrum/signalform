@@ -6,6 +6,11 @@ import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
 import type { SavedPlaylist } from '../shell/usePlaylists'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
+import {
+  BUTTON_PRIMARY_CLASS,
+  BUTTON_SECONDARY_CLASS,
+  ICON_BUTTON_CLASS,
+} from '@/platform/ui/buttons'
 import { usePlaylists } from '../shell/usePlaylists'
 import { useTidalPlaylists } from '../shell/useTidalPlaylists'
 import PlaylistImportSection from './PlaylistImportSection.vue'
@@ -172,6 +177,9 @@ const handleDelete = async (id: string): Promise<void> => {
   }, 3000)
 }
 
+const DELETE_PENDING_CLASS =
+  'flex min-h-11 min-w-11 items-center justify-center rounded-full bg-error/10 text-error-content ring-1 ring-inset ring-error/30 transition-colors'
+
 // The armed state has no visible label of its own on an icon button, so it is
 // announced here and shown as a separate hint line below the row.
 const deleteAriaLabel = (id: string, playlistName: string): string =>
@@ -269,7 +277,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
         data-testid="playlist-save-button"
         :aria-label="t('playlists.save')"
         :disabled="isSaveDisabled"
-        class="min-h-11 shrink-0 whitespace-nowrap rounded-lg border border-accent-300 bg-accent-50 px-4 py-2 text-sm font-medium text-accent-700 transition-colors hover:bg-accent-100 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        :class="[BUTTON_PRIMARY_CLASS, 'shrink-0 whitespace-nowrap']"
         @click="handleSave"
       >
         {{ t('playlists.save') }}
@@ -302,7 +310,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
               data-testid="playlist-rename-confirm"
               :aria-label="t('playlists.renameConfirm')"
               :disabled="isRenameConfirmDisabled"
-              class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-accent-600 transition-colors hover:bg-accent-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              :class="[ICON_BUTTON_CLASS, 'shrink-0 -outline-offset-2']"
               @click="confirmRename(playlist.id)"
             >
               <svg
@@ -322,7 +330,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
               type="button"
               data-testid="playlist-rename-cancel"
               :aria-label="t('playlists.renameCancel')"
-              class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 -outline-offset-2"
+              :class="[ICON_BUTTON_CLASS, 'shrink-0 -outline-offset-2']"
               @click="closeRename(playlist.id)"
             >
               <svg
@@ -353,7 +361,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                 :aria-label="tracksToggleAriaLabel(playlist.id, playlist.name)"
                 :aria-expanded="expandedId === playlist.id"
                 :aria-controls="expandedId === playlist.id ? tracksPanelId(playlist.id) : undefined"
-                class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 -outline-offset-2"
+                :class="[ICON_BUTTON_CLASS, '-outline-offset-2']"
                 @click="toggleTracks(playlist.id)"
               >
                 <svg
@@ -377,7 +385,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                 type="button"
                 data-testid="playlist-rename-button"
                 :aria-label="renameAriaLabel(playlist.name)"
-                class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 -outline-offset-2"
+                :class="[ICON_BUTTON_CLASS, '-outline-offset-2']"
                 @click="startRename(playlist)"
               >
                 <svg
@@ -398,7 +406,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                 type="button"
                 data-testid="playlist-load-button"
                 :aria-label="loadAriaLabel(playlist.name)"
-                class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-accent-600 -outline-offset-2"
+                :class="[ICON_BUTTON_CLASS, '-outline-offset-2']"
                 @click="handleLoad(playlist.id)"
               >
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -410,10 +418,8 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                 data-testid="playlist-delete-button"
                 :aria-label="deleteAriaLabel(playlist.id, playlist.name)"
                 :class="[
-                  'flex min-h-11 min-w-11 items-center justify-center rounded-lg text-error transition-colors -outline-offset-2',
-                  pendingDeleteId === playlist.id
-                    ? 'bg-error/10 ring-1 ring-inset ring-error/30'
-                    : 'hover:bg-error/10',
+                  pendingDeleteId === playlist.id ? DELETE_PENDING_CLASS : ICON_BUTTON_CLASS,
+                  '-outline-offset-2',
                 ]"
                 @click="handleDelete(playlist.id)"
               >
@@ -441,7 +447,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
         <p
           v-if="pendingDeleteId === playlist.id"
           data-testid="playlist-delete-confirm"
-          class="px-2 pb-1 text-xs text-error"
+          class="px-2 pb-1 text-xs text-error-content"
         >
           {{ t('playlists.deleteConfirm') }}
         </p>
@@ -498,7 +504,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                   data-testid="playlist-track-remove"
                   :aria-label="trackRemoveAriaLabel(track.title, playlist.name)"
                   :disabled="isRemovingTrack"
-                  class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-sm text-error transition-colors hover:bg-error/10 active:opacity-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  :class="[ICON_BUTTON_CLASS, 'shrink-0 -outline-offset-2']"
                   @click="handleRemoveTrack(playlist.id, track.index)"
                 >
                   <span aria-hidden="true">✕</span>
@@ -511,7 +517,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
               data-testid="playlist-tracks-more"
               :aria-label="t('playlists.tracksMore')"
               :disabled="isTracksLoading"
-              class="mt-1 min-h-11 w-full rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm text-neutral-600 transition-colors hover:bg-neutral-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              :class="[BUTTON_SECONDARY_CLASS, 'mt-1 w-full -outline-offset-2']"
               @click="loadMoreTracks"
             >
               {{ t('playlists.tracksMore') }}
@@ -596,7 +602,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                 :aria-controls="
                   tidalExpandedId === playlist.id ? tidalTracksPanelId(playlist.id) : undefined
                 "
-                class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 -outline-offset-2"
+                :class="[ICON_BUTTON_CLASS, '-outline-offset-2']"
                 @click="toggleTidalTracks(playlist.id)"
               >
                 <svg
@@ -620,7 +626,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                 data-testid="tidal-playlist-play"
                 :disabled="tidalPlayingId !== undefined"
                 :aria-label="tidalPlayAriaLabel(playlist.id, playlist.name)"
-                class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-accent-600 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                :class="[ICON_BUTTON_CLASS, '-outline-offset-2']"
                 @click="handleTidalPlay(playlist.id)"
               >
                 <LoadingSpinner
@@ -690,7 +696,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                 data-testid="tidal-playlist-tracks-more"
                 :aria-label="t('playlists.tidal.tracksMore')"
                 :disabled="tidalIsTracksLoading"
-                class="mt-1 min-h-11 w-full rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm text-neutral-600 transition-colors hover:bg-neutral-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                :class="[BUTTON_SECONDARY_CLASS, 'mt-1 w-full -outline-offset-2']"
                 @click="loadMoreTidalTracks"
               >
                 {{ t('playlists.tidal.tracksMore') }}
