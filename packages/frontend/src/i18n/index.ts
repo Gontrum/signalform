@@ -363,8 +363,6 @@ export type MessageKey =
   | 'queue.trackListLabel'
   | 'queue.radioBoundaryLabel'
   | 'queue.selectTrack'
-  | 'queue.trackLabel'
-  | 'queue.trackLabelCurrent'
   | 'nowPlaying.regionLabel'
   | 'nowPlaying.trackAnnouncement'
   | 'nowPlaying.pausedAnnouncement'
@@ -777,8 +775,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.trackListLabel': 'Queue tracks',
     'queue.radioBoundaryLabel': 'Radio mode starts here',
     'queue.selectTrack': 'Select {title}',
-    'queue.trackLabel': '{title} by {name}',
-    'queue.trackLabelCurrent': '{title} by {name} — currently playing',
     'nowPlaying.regionLabel': 'Now Playing',
     'nowPlaying.trackAnnouncement': 'Now playing: {title} by {name}',
     'nowPlaying.pausedAnnouncement': 'Paused: {title}',
@@ -1197,8 +1193,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.trackListLabel': 'Titel in der Warteschlange',
     'queue.radioBoundaryLabel': 'Ab hier beginnt der Radiomodus',
     'queue.selectTrack': '{title} auswählen',
-    'queue.trackLabel': '{title} von {name}',
-    'queue.trackLabelCurrent': '{title} von {name} — läuft gerade',
     'nowPlaying.regionLabel': 'Läuft gerade',
     'nowPlaying.trackAnnouncement': 'Läuft jetzt: {title} von {name}',
     'nowPlaying.pausedAnnouncement': 'Pausiert: {title}',
