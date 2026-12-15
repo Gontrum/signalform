@@ -9,7 +9,7 @@ import QualityBadge from '@/ui/QualityBadge.vue'
 import Banner from '@/ui/Banner.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
-import { BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
+import { BUTTON_SECONDARY_CLASS, ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
 import QueueActions from './QueueActions.vue'
 import { getQueueEntryKey, isRadioTrack as isQueueRadioTrack } from '../core/service'
 import { useQueueDrag } from '../shell/useQueueDrag'
@@ -454,14 +454,24 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                 class="absolute inset-x-3 bottom-0 z-raised h-1 rounded-full bg-accent-500 ring-2 ring-accent-100"
               />
 
-              <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
-                <span
+              <div class="flex items-center gap-x-3">
+                <button
                   v-if="!isSelectMode"
-                  :class="['w-6 text-right text-xs', mutedTextClass(track, index)]"
+                  type="button"
+                  data-testid="queue-track-reorder"
+                  class="touch-none select-none -outline-offset-2"
+                  :class="ICON_BUTTON_CLASS"
+                  :disabled="isMutatingQueue || isJumping"
+                  :aria-label="reorderTrackAriaLabel(track.title)"
+                  @mousedown="startMouseDrag($event, getTrackKey(track), index)"
+                  @touchstart="startTouchDrag($event, getTrackKey(track), index)"
                 >
-                  {{ track.position }}
-                </span>
-                <div v-else class="flex items-center">
+                  <span aria-hidden="true">↕</span>
+                </button>
+                <label
+                  v-else
+                  class="flex min-h-11 min-w-11 cursor-pointer items-center justify-center"
+                >
                   <input
                     type="checkbox"
                     :checked="selectedTrackIds.has(track.id)"
@@ -470,13 +480,23 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                     @change="handleToggleTrackSelection(track.id)"
                     @click.stop
                   />
-                </div>
+                </label>
+
+                <span
+                  data-testid="queue-track-position"
+                  :class="[
+                    'hidden w-6 shrink-0 text-right text-xs sm:block',
+                    mutedTextClass(track, index),
+                  ]"
+                >
+                  {{ track.position }}
+                </span>
 
                 <button
                   type="button"
                   data-testid="queue-track-jump"
                   :class="[
-                    'min-h-10 min-w-0 rounded-lg px-2 py-1.5 text-left -outline-offset-2',
+                    'min-h-10 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left -outline-offset-2',
                     isRowBusy(getTrackKey(track)) || isMutatingQueue
                       ? 'cursor-not-allowed opacity-70'
                       : 'hover:bg-neutral-50',
@@ -491,21 +511,15 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                   @keydown="handleQueueItemKeydown"
                 >
                   <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                      <p
-                        class="truncate text-[15px] font-medium text-neutral-900"
-                        :class="{ 'text-accent-700': track.isCurrent }"
-                      >
-                        {{ track.title }}
-                      </p>
-                      <span
-                        v-if="track.isCurrent"
-                        data-testid="queue-current-badge"
-                        class="inline-flex flex-shrink-0 rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-semibold text-accent-700"
-                      >
-                        {{ t('queue.nowPlayingLabel') }}
-                      </span>
-                    </div>
+                    <p
+                      class="truncate text-[15px] font-medium text-neutral-900"
+                      :class="{ 'text-accent-700': track.isCurrent }"
+                    >
+                      {{ track.title }}
+                    </p>
+                    <span v-if="track.isCurrent" data-testid="queue-current-label" class="sr-only">
+                      {{ t('queue.nowPlayingLabel') }}
+                    </span>
 
                     <p
                       :class="[
@@ -513,12 +527,12 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                         mutedTextClass(track, index),
                       ]"
                     >
-                      <QualityBadge
-                        v-if="track.source || track.audioQuality"
-                        class="hidden sm:inline-flex"
-                        :source="track.source ?? 'unknown'"
-                        :quality="track.audioQuality"
-                      />
+                      <span v-if="track.source || track.audioQuality" class="hidden sm:contents">
+                        <QualityBadge
+                          :source="track.source ?? 'unknown'"
+                          :quality="track.audioQuality"
+                        />
+                      </span>
                       <span class="truncate"
                         >{{ track.artist }} · {{ formatSeconds(track.duration) }}</span
                       >
@@ -526,32 +540,19 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                   </div>
                 </button>
 
-                <div v-if="!isSelectMode" class="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    data-testid="queue-track-reorder"
-                    :class="mutedTextClass(track, index)"
-                    class="min-h-9 min-w-9 touch-none select-none rounded-lg px-2 py-2 text-xs hover:text-neutral-700 active:opacity-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    :disabled="isMutatingQueue || isJumping"
-                    :aria-label="reorderTrackAriaLabel(track.title)"
-                    @mousedown="startMouseDrag($event, getTrackKey(track), index)"
-                    @touchstart="startTouchDrag($event, getTrackKey(track), index)"
-                  >
-                    <span aria-hidden="true">↕</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="queue-track-remove"
-                    :class="mutedTextClass(track, index)"
-                    class="min-h-9 min-w-9 rounded-lg px-2 py-2 text-xs hover:text-neutral-700 active:opacity-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    :disabled="isMutatingQueue || isJumping"
-                    :aria-label="removeTrackAriaLabel(track.title)"
-                    @click="handleRemoveTrack(getTrackKey(track), track.position - 1)"
-                  >
-                    <span aria-hidden="true">✕</span>
-                  </button>
-                </div>
-                <div v-else class="w-9" />
+                <button
+                  v-if="!isSelectMode"
+                  type="button"
+                  data-testid="queue-track-remove"
+                  class="-outline-offset-2"
+                  :class="ICON_BUTTON_CLASS"
+                  :disabled="isMutatingQueue || isJumping"
+                  :aria-label="removeTrackAriaLabel(track.title)"
+                  @click="handleRemoveTrack(getTrackKey(track), track.position - 1)"
+                >
+                  <span aria-hidden="true">✕</span>
+                </button>
+                <div v-else class="w-11 shrink-0" />
               </div>
 
               <div
@@ -590,7 +591,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
     <div
       v-if="dragOverlayStyle && draggedTrack"
       data-testid="queue-drag-overlay"
-      class="pointer-events-none fixed z-overlay hidden max-w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-accent-200 bg-white/95 px-4 py-3 shadow-xl backdrop-blur sm:block"
+      class="pointer-events-none fixed z-overlay hidden max-w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-accent-200 bg-white/95 px-4 py-3 shadow-xl backdrop-blur sm:block"
       :style="dragOverlayStyle"
     >
       <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-600">

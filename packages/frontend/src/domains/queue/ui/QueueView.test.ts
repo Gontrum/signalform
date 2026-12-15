@@ -1338,7 +1338,7 @@ describe('QueueView', () => {
     const trackRows = wrapper.findAll('[data-testid="queue-track"]')
     expect(trackRows[0]?.classes()).toContain('bg-accent-50')
     expect(trackRows[0]?.classes()).not.toContain('bg-accent-100/60')
-    expect(wrapper.find('[data-testid="queue-current-badge"]').text()).toContain('Now Playing')
+    expect(trackRows[0]?.find('[data-testid="queue-current-label"]').text()).toBe('Now Playing')
     expect(trackRows[1]?.classes()).toContain('bg-accent-100/60')
   })
 
@@ -1599,7 +1599,7 @@ describe('QueueView', () => {
       expect(wrapper.find('[data-testid="queue-select-mode-toggle"]').exists()).toBe(false)
     })
 
-    it('clicking the toggle enters select mode — checkboxes appear, position numbers hidden', async () => {
+    it('clicking the toggle enters select mode — checkboxes replace the reorder and remove buttons', async () => {
       mockGetQueue.mockResolvedValue(makeQueueResponse(makeTracks()))
 
       const router = await makeQueueRouter()
@@ -1633,7 +1633,7 @@ describe('QueueView', () => {
       await wrapper.find('[data-testid="queue-select-mode-toggle"]').trigger('click')
       await nextTick()
 
-      // position numbers visible again (reorder/remove buttons back)
+      // reorder/remove buttons are back
       expect(wrapper.findAll('[data-testid="queue-track-reorder"]')).toHaveLength(3)
       expect(wrapper.findAll('[data-testid="queue-track-remove"]')).toHaveLength(3)
     })

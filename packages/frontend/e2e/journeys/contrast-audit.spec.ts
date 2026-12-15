@@ -116,7 +116,6 @@ const userWithToken = {
 
 const allKeysConfig = { ...listenBrainzConfig, hasFanartKey: true, hasDiscogsToken: true }
 
-const NEUTRAL_500 = 'rgb(115, 115, 115)'
 const NEUTRAL_600 = 'rgb(82, 82, 82)'
 const ACCENT_50 = 'rgb(239, 246, 255)'
 const ACCENT_600_INSET_RING = /rgb\(37, 99, 235\) 0px 0px 0px 2px inset/
@@ -277,7 +276,7 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     ])
 
     const reorder = page.getByTestId('queue-track-reorder')
-    await expect(reorder.nth(1)).toHaveCSS('color', NEUTRAL_500)
+    await expect(reorder.nth(1)).toHaveCSS('color', NEUTRAL_600)
     await expect(reorder.nth(2)).toHaveCSS('color', NEUTRAL_600)
   })
 

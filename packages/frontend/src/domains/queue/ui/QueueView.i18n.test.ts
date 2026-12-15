@@ -112,7 +112,7 @@ const jumpCaptionsOf = (wrapper: VueWrapper): readonly (readonly string[])[] =>
   wrapper
     .findAll('[data-testid="queue-track-jump"]')
     .map((button) =>
-      button.findAll('p, [data-testid="queue-current-badge"]').map((part) => part.text()),
+      button.findAll('p, [data-testid="queue-current-label"]').map((part) => part.text()),
     )
 
 describe('QueueView – row action labels', () => {

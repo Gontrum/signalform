@@ -64,9 +64,6 @@ const sortedClasses = (element: StyledElement): readonly string[] => sorted(elem
 const withInsetOutline = (sharedClass: string): readonly string[] =>
   sortedTokens(`${sharedClass} -outline-offset-2`)
 
-const mutedColours = (element: StyledElement): readonly string[] =>
-  element.classes().filter((name) => name.startsWith('text-neutral-'))
-
 const errorClasses = (element: StyledElement): readonly string[] =>
   element.classes().filter((name) => name.includes('error'))
 
@@ -167,21 +164,21 @@ describe('QueueView — button styles', () => {
   })
 
   it.each([
-    { row: 'normal', index: NORMAL_ROW, colour: 'text-neutral-500' },
-    { row: 'current', index: CURRENT_ROW, colour: 'text-neutral-600' },
-    { row: 'radio', index: RADIO_ROW, colour: 'text-neutral-600' },
+    { row: 'normal', index: NORMAL_ROW },
+    { row: 'current', index: CURRENT_ROW },
+    { row: 'radio', index: RADIO_ROW },
   ])(
-    'gives the remove button of a $row row the reorder button colour',
-    async ({ index, colour }) => {
+    'styles the reorder and remove buttons of a $row row as shared icon buttons',
+    async ({ index }) => {
       const wrapper = await mountView()
 
       const row = wrapper.get(`[data-track-index="${index}"]`)
       const remove = row.get('[data-testid="queue-track-remove"]')
       const reorder = row.get('[data-testid="queue-track-reorder"]')
-      expect(errorClasses(remove)).toEqual([])
-      expect(remove.classes()).toContain('hover:text-neutral-700')
-      expect(mutedColours(remove)).toEqual([colour])
-      expect(mutedColours(reorder)).toEqual([colour])
+      expect(sortedClasses(remove)).toEqual(withInsetOutline(ICON_BUTTON_CLASS))
+      expect(sortedClasses(reorder)).toEqual(
+        withInsetOutline(`${ICON_BUTTON_CLASS} touch-none select-none`),
+      )
     },
   )
 

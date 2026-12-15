@@ -105,7 +105,6 @@ interface MeasuredControl {
 
 const KNOWN_VIOLATIONS: Readonly<Record<string, readonly string[]>> = {
   'search results': ['track-artist-link'],
-  '/queue': ['queue-track-reorder', 'queue-track-remove'],
 }
 
 const knownViolations = ({ name }: AppScreen): readonly string[] => KNOWN_VIOLATIONS[name] ?? []
