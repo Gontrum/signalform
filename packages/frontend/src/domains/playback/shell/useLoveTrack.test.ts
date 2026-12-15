@@ -25,7 +25,7 @@ vi.mock('@/app/useWebSocket', () => ({
 vi.mock('@/platform/api/playbackApi', async () => {
   const { ok: okResult } = await import('@signalform/shared')
   return {
-    playTrack: vi.fn().mockResolvedValue(okResult(undefined)),
+    insertAndPlay: vi.fn().mockResolvedValue(okResult(undefined)),
     nextTrack: vi.fn(),
     previousTrack: vi.fn(),
     pausePlayback: vi.fn(),

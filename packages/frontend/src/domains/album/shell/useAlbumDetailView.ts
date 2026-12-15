@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { isTidalAlbumId } from '@signalform/shared'
 import type { AlbumEnrichment, EnrichmentErrorState } from '@/platform/api/enrichmentApi'
 import { getAlbumEnrichment, mapEnrichmentError } from '@/platform/api/enrichmentApi'
-import { playAlbum, playTidalSearchAlbum, playTrack } from '@/platform/api/playbackApi'
+import { playAlbum, playTidalSearchAlbum, insertAndPlay } from '@/platform/api/playbackApi'
 import { getTidalAlbumDetail } from '@/platform/api/tidalAlbumsApi'
 import { useTransientSet } from '@/app/useTransientSet'
 import { addAlbumToQueue, addTidalSearchAlbumToQueue, addToQueue } from '@/platform/api/queueApi'
@@ -199,7 +199,7 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
     if (trackUrl === '') {
       return
     }
-    const playResult = await playTrack(trackUrl)
+    const playResult = await insertAndPlay([trackUrl])
     if (!playResult.ok) {
       return
     }

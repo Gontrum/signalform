@@ -32,7 +32,7 @@ const mockIsLoved = ref(false)
 vi.mock('@/platform/api/playbackApi', async () => {
   const { ok } = await import('@signalform/shared')
   return {
-    playTrack: vi.fn().mockResolvedValue(ok(undefined)),
+    insertAndPlay: vi.fn().mockResolvedValue(ok(undefined)),
     setVolume: vi.fn().mockResolvedValue(ok(undefined)),
     getVolume: vi.fn().mockResolvedValue(ok(50)),
     getPlaybackStatus: vi

@@ -14,7 +14,7 @@ import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 vi.mock('@/platform/api/playbackApi', async () => {
   const { ok } = await import('@signalform/shared')
   return {
-    playTrack: vi.fn().mockResolvedValue(ok(undefined)),
+    insertAndPlay: vi.fn().mockResolvedValue(ok(undefined)),
     nextTrack: vi.fn().mockResolvedValue(ok(undefined)),
     previousTrack: vi.fn().mockResolvedValue(ok(undefined)),
     pausePlayback: vi.fn().mockResolvedValue(ok(undefined)),

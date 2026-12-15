@@ -72,7 +72,7 @@ vi.mock('@/platform/api/searchApi', async () => {
 vi.mock('@/platform/api/playbackApi', async () => {
   const { ok } = await import('@signalform/shared')
   return {
-    playTrack: vi.fn().mockResolvedValue(ok(undefined)),
+    insertAndPlay: vi.fn().mockResolvedValue(ok(undefined)),
     playAlbum: vi.fn().mockResolvedValue(ok(undefined)),
     setVolume: vi.fn().mockResolvedValue(ok(undefined)),
     getVolume: vi.fn().mockResolvedValue(ok(50)),

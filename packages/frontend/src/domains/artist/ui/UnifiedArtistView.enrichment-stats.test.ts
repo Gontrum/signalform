@@ -25,7 +25,7 @@ vi.mock('@/platform/api/queueApi', () => ({
 }))
 
 vi.mock('@/platform/api/playbackApi', () => ({
-  playTrack: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
+  insertAndPlay: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   getVolume: vi.fn().mockResolvedValue({ ok: true, value: 50 }),
   getPlaybackStatus: vi.fn().mockResolvedValue({
     ok: true,

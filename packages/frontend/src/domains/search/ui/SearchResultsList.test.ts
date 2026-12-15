@@ -19,7 +19,7 @@ vi.mock('@/platform/api/heroImageApi', async () => {
 vi.mock('@/platform/api/playbackApi', async () => {
   const { ok } = await import('@signalform/shared')
   return {
-    playTrack: vi.fn().mockResolvedValue(ok(undefined)),
+    insertAndPlay: vi.fn().mockResolvedValue(ok(undefined)),
     playTrackList: vi.fn().mockResolvedValue(ok(undefined)),
     playTidalSearchAlbum: vi.fn().mockResolvedValue(ok(undefined)),
     setVolume: vi.fn().mockResolvedValue(ok(undefined)),

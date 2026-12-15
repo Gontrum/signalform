@@ -25,7 +25,7 @@ const mockSleepRefresh = vi.fn().mockResolvedValue(undefined)
 vi.mock('@/platform/api/playbackApi', async () => {
   const { ok } = await import('@signalform/shared')
   return {
-    playTrack: vi.fn().mockResolvedValue(ok(undefined)),
+    insertAndPlay: vi.fn().mockResolvedValue(ok(undefined)),
     setVolume: vi.fn().mockResolvedValue(ok(undefined)),
     getVolume: vi.fn().mockResolvedValue(ok(50)),
     getPlaybackStatus: vi
@@ -248,16 +248,16 @@ describe('NowPlayingPanel', () => {
     await nextTick()
   }
 
-  const mockPlayTrackSuccess = async (): Promise<void> => {
+  const mockInsertAndPlaySuccess = async (): Promise<void> => {
     const { ok } = await import('@signalform/shared')
     const playbackApi = await import('@/platform/api/playbackApi')
-    vi.mocked(playbackApi.playTrack).mockResolvedValue(ok(undefined))
+    vi.mocked(playbackApi.insertAndPlay).mockResolvedValue(ok(undefined))
   }
 
   const givenTrackIsPlayingWith = async (
     track: Parameters<Awaited<ReturnType<typeof getPlaybackStore>>['play']>[0],
   ): Promise<TestContext> => {
-    await mockPlayTrackSuccess()
+    await mockInsertAndPlaySuccess()
     const context = await createMountedContext()
     const store = await getPlaybackStore()
     await store.play(track)

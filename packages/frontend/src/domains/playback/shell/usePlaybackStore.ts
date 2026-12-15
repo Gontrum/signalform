@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import {
-  playTrack,
+  insertAndPlay,
   nextTrack,
   previousTrack,
   pausePlayback,
@@ -396,7 +396,7 @@ export const usePlaybackStore = defineStore('playback', () => {
     isLoading.value = true
     error.value = null
 
-    const result = await playTrack(track.url)
+    const result = await insertAndPlay([track.url])
 
     if (!result.ok) {
       error.value = mapPlaybackErrorMessage(result.error)

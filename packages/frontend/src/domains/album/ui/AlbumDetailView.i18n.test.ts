@@ -28,7 +28,7 @@ vi.mock('@/platform/api/tidalAlbumsApi', () => ({
 }))
 
 vi.mock('@/platform/api/playbackApi', () => ({
-  playTrack: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
+  insertAndPlay: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   playAlbum: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   playTidalSearchAlbum: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   getVolume: vi.fn().mockResolvedValue({ ok: true, value: 50 }),

@@ -18,7 +18,7 @@ const { mockSubscribe, websocketOnMock, mockOnReconnect } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/platform/api/playbackApi', () => ({
-  playTrack: vi.fn(),
+  insertAndPlay: vi.fn(),
   nextTrack: vi.fn(),
   previousTrack: vi.fn(),
   pausePlayback: vi.fn(),

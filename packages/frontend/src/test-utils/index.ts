@@ -42,7 +42,7 @@ export const createTestRouter = async (
 /**
  * `vi.mock` factory for `@/platform/api/playbackApi`.
  *
- * Stubs `playTrack`, `setVolume`, `getVolume`, and `getPlaybackStatus` with
+ * Stubs `insertAndPlay`, `setVolume`, `getVolume`, and `getPlaybackStatus` with
  * neutral resolved values, so components that embed NowPlayingPanel +
  * VolumeControl (which call the playback API on mount) can be mounted
  * without hitting the network.
@@ -59,14 +59,14 @@ export const createTestRouter = async (
  * ```
  */
 export const mockPlaybackApiModule = async (): Promise<{
-  readonly playTrack: ReturnType<typeof vi.fn>
+  readonly insertAndPlay: ReturnType<typeof vi.fn>
   readonly setVolume: ReturnType<typeof vi.fn>
   readonly getVolume: ReturnType<typeof vi.fn>
   readonly getPlaybackStatus: ReturnType<typeof vi.fn>
 }> => {
   const { ok } = await import('@signalform/shared')
   return {
-    playTrack: vi.fn().mockResolvedValue(ok(undefined)),
+    insertAndPlay: vi.fn().mockResolvedValue(ok(undefined)),
     setVolume: vi.fn().mockResolvedValue(ok(undefined)),
     getVolume: vi.fn().mockResolvedValue(ok(50)),
     getPlaybackStatus: vi

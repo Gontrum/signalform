@@ -17,7 +17,7 @@ vi.mock('@/platform/api/tidalAlbumsApi', () => ({
 }))
 
 vi.mock('@/platform/api/playbackApi', () => ({
-  playTrack: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
+  insertAndPlay: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   playAlbum: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   playTidalSearchAlbum: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   getVolume: vi.fn().mockResolvedValue({ ok: true, value: 50 }),
@@ -308,9 +308,9 @@ describe('AlbumDetailView', () => {
     expect(playAlbum).toHaveBeenCalledWith('42')
   })
 
-  it('calls playTrack with track url on track play click', async () => {
+  it('calls insertAndPlay with track url on track play click', async () => {
     const { getAlbumDetail } = await import('@/platform/api/albumApi')
-    const { playTrack } = await import('@/platform/api/playbackApi')
+    const { insertAndPlay } = await import('@/platform/api/playbackApi')
     vi.mocked(getAlbumDetail).mockResolvedValue({
       ok: true,
       value: makeAlbumDetail(),
@@ -325,7 +325,7 @@ describe('AlbumDetailView', () => {
     await playButtons[0]?.trigger('click')
     await nextTick()
 
-    expect(playTrack).toHaveBeenCalledWith('file:///music/1.flac')
+    expect(insertAndPlay).toHaveBeenCalledWith(['file:///music/1.flac'])
   })
 
   it('root div has bg-white class (not bg-background-primary)', async () => {

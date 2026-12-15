@@ -108,15 +108,17 @@ const runMappedJsonPlaybackRequest = async <TParsed, TResult>(
   })
 }
 
-export const playTrack = async (trackUrl: string): Promise<Result<void, PlaybackApiError>> => {
+export const insertAndPlay = async (
+  trackUrls: readonly string[],
+): Promise<Result<void, PlaybackApiError>> => {
   return await runVoidPlaybackRequest({
-    url: getApiUrl('/api/playback/play'),
+    url: getApiUrl('/api/queue/insert-and-play'),
     init: {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ trackUrl }),
+      body: JSON.stringify({ trackUrls }),
       signal: AbortSignal.timeout(15000),
     },
     fallbackMessage: 'Playback failed',

@@ -32,7 +32,7 @@ vi.mock('@/platform/api/queueApi', () => ({
 }))
 
 vi.mock('@/platform/api/playbackApi', () => ({
-  playTrack: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
+  insertAndPlay: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   nextTrack: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   previousTrack: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
   pausePlayback: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
@@ -825,9 +825,9 @@ describe('UnifiedArtistView', () => {
     expect(context.wrapper.find('[data-testid="top-tracks-section"]').exists()).toBe(false)
   })
 
-  it('clicking top-track-play-button calls playTrack with track url', async () => {
+  it('clicking top-track-play-button calls insertAndPlay with track url', async () => {
     const { getArtistByName, getArtistTopTracks } = await import('@/platform/api/artistApi')
-    const { playTrack } = await import('@/platform/api/playbackApi')
+    const { insertAndPlay } = await import('@/platform/api/playbackApi')
     vi.mocked(getArtistByName).mockResolvedValue({ ok: true, value: makeResponse() })
     vi.mocked(getArtistTopTracks).mockResolvedValue({
       ok: true,
@@ -855,7 +855,7 @@ describe('UnifiedArtistView', () => {
     await context.wrapper.find('[data-testid="top-track-play-button"]').trigger('click')
     await nextTick()
 
-    expect(playTrack).toHaveBeenCalledWith('file:///creep.flac')
+    expect(insertAndPlay).toHaveBeenCalledWith(['file:///creep.flac'])
   })
 
   it('clicking top-track-add-to-queue-button calls addToQueue with track url', async () => {
