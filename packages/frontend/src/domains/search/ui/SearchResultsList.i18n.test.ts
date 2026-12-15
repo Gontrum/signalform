@@ -193,21 +193,19 @@ describe('SearchResultsList — translated busy play button', () => {
     return wrapper
   }
 
-  // The button also holds the spinner's own sr-only text, so the label is
-  // matched inside the button rather than against its whole text content.
-  it('labels the busy play button in English', async () => {
-    const label = (await mountWhileLoading('en')).find('[data-testid="play-button-local-1"]').text()
+  it.each([
+    ['en', 'Playing…'],
+    ['de', 'Wird gestartet…'],
+  ] as const)(
+    'names the busy play button by its caption alone in %s',
+    async (language, caption) => {
+      const button = (await mountWhileLoading(language)).get('[data-testid="play-button-local-1"]')
 
-    expect(label).toContain('Playing…')
-    expect(label).not.toContain('Wird gestartet')
-  })
-
-  it('labels the busy play button in German', async () => {
-    const label = (await mountWhileLoading('de')).find('[data-testid="play-button-local-1"]').text()
-
-    expect(label).toContain('Wird gestartet…')
-    expect(label).not.toContain('Playing')
-  })
+      expect(button.attributes('aria-label')).toBeUndefined()
+      expect(button.text()).toBe(caption)
+      expect(button.find('[role="status"]').exists()).toBe(false)
+    },
+  )
 })
 
 const secondTrack: TrackResult = {

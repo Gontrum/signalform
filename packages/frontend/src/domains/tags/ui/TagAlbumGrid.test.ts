@@ -92,15 +92,6 @@ describe('TagAlbumGrid', () => {
     expect(badges.map((badge) => badge.element.tagName)).toEqual(['SPAN', 'SPAN'])
   })
 
-  it('gives both sources the same navigation aria-label shape', () => {
-    const cards = mountGrid().findAll('[data-testid="tag-album-card"]')
-
-    expect(cards.map((card) => card.attributes('aria-label'))).toEqual([
-      'View The Immaculate Collection by Madonna',
-      'View The Soul Cages by Sting',
-    ])
-  })
-
   it('emits album-click with the clicked album and its key', async () => {
     const wrapper = mountGrid()
 

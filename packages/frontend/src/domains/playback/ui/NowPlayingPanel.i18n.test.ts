@@ -292,4 +292,37 @@ describe('NowPlayingPanel — translated accessible names', () => {
 
     expect(ariaLabelOf(wrapper, 'queued-empty-state')).toBe('Titel in der Warteschlange')
   })
+
+  const sleepTimerParts = (wrapper: VueWrapper): readonly string[] =>
+    wrapper.findAll('[data-testid="sleep-timer-button"] span').map((part) => part.text())
+
+  it('names the running sleep timer by label and remaining time in both languages', async () => {
+    mockSleepIsActive.value = true
+    mockSleepRemaining.value = 1800
+
+    const wrapper = await mountPlaying()
+    expect(ariaLabelOf(wrapper, 'sleep-timer-button')).toBeUndefined()
+    expect(wrapper.get('[data-testid="sleep-timer-button"] span').classes()).toContain('sr-only')
+    expect(sleepTimerParts(wrapper)).toEqual(['Sleep timer', '30:00'])
+
+    await switchTo('de')
+
+    expect(ariaLabelOf(wrapper, 'sleep-timer-button')).toBeUndefined()
+    expect(sleepTimerParts(wrapper)).toEqual(['Sleep-Timer', '30:00'])
+  })
+
+  it('shows the sleep timer label while no timer runs in both languages', async () => {
+    const wrapper = await mountPlaying()
+
+    expect(ariaLabelOf(wrapper, 'sleep-timer-button')).toBeUndefined()
+    expect(wrapper.get('[data-testid="sleep-timer-button"] span').classes()).not.toContain(
+      'sr-only',
+    )
+    expect(sleepTimerParts(wrapper)).toEqual(['Sleep timer'])
+
+    await switchTo('de')
+
+    expect(ariaLabelOf(wrapper, 'sleep-timer-button')).toBeUndefined()
+    expect(sleepTimerParts(wrapper)).toEqual(['Sleep-Timer'])
+  })
 })

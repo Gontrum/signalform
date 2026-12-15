@@ -70,16 +70,16 @@ describe('AlbumCard — translated overlay button labels', () => {
   it('names the play and queue buttons in German', () => {
     const wrapper = mountCard('de', makeAlbum('The Wall', 'Pink Floyd', '1'))
 
-    expect(playLabel(wrapper)).toBe('Album The Wall abspielen')
+    expect(playLabel(wrapper)).toBe('Album abspielen: The Wall')
     expect(queueLabel(wrapper)).toBe('Album The Wall zur Warteschlange hinzufügen')
   })
 
   it('gives two albums distinct German play labels', () => {
     expect(playLabel(mountCard('de', makeAlbum('The Wall', 'Pink Floyd', '1')))).toBe(
-      'Album The Wall abspielen',
+      'Album abspielen: The Wall',
     )
     expect(playLabel(mountCard('de', makeAlbum('Mezzanine', 'Massive Attack', '2')))).toBe(
-      'Album Mezzanine abspielen',
+      'Album abspielen: Mezzanine',
     )
   })
 
@@ -92,6 +92,6 @@ describe('AlbumCard — translated overlay button labels', () => {
     i18nStore.setLanguage('de')
     await nextTick()
 
-    expect(playLabel(wrapper)).toBe('Album Animals abspielen')
+    expect(playLabel(wrapper)).toBe('Album abspielen: Animals')
   })
 })

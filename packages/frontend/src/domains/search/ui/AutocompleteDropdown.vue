@@ -123,7 +123,6 @@ watch(
             activeIndex === index ? 'bg-accent-500 text-white' : 'bg-neutral-100 text-neutral-900',
           ]"
           :style="{ transitionTimingFunction: 'cubic-bezier(0.4, 0.0, 0.2, 1)' }"
-          :aria-label="`${suggestion.artist}${suggestion.album ? ` - ${suggestion.album}` : ''}`"
           :data-testid="`suggestion-item-${index}`"
           role="option"
           tabindex="-1"
@@ -142,7 +141,7 @@ watch(
               alt=""
               class="h-full w-full object-cover"
             />
-            <span v-else class="text-xs text-neutral-500">♪</span>
+            <span v-else class="text-xs text-neutral-500" aria-hidden="true">♪</span>
           </div>
 
           <div class="ml-3 min-w-0 flex-1">

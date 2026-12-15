@@ -63,21 +63,18 @@ describe('TagAlbumGrid — translated visible text', () => {
     ).toEqual(['Lokal', 'Tidal'])
   })
 
-  it('labels the card for screen readers in both languages, for either source', () => {
-    expect(
-      mountGrid('en')
-        .findAll('[data-testid="tag-album-card"]')
-        .map((card) => card.attributes('aria-label')),
-    ).toEqual(['View The Immaculate Collection by Madonna', 'View The Soul Cages by Sting'])
-    expect(
-      mountGrid('de')
-        .findAll('[data-testid="tag-album-card"]')
-        .map((card) => card.attributes('aria-label')),
-    ).toEqual([
-      'The Immaculate Collection von Madonna anzeigen',
-      'The Soul Cages von Sting anzeigen',
-    ])
-  })
+  it.each([['en'], ['de']] as const)(
+    'names each card by its visible title, artist and year in %s, for either source',
+    (language) => {
+      const cards = mountGrid(language).findAll('[data-testid="tag-album-card"]')
+
+      expect(cards.map((card) => card.attributes('aria-label'))).toEqual([undefined, undefined])
+      expect(cards.map((card) => card.findAll('p').map((line) => line.text()))).toEqual([
+        ['The Immaculate Collection', 'Madonna', '1990'],
+        ['The Soul Cages', 'Sting', '1991'],
+      ])
+    },
+  )
 
   it('labels the load-more button in both languages', () => {
     expect(mountGrid('en').get('[data-testid="tag-albums-load-more"]').text()).toBe('Load more')

@@ -399,11 +399,16 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
                 :data-testid="`play-button-${result.id}`"
                 type="button"
                 class="ml-4 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 active:bg-accent-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                :aria-label="playAriaLabel(result)"
+                :aria-label="playbackStore.isLoading ? undefined : playAriaLabel(result)"
                 :disabled="playbackStore.isLoading"
                 @click.stop="handlePlay(result)"
               >
-                <LoadingSpinner v-if="playbackStore.isLoading" size="sm" color="current" />
+                <LoadingSpinner
+                  v-if="playbackStore.isLoading"
+                  size="sm"
+                  color="current"
+                  :announce="false"
+                />
                 <!-- Play Icon -->
                 <svg
                   v-else

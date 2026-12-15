@@ -29,11 +29,22 @@ const suggestions: readonly AutocompleteSuggestion[] = [
   { id: '1', type: 'album', artist: 'Massive Attack', album: 'Mezzanine' },
 ]
 
-const mountDropdown = async (query: string): Promise<VueWrapper> => {
+const losslessSuggestion: AutocompleteSuggestion = {
+  id: '2',
+  type: 'album',
+  artist: 'Pink Floyd',
+  album: 'Animals',
+  quality: { format: 'FLAC', bitrate: 1000, sampleRate: 96000, lossless: true },
+}
+
+const mountDropdown = async (
+  query: string,
+  items: readonly AutocompleteSuggestion[] = suggestions,
+): Promise<VueWrapper> => {
   setupTestEnv()
 
   const wrapper = mount(AutocompleteDropdown, {
-    props: { suggestions, isLoading: false, isEmpty: false, error: null, query },
+    props: { suggestions: items, isLoading: false, isEmpty: false, error: null, query },
   })
   await nextTick()
   return wrapper
@@ -95,5 +106,30 @@ describe('AutocompleteDropdown — translated accessible names', () => {
     await switchTo('de')
 
     expect(footerOf(wrapper).attributes('aria-label')).toBeUndefined()
+  })
+
+  it('names a lossless suggestion by artist, album and badge in both languages', async () => {
+    const wrapper = await mountDropdown('animals', [losslessSuggestion])
+    const option = wrapper.get('[data-testid="suggestion-item-0"]')
+    const spokenLines = (): readonly string[] =>
+      option
+        .findAll('div, span')
+        .filter((part) => part.element.childElementCount === 0)
+        .filter((part) => part.attributes('aria-hidden') !== 'true')
+        .map((part) => part.text())
+
+    expect(option.attributes('aria-label')).toBeUndefined()
+    expect(spokenLines()).toEqual(['Pink Floyd', 'Animals', 'FLAC 96000/1'])
+
+    await switchTo('de')
+
+    expect(option.attributes('aria-label')).toBeUndefined()
+    expect(spokenLines()).toEqual(['Pink Floyd', 'Animals', 'FLAC 96000/1'])
+  })
+
+  it('hides the placeholder note from assistive tech', async () => {
+    const wrapper = await mountDropdown('animals', [losslessSuggestion])
+
+    expect(wrapper.get('[data-testid="suggestion-item-0"] [aria-hidden="true"]').text()).toBe('♪')
   })
 })

@@ -6,12 +6,8 @@ import { usePlaybackControls } from '@/domains/playback/shell/usePlaybackControl
 
 const router = useRouter()
 const i18nStore = useI18nStore()
-const {
-  playbackStore,
-  hasQueuedTracks,
-  shouldShowPhonePlaybackShortcut,
-  phonePlaybackShortcutLabel,
-} = usePhonePlaybackShortcut()
+const { playbackStore, hasQueuedTracks, shouldShowPhonePlaybackShortcut } =
+  usePhonePlaybackShortcut()
 const { handlePlayPause } = usePlaybackControls()
 const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
 
@@ -34,12 +30,14 @@ const navigateToQueue = (): void => {
       data-testid="mini-player"
       type="button"
       class="flex min-w-0 flex-1 items-center gap-3 bg-transparent px-4 py-3 text-left hover:bg-neutral-50"
-      :aria-label="phonePlaybackShortcutLabel"
       @click="navigateToNowPlaying"
       @keydown.space.prevent="navigateToNowPlaying"
     >
       <!-- Track info -->
       <div class="min-w-0 flex-1">
+        <span v-if="playbackStore.hasCurrentTrack" class="sr-only">{{
+          t('nowPlaying.playingBadge')
+        }}</span>
         <p data-testid="mini-player-title" class="truncate text-sm font-medium text-neutral-900">
           {{ playbackStore.currentTrack?.title ?? t('nav.queue') }}
         </p>

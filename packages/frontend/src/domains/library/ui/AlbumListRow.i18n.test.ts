@@ -43,7 +43,7 @@ describe('AlbumListRow — translated action labels', () => {
   it('names the play and queue buttons in German', () => {
     const wrapper = mountRow('de', makeAlbum('Wish You Were Here', '1'))
 
-    expect(playLabel(wrapper)).toBe('Album Wish You Were Here abspielen')
+    expect(playLabel(wrapper)).toBe('Album abspielen: Wish You Were Here')
     expect(queueLabel(wrapper)).toBe('Album Wish You Were Here zur Warteschlange hinzufügen')
   })
 
@@ -70,6 +70,6 @@ describe('AlbumListRow — translated action labels', () => {
     i18nStore.setLanguage('de')
     await nextTick()
 
-    expect(playLabel(wrapper)).toBe('Album Meddle abspielen')
+    expect(playLabel(wrapper)).toBe('Album abspielen: Meddle')
   })
 })

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import type { Router } from 'vue-router'
 import MiniPlayer from './MiniPlayer.vue'
 import { usePhonePlaybackShortcut } from '@/domains/playback/shell/usePhonePlaybackShortcut'
@@ -19,7 +19,6 @@ type PlaybackShortcutState = {
   readonly isPlaying?: boolean
   readonly hasQueuedTracks?: boolean
   readonly shouldShow?: boolean
-  readonly label?: string
 }
 
 // Drives a real playback store so the mini-player reads a correctly-typed store,
@@ -45,7 +44,6 @@ const stubPhonePlaybackShortcut = (state: PlaybackShortcutState = {}): void => {
     playbackStore,
     hasQueuedTracks: computed(() => state.hasQueuedTracks ?? false),
     shouldShowPhonePlaybackShortcut: computed(() => state.shouldShow ?? true),
-    phonePlaybackShortcutLabel: computed(() => state.label ?? 'Open Now Playing'),
   })
 }
 
@@ -146,7 +144,6 @@ describe('MiniPlayer', () => {
       playbackStore,
       hasQueuedTracks: computed(() => false),
       shouldShowPhonePlaybackShortcut: computed(() => true),
-      phonePlaybackShortcutLabel: computed(() => 'Now Playing'),
     })
 
     const { wrapper, router } = await mountMiniPlayer()
@@ -162,11 +159,45 @@ describe('MiniPlayer', () => {
   })
 
   it('falls back to queue labels when only queued tracks exist', async () => {
-    stubPhonePlaybackShortcut({ hasQueuedTracks: true, label: 'View Full Queue' })
+    stubPhonePlaybackShortcut({ hasQueuedTracks: true })
 
     const { wrapper } = await mountMiniPlayer()
 
     expect(wrapper.find('[data-testid="mini-player-title"]').text()).toBe('Queue')
     expect(wrapper.find('[data-testid="mini-player-artist"]').text()).toBe('View Full Queue')
+  })
+
+  const nameParts = (wrapper: VueWrapper): readonly string[] =>
+    wrapper.findAll('[data-testid="mini-player"] :is(span, p)').map((part) => part.text())
+
+  it('is named by now-playing context, title and artist in both languages', async () => {
+    const i18nStore = setupTestEnv()
+    stubPhonePlaybackShortcut({ title: 'Test Track', artist: 'Test Artist', isPlaying: true })
+    const { wrapper } = await mountMiniPlayer()
+    const button = wrapper.get('[data-testid="mini-player"]')
+
+    expect(button.attributes('aria-label')).toBeUndefined()
+    expect(button.get('span').classes()).toContain('sr-only')
+    expect(nameParts(wrapper)).toEqual(['Now Playing', 'Test Track', 'Test Artist'])
+
+    i18nStore.setLanguage('de')
+    await nextTick()
+
+    expect(button.attributes('aria-label')).toBeUndefined()
+    expect(nameParts(wrapper)).toEqual(['Läuft gerade', 'Test Track', 'Test Artist'])
+  })
+
+  it('is named by the queue caption and hint alone without a current track', async () => {
+    const i18nStore = setupTestEnv()
+    stubPhonePlaybackShortcut({ hasQueuedTracks: true })
+    const { wrapper } = await mountMiniPlayer()
+
+    expect(wrapper.get('[data-testid="mini-player"]').attributes('aria-label')).toBeUndefined()
+    expect(nameParts(wrapper)).toEqual(['Queue', 'View Full Queue'])
+
+    i18nStore.setLanguage('de')
+    await nextTick()
+
+    expect(nameParts(wrapper)).toEqual(['Warteschlange', 'Warteschlange anzeigen'])
   })
 })

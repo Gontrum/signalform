@@ -42,8 +42,8 @@ const addToQueueAriaLabel = computed(() =>
 )
 
 // The visible button captions stay `home.playAlbum` / `home.goToArtist`; the
-// accessible names need their own keys because German puts the interpolated
-// value before the verb, which appending to the caption cannot express.
+// accessible names need their own keys because German separates the title with
+// a colon, which appending to the caption cannot express.
 const playAriaLabel = computed(() => t('home.playAlbumAria').replace('{title}', props.albumTitle))
 
 const goToArtistAriaLabel = computed(() =>

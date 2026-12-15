@@ -386,7 +386,6 @@ export type MessageKey =
   | 'home.playAlbumAria'
   | 'home.goToArtistAria'
   | 'album.playTrack'
-  | 'library.viewAlbum'
   | 'nowPlaying.play'
   | 'nowPlaying.pause'
   | 'nowPlaying.skipPrevious'
@@ -798,7 +797,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.playAlbumAria': 'Play album {title}',
     'home.goToArtistAria': 'Go to artist {name}',
     'album.playTrack': 'Play {title}',
-    'library.viewAlbum': 'View {title} by {name}',
     'nowPlaying.play': 'Play',
     'nowPlaying.pause': 'Pause',
     'nowPlaying.skipPrevious': 'Skip to previous track',
@@ -1213,10 +1211,9 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.addTrackToQueue': '{title} zur Warteschlange hinzufügen',
     'home.playTrack': '{title} von {name} abspielen',
     'home.pauseTrack': '{title} von {name} pausieren',
-    'home.playAlbumAria': 'Album {title} abspielen',
+    'home.playAlbumAria': 'Album abspielen: {title}',
     'home.goToArtistAria': 'Zum Künstler {name}',
     'album.playTrack': '{title} abspielen',
-    'library.viewAlbum': '{title} von {name} anzeigen',
     'nowPlaying.play': 'Abspielen',
     'nowPlaying.pause': 'Pause',
     'nowPlaying.skipPrevious': 'Zum vorherigen Titel springen',

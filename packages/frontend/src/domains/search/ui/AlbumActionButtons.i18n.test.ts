@@ -94,15 +94,13 @@ describe('AlbumActionButtons — translated play label', () => {
     expect(playLabelOf(mountButtons('en', 'The Wall'))).toBe('Play album The Wall')
   })
 
-  // The old label appended the title to the "Album abspielen" caption, which
-  // read "Album abspielen The Wall" in German.
-  it('puts the album title before the verb in German', () => {
-    expect(playLabelOf(mountButtons('de', 'The Wall'))).toBe('Album The Wall abspielen')
+  it('puts the album title behind the caption in German', () => {
+    expect(playLabelOf(mountButtons('de', 'The Wall'))).toBe('Album abspielen: The Wall')
   })
 
   it('gives two albums distinct German play labels', () => {
-    expect(playLabelOf(mountButtons('de', 'The Wall', '1'), '1')).toBe('Album The Wall abspielen')
-    expect(playLabelOf(mountButtons('de', 'Animals', '2'), '2')).toBe('Album Animals abspielen')
+    expect(playLabelOf(mountButtons('de', 'The Wall', '1'), '1')).toBe('Album abspielen: The Wall')
+    expect(playLabelOf(mountButtons('de', 'Animals', '2'), '2')).toBe('Album abspielen: Animals')
   })
 
   // The visible caption is a separate key and must stay verb-only.
@@ -170,5 +168,41 @@ describe('AlbumActionButtons — visible add-to-queue caption', () => {
     await nextTick()
 
     expect(queueCaptionOf(wrapper)).toBe('+ Warteschlange')
+  })
+})
+
+describe('AlbumActionButtons — accessible names contain the visible captions', () => {
+  it.each([
+    ['en', 'Play album', 'Queue', 'Go to artist'],
+    ['de', 'Album abspielen', 'Warteschlange', 'Zum Künstler'],
+  ] as const)('in %s', (language, play, queue, goToArtist) => {
+    setupTestEnv().setLanguage(language)
+    const wrapper = mount(AlbumActionButtons, {
+      props: {
+        albumId: '42',
+        albumTitle: 'Mezzanine',
+        albumArtist: 'Massive Attack',
+        playState: 'idle',
+        queueState: 'idle',
+        showGoToArtist: true,
+        size: 'large',
+      },
+    })
+    const captionAndName = (testId: string): readonly [string, string] => {
+      const button = wrapper.get(`[data-testid="${testId}"]`)
+      return [button.text(), button.attributes('aria-label')?.toLowerCase() ?? '']
+    }
+
+    const [playCaption, playName] = captionAndName('play-album-button')
+    expect(playCaption).toBe(play)
+    expect(playName).toContain(play.toLowerCase())
+
+    const [queueCaption, queueName] = captionAndName('add-album-to-queue-button')
+    expect(queueCaption).toBe(`+ ${queue}`)
+    expect(queueName).toContain(queue.toLowerCase())
+
+    const [artistCaption, artistName] = captionAndName('go-to-artist-button')
+    expect(artistCaption).toBe(goToArtist)
+    expect(artistName).toContain(goToArtist.toLowerCase())
   })
 })

@@ -42,9 +42,6 @@ const albumKey = (album: TagAlbum, index: number): string =>
 
 const sourceBadge = (album: TagAlbum): string =>
   album.source === 'local' ? t('tags.badgeLocal') : t('tags.badgeTidal')
-
-const navigateAriaLabel = (album: TagAlbum): string =>
-  t('library.viewAlbum').replace('{title}', album.title).replace('{name}', album.artist)
 </script>
 
 <template>
@@ -92,7 +89,6 @@ const navigateAriaLabel = (album: TagAlbum): string =>
           <button
             type="button"
             data-testid="tag-album-card"
-            :aria-label="navigateAriaLabel(album)"
             :aria-busy="resolvingKey === albumKey(album, index)"
             :disabled="resolvingKey === albumKey(album, index)"
             class="block w-full rounded-lg text-left cursor-pointer hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:cursor-wait"
