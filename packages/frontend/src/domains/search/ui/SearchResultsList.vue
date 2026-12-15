@@ -310,8 +310,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
                       })
                     "
                   >
-                    {{ result.artist }}</button
-                  ><span v-else>{{ result.artist }}</span
+                    {{ result.artist }}</button><span v-else>{{ result.artist }}</span
                   >{{ result.album ? ` • ${result.album}` : '' }}
                 </p>
                 <div class="mt-1">
