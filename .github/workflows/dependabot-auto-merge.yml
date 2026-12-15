@@ -1,7 +1,7 @@
 name: Dependabot Auto-Merge
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - synchronize
@@ -39,7 +39,7 @@ jobs:
           elif [ "${PACKAGE_ECOSYSTEM}" = "npm_and_yarn" ] \
             && [ "${UPDATE_TYPE}" = "version-update:semver-minor" ]; then
             should_merge=true
-          elif [ "${PACKAGE_ECOSYSTEM}" = "github-actions" ] \
+          elif [ "${PACKAGE_ECOSYSTEM}" = "github_actions" ] \
             && [ "${UPDATE_TYPE}" = "version-update:semver-minor" ]; then
             should_merge=true
           fi
