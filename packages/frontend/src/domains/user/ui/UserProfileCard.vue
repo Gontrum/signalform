@@ -129,7 +129,7 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
           <span
             v-if="user.hasListenBrainzToken"
             data-testid="user-lb-token-set"
-            class="ml-1 text-success"
+            class="ml-1 text-success-content"
             >✓ {{ t('settings.profileTokenSet') }}</span
           >
         </label>
@@ -172,7 +172,7 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
         {{ t('settings.profileUsesGlobalListenBrainz') }}
       </p>
 
-      <p v-if="saved" data-testid="user-saved" class="text-xs font-medium text-success">
+      <p v-if="saved" data-testid="user-saved" class="text-xs font-medium text-success-content">
         {{ t('settings.profileSaved') }}
       </p>
 

@@ -108,6 +108,14 @@ const userWithoutToken = {
   users: [{ id: 'user-ada', name: 'Ada', hasListenBrainzToken: false }],
 }
 
+const userWithToken = {
+  users: [
+    { id: 'user-ada', name: 'Ada', listenBrainzUsername: 'ada_lb', hasListenBrainzToken: true },
+  ],
+}
+
+const allKeysConfig = { ...listenBrainzConfig, hasFanartKey: true, hasDiscogsToken: true }
+
 const NEUTRAL_500 = 'rgb(115, 115, 115)'
 const NEUTRAL_600 = 'rgb(82, 82, 82)'
 const ACCENT_50 = 'rgb(239, 246, 255)'
@@ -147,11 +155,9 @@ const settle = async (page: Page): Promise<void> => {
 const expectSufficientContrast = async (
   page: Page,
   measuredTexts: readonly string[],
-  scope?: string,
 ): Promise<void> => {
   await settle(page)
-  const builder = new AxeBuilder({ page }).withRules(['color-contrast'])
-  const results = await (scope === undefined ? builder : builder.include(scope)).analyze()
+  const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
 
   const violations = results.violations.flatMap((violation) =>
     violation.nodes.map((node) => `${node.html} -> ${node.any.map((c) => c.message).join(' ')}`),
@@ -159,8 +165,12 @@ const expectSufficientContrast = async (
   expect(violations).toEqual([])
 
   const measured = results.passes.flatMap((pass) => pass.nodes.map((node) => node.html)).join('\n')
+  const unresolved = results.incomplete
+    .flatMap((check) => check.nodes.map((node) => node.html))
+    .join('\n')
   for (const text of measuredTexts) {
     expect(measured).toContain(text)
+    expect(unresolved).not.toContain(text)
   }
 }
 
@@ -314,11 +324,34 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
 
     await expect(deleteButton).toHaveText('Delete?')
 
-    await expectSufficientContrast(
-      page,
-      ['data-testid="user-delete-button"'],
-      '[data-testid="users-section"]',
-    )
+    await expectSufficientContrast(page, ['data-testid="user-delete-button"'])
+  })
+
+  test('settings with every API key configured', async ({ page }) => {
+    await setupApiMocks(page, { config: allKeysConfig })
+    await page.goto('/settings')
+    await expect(page.getByTestId('fanart-key-configured')).toBeVisible()
+    await expect(page.getByTestId('discogs-token-configured')).toBeVisible()
+    await expect(page.getByTestId('listenbrainz-token-configured')).toBeVisible()
+
+    await expectSufficientContrast(page, [
+      'data-testid="fanart-key-configured"',
+      'data-testid="discogs-token-configured"',
+      'data-testid="listenbrainz-token-configured"',
+    ])
+  })
+
+  test('settings with a saved profile that has a token', async ({ page }) => {
+    await setupApiMocks(page, { users: userWithToken })
+    await page.goto('/settings')
+    await page.getByTestId('user-save-button').click()
+    await expect(page.getByTestId('user-lb-token-set')).toBeVisible()
+    await expect(page.getByTestId('user-saved')).toBeVisible()
+
+    await expectSufficientContrast(page, [
+      'data-testid="user-lb-token-set"',
+      'data-testid="user-saved"',
+    ])
   })
 
   test('now playing with a failed pause', async ({ page }) => {

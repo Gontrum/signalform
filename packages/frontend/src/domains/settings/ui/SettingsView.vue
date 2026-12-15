@@ -260,7 +260,7 @@ const appVersion = __APP_VERSION__
                 <span
                   v-if="hasFanartKey"
                   data-testid="fanart-key-configured"
-                  class="ml-1 text-success"
+                  class="ml-1 text-success-content"
                   >✓ {{ t('settings.apiKeyConfigured') }}</span
                 >
               </label>
@@ -284,7 +284,7 @@ const appVersion = __APP_VERSION__
                 <span
                   v-if="hasDiscogsToken"
                   data-testid="discogs-token-configured"
-                  class="ml-1 text-success"
+                  class="ml-1 text-success-content"
                   >✓ {{ t('settings.apiKeyConfigured') }}</span
                 >
               </label>
@@ -334,7 +334,7 @@ const appVersion = __APP_VERSION__
                 <span
                   v-if="hasListenBrainzToken"
                   data-testid="listenbrainz-token-configured"
-                  class="ml-1 text-success"
+                  class="ml-1 text-success-content"
                   >✓ {{ t('settings.apiKeyConfigured') }}</span
                 >
               </label>
