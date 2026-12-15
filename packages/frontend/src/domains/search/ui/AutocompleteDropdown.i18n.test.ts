@@ -34,7 +34,7 @@ const losslessSuggestion: AutocompleteSuggestion = {
   type: 'album',
   artist: 'Pink Floyd',
   album: 'Animals',
-  quality: { format: 'FLAC', bitrate: 1000, sampleRate: 96000, lossless: true },
+  quality: { format: 'FLAC', bitrate: 1411200, bitDepth: 16, sampleRate: 44100, lossless: true },
 }
 
 const mountDropdown = async (
@@ -114,17 +114,20 @@ describe('AutocompleteDropdown — translated accessible names', () => {
     const spokenLines = (): readonly string[] =>
       option
         .findAll('div, span')
-        .filter((part) => part.element.childElementCount === 0)
+        .filter(
+          (part) =>
+            part.element.childElementCount === 0 || part.attributes('aria-label') !== undefined,
+        )
         .filter((part) => part.attributes('aria-hidden') !== 'true')
-        .map((part) => part.text())
+        .map((part) => part.attributes('aria-label') ?? part.text())
 
     expect(option.attributes('aria-label')).toBeUndefined()
-    expect(spokenLines()).toEqual(['Pink Floyd', 'Animals', 'FLAC 96000/1'])
+    expect(spokenLines()).toEqual(['Pink Floyd', 'Animals', 'Quality: FLAC 16/44.1 (lossless)'])
 
     await switchTo('de')
 
     expect(option.attributes('aria-label')).toBeUndefined()
-    expect(spokenLines()).toEqual(['Pink Floyd', 'Animals', 'FLAC 96000/1'])
+    expect(spokenLines()).toEqual(['Pink Floyd', 'Animals', 'Verlustfreie Qualität: FLAC 16/44.1'])
   })
 
   it('hides the placeholder note from assistive tech', async () => {

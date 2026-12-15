@@ -17,6 +17,7 @@
 import { ref, watch } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
 import Banner from '@/ui/Banner.vue'
+import QualityBadge from '@/ui/QualityBadge.vue'
 import { useArtistImages } from '@/domains/enrichment/shell/useArtistImage'
 import type { AutocompleteSuggestion } from '../core/types'
 
@@ -84,7 +85,7 @@ watch(
     <div id="autocomplete-dropdown" class="w-full" data-testid="autocomplete-dropdown">
       <div
         v-if="isLoading"
-        class="px-4 py-3 text-sm text-neutral-500"
+        class="px-4 py-3 text-sm text-neutral-600"
         role="status"
         aria-live="polite"
         data-testid="loading-state"
@@ -119,8 +120,10 @@ watch(
           :id="`suggestion-item-${index}`"
           :key="suggestion.id"
           :class="[
-            'flex min-h-12 cursor-pointer items-center px-4 py-3 transition-colors duration-200 motion-reduce:duration-[0.01ms] md:min-h-14',
-            activeIndex === index ? 'bg-accent-500 text-white' : 'bg-neutral-100 text-neutral-900',
+            'flex min-h-12 cursor-pointer items-center px-4 py-3 first:rounded-t-lg transition-colors duration-200 motion-reduce:duration-[0.01ms] md:min-h-14',
+            activeIndex === index
+              ? 'bg-accent-50 ring-2 ring-inset ring-accent-600'
+              : 'bg-neutral-100',
           ]"
           :style="{ transitionTimingFunction: 'cubic-bezier(0.4, 0.0, 0.2, 1)' }"
           :data-testid="`suggestion-item-${index}`"
@@ -132,7 +135,7 @@ watch(
           <div
             :class="[
               'h-11 w-11 flex-shrink-0 overflow-hidden rounded-lg flex items-center justify-center',
-              activeIndex === index ? 'bg-accent-400' : 'bg-neutral-300',
+              activeIndex === index ? 'bg-accent-100' : 'bg-neutral-300',
             ]"
           >
             <img
@@ -141,38 +144,24 @@ watch(
               alt=""
               class="h-full w-full object-cover"
             />
-            <span v-else class="text-xs text-neutral-500" aria-hidden="true">♪</span>
+            <span v-else class="text-xs text-neutral-600" aria-hidden="true">♪</span>
           </div>
 
           <div class="ml-3 min-w-0 flex-1">
-            <div
-              :class="[
-                'truncate text-base font-normal',
-                activeIndex === index ? 'text-white' : 'text-neutral-700',
-              ]"
-            >
+            <div class="truncate text-base font-normal text-neutral-700">
               {{ suggestion.artist }}
             </div>
-            <div
-              v-if="suggestion.album"
-              :class="[
-                'truncate text-sm',
-                activeIndex === index ? 'text-white' : 'text-neutral-500',
-              ]"
-            >
+            <div v-if="suggestion.album" class="truncate text-sm text-neutral-600">
               {{ suggestion.album }}
             </div>
           </div>
 
-          <div
+          <QualityBadge
             v-if="suggestion.quality?.lossless"
-            class="ml-2 flex-shrink-0 rounded bg-success px-2 py-1 text-xs font-medium text-white"
-            :title="`${suggestion.quality.format} ${suggestion.quality.sampleRate}/${suggestion.quality.bitrate / 1000}k`"
-          >
-            {{ suggestion.quality.format }} {{ suggestion.quality.sampleRate }}/{{
-              suggestion.quality.bitrate / 1000
-            }}
-          </div>
+            class="ml-2 flex-shrink-0"
+            source="local"
+            :quality="suggestion.quality"
+          />
         </li>
 
         <!--
@@ -185,10 +174,10 @@ watch(
           v-if="suggestions.length > 0"
           :id="`suggestion-item-${suggestions.length}`"
           :class="[
-            'flex min-h-12 cursor-pointer items-center gap-3 border-t border-neutral-200 px-4 py-3 text-sm transition-colors duration-200 motion-reduce:duration-[0.01ms] md:min-h-14',
+            'flex min-h-12 cursor-pointer items-center gap-3 rounded-b-lg border-t border-neutral-200 px-4 py-3 text-sm text-neutral-700 transition-colors duration-200 motion-reduce:duration-[0.01ms] md:min-h-14',
             activeIndex === suggestions.length
-              ? 'bg-accent-500 text-white'
-              : 'bg-neutral-100 text-neutral-700',
+              ? 'bg-accent-50 ring-2 ring-inset ring-accent-600'
+              : 'bg-neutral-100',
           ]"
           data-testid="autocomplete-footer-hint"
           role="option"
@@ -197,10 +186,7 @@ watch(
           @click="emit('search')"
         >
           <svg
-            :class="[
-              'h-4 w-4 flex-shrink-0',
-              activeIndex === suggestions.length ? 'text-white' : 'text-neutral-500',
-            ]"
+            class="h-4 w-4 flex-shrink-0 text-neutral-600"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"

@@ -61,6 +61,38 @@ const albumDetail = {
   })),
 }
 
+const autocompleteWithQuality = {
+  suggestions: [
+    {
+      id: 'album::pink-floyd::animals',
+      type: 'album' as const,
+      artist: 'Pink Floyd',
+      album: 'Animals',
+      quality: {
+        format: 'FLAC' as const,
+        bitrate: 1411200,
+        bitDepth: 16,
+        sampleRate: 44100,
+        lossless: true,
+      },
+    },
+    {
+      id: 'album::pink-floyd::meddle',
+      type: 'album' as const,
+      artist: 'Pink Floyd',
+      album: 'Meddle',
+      quality: {
+        format: 'FLAC' as const,
+        bitrate: 4608000,
+        bitDepth: 24,
+        sampleRate: 96000,
+        lossless: true,
+      },
+    },
+  ],
+  query: 'pink',
+}
+
 const playingStatus = {
   status: 'playing',
   currentTime: 65,
@@ -72,6 +104,8 @@ const playingStatus = {
 
 const NEUTRAL_500 = 'rgb(115, 115, 115)'
 const NEUTRAL_600 = 'rgb(82, 82, 82)'
+const ACCENT_50 = 'rgb(239, 246, 255)'
+const ACCENT_600_INSET_RING = /rgb\(37, 99, 235\) 0px 0px 0px 2px inset/
 
 const failPost = async (page: Page, path: string): Promise<void> => {
   await page.route(
@@ -170,6 +204,34 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     await expect(page.getByTestId('min-length-hint')).toBeVisible()
 
     await expectSufficientContrast(page, ['data-testid="min-length-hint"'])
+  })
+
+  test('autocomplete with a highlighted suggestion, then the highlighted footer', async ({
+    page,
+  }) => {
+    await setupApiMocks(page, { autocomplete: autocompleteWithQuality })
+    await page.goto('/')
+    const input = page.getByTestId('search-input')
+    await input.fill('pink')
+
+    const row = page.getByTestId('suggestion-item-0')
+    const footer = page.getByTestId('autocomplete-footer-hint')
+    await expect(row.getByTestId('quality-badge')).toBeVisible()
+
+    await input.press('ArrowDown')
+    await expect(row).toHaveAttribute('aria-selected', 'true')
+    await expect(row).toHaveCSS('background-color', ACCENT_50)
+    await expect(row).toHaveCSS('box-shadow', ACCENT_600_INSET_RING)
+    await expectSufficientContrast(page, ['FLAC 16/44.1', 'FLAC 24/96', 'Animals', 'Meddle'])
+
+    await input.press('ArrowDown')
+    await input.press('ArrowDown')
+    await expect(footer).toHaveAttribute('aria-selected', 'true')
+    await expect(row).toHaveAttribute('aria-selected', 'false')
+    await expect(footer).toHaveCSS('background-color', ACCENT_50)
+    await expect(footer).toHaveCSS('box-shadow', ACCENT_600_INSET_RING)
+    await expect(row.getByTestId('quality-badge')).toBeVisible()
+    await expectSufficientContrast(page, [await footer.innerText(), 'FLAC 16/44.1', 'FLAC 24/96'])
   })
 
   test('queue with radio rows and a failed jump', async ({ page }) => {
