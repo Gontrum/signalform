@@ -124,6 +124,13 @@ export type MessageKey =
   | 'setup.hint.discogs'
   | 'setup.playerOnline'
   | 'setup.doneConnected'
+  | 'setup.scan'
+  | 'setup.scanning'
+  | 'setup.playerTitle'
+  | 'setup.hint.player'
+  | 'setup.keysTitle'
+  | 'setup.doneTitle'
+  | 'setup.finish'
   | 'queue.loading'
   | 'queue.dragHint'
   | 'queue.dropAfter'
@@ -527,13 +534,20 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'setup.save': 'Save configuration',
     'setup.error.loadFailed': 'The configuration could not be loaded.',
     'setup.error.saveFailed': 'Saving the configuration failed.',
-    'setup.hint.connection': 'Use the host and port of your Logitech Media Server.',
+    'setup.hint.connection': 'Use the host and port of your Lyrion Music Server.',
     'setup.hint.keys': 'API keys are optional but improve artwork and scrobbling.',
     'setup.hint.fanart': 'Free. Log in to Fanart.tv and copy your personal API key from ',
     'setup.hint.discogs':
       'Free. Enables browsing albums by tag and fills in artist and album texts Wikipedia lacks. Generate a personal access token at ',
     'setup.playerOnline': 'online',
     'setup.doneConnected': 'Signalform is connected to {host} · {player}.',
+    'setup.scan': 'Search for servers',
+    'setup.scanning': 'Searching…',
+    'setup.playerTitle': 'Choose a player',
+    'setup.hint.player': 'Signalform controls this player.',
+    'setup.keysTitle': 'API keys',
+    'setup.doneTitle': 'All set',
+    'setup.finish': 'Start listening',
     'settings.section.integration': 'Integrations',
     'settings.section.experience': 'Experience',
     'settings.section.advanced': 'Advanced',
@@ -938,7 +952,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'setup.save': 'Konfiguration speichern',
     'setup.error.loadFailed': 'Die Konfiguration konnte nicht geladen werden.',
     'setup.error.saveFailed': 'Das Speichern der Konfiguration ist fehlgeschlagen.',
-    'setup.hint.connection': 'Verwende Host und Port deines Logitech Media Servers.',
+    'setup.hint.connection': 'Verwende Host und Port deines Lyrion Music Servers.',
     'setup.hint.keys': 'API-Schlüssel sind optional, verbessern aber Cover und Scrobbling.',
     'setup.hint.discogs':
       'Kostenlos. Ermöglicht das Stöbern in Alben nach Tag und ergänzt Künstler- und Albumtexte, die Wikipedia fehlen. Erzeuge ein persönliches Token unter ',
@@ -946,6 +960,13 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
       'Kostenlos. Melde dich bei Fanart.tv an und kopiere deinen persönlichen API-Key aus deinem Profil: ',
     'setup.playerOnline': 'online',
     'setup.doneConnected': 'Signalform ist mit {host} · {player} verbunden.',
+    'setup.scan': 'Server suchen',
+    'setup.scanning': 'Suche…',
+    'setup.playerTitle': 'Player wählen',
+    'setup.hint.player': 'Diesen Player steuert Signalform.',
+    'setup.keysTitle': 'API-Schlüssel',
+    'setup.doneTitle': 'Fertig',
+    'setup.finish': "Los geht's",
     'settings.section.integration': 'Integrationen',
     'settings.section.experience': 'Erlebnis',
     'settings.section.advanced': 'Erweitert',

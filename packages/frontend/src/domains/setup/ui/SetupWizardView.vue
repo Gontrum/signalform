@@ -68,8 +68,8 @@ const connectedMessage = computed(() =>
           :disabled="scanning"
           @click="scan"
         >
-          <span v-if="scanning">{{ t('queue.loading') }}</span>
-          <span v-else>{{ t('setup.next') }}</span>
+          <span v-if="scanning">{{ t('setup.scanning') }}</span>
+          <span v-else>{{ t('setup.scan') }}</span>
         </button>
 
         <div
@@ -104,22 +104,36 @@ const connectedMessage = computed(() =>
             {{ t('settings.section.advanced') }}
           </p>
           <div class="flex gap-2">
-            <input
-              v-model="manualHost"
-              type="text"
-              placeholder="192.168.1.100"
-              :aria-label="t('settings.hostLabel')"
-              data-testid="manual-host-input"
-              class="flex-1 rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
-            />
-            <input
-              v-model="manualPort"
-              type="number"
-              placeholder="9000"
-              :aria-label="t('settings.portLabel')"
-              data-testid="manual-port-input"
-              class="w-24 rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
-            />
+            <div class="min-w-0 flex-1">
+              <label
+                class="mb-1.5 block text-xs font-medium text-neutral-700"
+                for="setup-manual-host"
+                >{{ t('settings.hostLabel') }}</label
+              >
+              <input
+                id="setup-manual-host"
+                v-model="manualHost"
+                type="text"
+                placeholder="192.168.1.100"
+                data-testid="manual-host-input"
+                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
+              />
+            </div>
+            <div class="w-24 shrink-0">
+              <label
+                class="mb-1.5 block text-xs font-medium text-neutral-700"
+                for="setup-manual-port"
+                >{{ t('settings.portLabel') }}</label
+              >
+              <input
+                id="setup-manual-port"
+                v-model="manualPort"
+                type="number"
+                placeholder="9000"
+                data-testid="manual-port-input"
+                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
+              />
+            </div>
           </div>
         </div>
 
@@ -135,9 +149,9 @@ const connectedMessage = computed(() =>
       </div>
 
       <div v-else-if="step === 'player'" data-testid="step-player">
-        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('setup.next') }}</h1>
+        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('setup.playerTitle') }}</h1>
         <p class="mb-6 text-sm text-neutral-500">
-          {{ t('setup.hint.connection') }}
+          {{ t('setup.hint.player') }}
         </p>
 
         <div v-if="loadingPlayers" class="flex justify-center py-8" data-testid="players-loading">
@@ -192,7 +206,7 @@ const connectedMessage = computed(() =>
       </div>
 
       <div v-else-if="step === 'keys'" data-testid="step-keys">
-        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('setup.save') }}</h1>
+        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('setup.keysTitle') }}</h1>
         <p class="mb-6 text-sm text-neutral-500">
           {{ t('setup.hint.keys') }}
         </p>
@@ -279,7 +293,7 @@ const connectedMessage = computed(() =>
 
       <div v-else-if="step === 'done'" data-testid="step-done" class="text-center">
         <div class="mb-4 text-5xl">🎵</div>
-        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('queue.backToNowPlaying') }}</h1>
+        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('setup.doneTitle') }}</h1>
         <p data-testid="setup-done-message" class="mb-8 text-sm text-neutral-500">
           {{ connectedMessage }}
         </p>
@@ -289,7 +303,7 @@ const connectedMessage = computed(() =>
           class="w-full rounded-lg bg-neutral-900 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-700"
           @click="finish"
         >
-          {{ t('setup.save') }}
+          {{ t('setup.finish') }}
         </button>
       </div>
     </div>
