@@ -3,6 +3,7 @@ import { err, ok } from "@signalform/shared";
 import { createLmsClient, type LmsClient } from "./index.js";
 import {
   addUrlsSequentially,
+  insertUrlsBehindCurrent,
   removeIndexesSequentially,
 } from "./queue-helpers.js";
 
@@ -89,6 +90,45 @@ describe("addUrlsSequentially", () => {
 
     expect(addToQueue).not.toHaveBeenCalled();
     expect(adds).toEqual({ addedCount: 0 });
+  });
+});
+
+describe("insertUrlsBehindCurrent", () => {
+  it("inserts the last URL first", async () => {
+    const insertNext = vi
+      .fn<LmsClient["insertNext"]>()
+      .mockResolvedValue(ok(undefined));
+
+    const inserts = await insertUrlsBehindCurrent(
+      { ...baseClient(), insertNext },
+      ["tidal://c.flc", "tidal://a.flc", "tidal://b.flc"],
+    );
+
+    expect(insertNext.mock.calls).toEqual([
+      ["tidal://b.flc"],
+      ["tidal://a.flc"],
+      ["tidal://c.flc"],
+    ]);
+    expect(inserts).toEqual({ addedCount: 3 });
+  });
+
+  it("stops at the first failure and reports the inserts before it with the error", async () => {
+    const insertNext = vi
+      .fn<LmsClient["insertNext"]>()
+      .mockResolvedValueOnce(ok(undefined))
+      .mockResolvedValueOnce(err(lmsDown))
+      .mockResolvedValue(ok(undefined));
+
+    const inserts = await insertUrlsBehindCurrent(
+      { ...baseClient(), insertNext },
+      ["tidal://1.flc", "tidal://2.flc", "tidal://3.flc"],
+    );
+
+    expect(insertNext.mock.calls).toEqual([
+      ["tidal://3.flc"],
+      ["tidal://2.flc"],
+    ]);
+    expect(inserts).toEqual({ addedCount: 1, error: lmsDown });
   });
 });
 

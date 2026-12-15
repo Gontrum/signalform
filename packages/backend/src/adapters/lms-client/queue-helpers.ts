@@ -1,8 +1,9 @@
 /**
  * LMS Queue Helpers
  *
- * Shared shell-facing helpers for sequentially adding track URLs to, or
- * removing track indexes from, the LMS queue, stopping at the first failure.
+ * Shared shell-facing helpers for sequentially adding track URLs to, inserting
+ * them into, or removing track indexes from, the LMS queue, stopping at the
+ * first failure.
  * Callers add their own error handling around the result.
  */
 
@@ -14,10 +15,9 @@ export type SequentialAdd = {
   readonly error?: LmsError;
 };
 
-// `shouldContinue` is asked before every add; once it says no, the remaining URLs are left out without an error.
-export const addUrlsSequentially = async (
-  lmsClient: LmsClient,
+const sendUrlsSequentially = async (
   urls: readonly string[],
+  send: LmsClient["addToQueue"],
   shouldContinue: () => boolean = () => true,
 ): Promise<SequentialAdd> =>
   urls.reduce<Promise<SequentialAdd>>(
@@ -26,13 +26,28 @@ export const addUrlsSequentially = async (
       if (prev.error !== undefined || !shouldContinue()) {
         return prev;
       }
-      const result = await lmsClient.addToQueue(url);
+      const result = await send(url);
       return result.ok
         ? { addedCount: prev.addedCount + 1 }
         : { ...prev, error: result.error };
     },
     Promise.resolve({ addedCount: 0 }),
   );
+
+// `shouldContinue` is asked before every add; once it says no, the remaining URLs are left out without an error.
+export const addUrlsSequentially = async (
+  lmsClient: LmsClient,
+  urls: readonly string[],
+  shouldContinue?: () => boolean,
+): Promise<SequentialAdd> =>
+  sendUrlsSequentially(urls, lmsClient.addToQueue, shouldContinue);
+
+// Every insert lands directly behind the playing track, so the last URL goes first to keep the given order.
+export const insertUrlsBehindCurrent = async (
+  lmsClient: LmsClient,
+  urls: readonly string[],
+): Promise<SequentialAdd> =>
+  sendUrlsSequentially([...urls].reverse(), lmsClient.insertNext);
 
 export type SequentialRemoval = {
   readonly removedPositions: readonly number[];

@@ -4,8 +4,8 @@
  * Tests the queue domain methods directly — specifically the logic
  * that is invisible when routes mock the entire LmsClient.
  *
- * Focus: addTidalAlbumToQueue command shape, addToQueue validation,
- * and getQueue index parsing. All network I/O is replaced by a mocked
+ * Focus: addTidalAlbumToQueue command shape, addToQueue and insertNext
+ * validation, and getQueue index parsing. All network I/O is replaced by a mocked
  * executeCommand.
  */
 
@@ -153,6 +153,52 @@ describe("addToQueue", () => {
     if (!result.ok) {
       expect(result.error.type).toBe("NetworkError");
     }
+  });
+});
+
+describe("insertNext", () => {
+  it("sends the exact playlist insert command with the trimmed URL", async () => {
+    const executeCommand = vi.fn().mockResolvedValue(ok(undefined));
+    const { insertNext } = createQueueMethods(makeExecuteDeps(executeCommand));
+
+    const result = await insertNext("  tidal://1234.flc ");
+
+    expect(result).toEqual({ ok: true, value: undefined });
+    expect(executeCommand.mock.calls).toEqual([
+      [["playlist", "insert", "tidal://1234.flc"]],
+    ]);
+  });
+
+  it.each([
+    { name: "an empty URL", url: "", type: "EmptyQueryError" },
+    { name: "a whitespace-only URL", url: "   ", type: "EmptyQueryError" },
+    {
+      name: "an unsupported protocol",
+      url: "ftp://music.example.com/track.flac",
+      type: "ValidationError",
+    },
+    {
+      name: "a URL above the maximum length",
+      url: `tidal://${"a".repeat(2048)}`,
+      type: "ValidationError",
+    },
+  ])("rejects $name without calling LMS", async ({ url, type }) => {
+    const executeCommand = vi.fn();
+    const { insertNext } = createQueueMethods(makeExecuteDeps(executeCommand));
+
+    const result = await insertNext(url);
+
+    expect(result).toMatchObject({ ok: false, error: { type } });
+    expect(executeCommand).not.toHaveBeenCalled();
+  });
+
+  it("propagates NetworkError from executeCommand", async () => {
+    const executeCommand = vi.fn().mockResolvedValue(err(networkError));
+    const { insertNext } = createQueueMethods(makeExecuteDeps(executeCommand));
+
+    const result = await insertNext("tidal://1234.flc");
+
+    expect(result).toEqual({ ok: false, error: networkError });
   });
 });
 

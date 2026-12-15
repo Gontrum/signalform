@@ -1,4 +1,4 @@
-import { err, ok, type Result } from "@signalform/shared";
+import { err, ok, type QueueTrack, type Result } from "@signalform/shared";
 import type { QueueError } from "./types.js";
 
 type QueueMutationCommand =
@@ -61,5 +61,93 @@ export const createReorderQueueCommand = (
     type: "reorder",
     fromIndex,
     toIndex,
+  });
+};
+
+export const findCurrentTrackIndex = (
+  tracks: readonly QueueTrack[],
+): Result<number, QueueError> => {
+  const currentIndex = tracks.findIndex((track) => track.isCurrent);
+
+  return currentIndex === -1
+    ? err({
+        type: "InvalidResponse",
+        message: "queue has no current track",
+      })
+    : ok(currentIndex);
+};
+
+const findIndexByUrl = (
+  tracks: readonly QueueTrack[],
+  url: string,
+  currentIndex: number,
+): number | undefined => {
+  const urls = tracks.map((track) => track.url);
+  const behind = urls.indexOf(url, currentIndex + 1);
+
+  // Playback can advance onto the inserted track between insert and read.
+  if (behind !== currentIndex + 1 && urls[currentIndex] === url) {
+    return currentIndex;
+  }
+
+  if (behind !== -1) {
+    return behind;
+  }
+
+  const before = urls.slice(0, currentIndex).lastIndexOf(url);
+  return before === -1 ? undefined : before;
+};
+
+const trackBehindCurrent = (
+  tracks: readonly QueueTrack[],
+): QueueTrack | undefined => {
+  const currentIndex = findCurrentTrackIndex(tracks);
+  return currentIndex.ok ? tracks[currentIndex.value + 1] : undefined;
+};
+
+const hasNewTrackBehindCurrent = (
+  tracksBeforeInsert: readonly QueueTrack[],
+  tracksAfterInsert: readonly QueueTrack[],
+): boolean => {
+  const next = trackBehindCurrent(tracksAfterInsert);
+
+  // At its playlist limit LMS drops a track per insert, so the length can stay the same.
+  return (
+    next !== undefined &&
+    (tracksAfterInsert.length > tracksBeforeInsert.length ||
+      next.url !== trackBehindCurrent(tracksBeforeInsert)?.url)
+  );
+};
+
+export const findInsertedTrackIndex = (
+  tracksBeforeInsert: readonly QueueTrack[],
+  tracksAfterInsert: readonly QueueTrack[],
+  insertedUrl: string,
+): Result<number, QueueError> => {
+  const currentIndex = findCurrentTrackIndex(tracksAfterInsert);
+  if (!currentIndex.ok) {
+    return currentIndex;
+  }
+
+  const matchingIndex = findIndexByUrl(
+    tracksAfterInsert,
+    insertedUrl,
+    currentIndex.value,
+  );
+  if (matchingIndex !== undefined) {
+    return ok(matchingIndex);
+  }
+
+  // LMS re-encodes file URLs only; any other mismatch means the track is missing.
+  if (
+    insertedUrl.startsWith("file://") &&
+    hasNewTrackBehindCurrent(tracksBeforeInsert, tracksAfterInsert)
+  ) {
+    return ok(currentIndex.value + 1);
+  }
+
+  return err({
+    type: "InvalidResponse",
+    message: "inserted track not found in queue",
   });
 };

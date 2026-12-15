@@ -166,6 +166,7 @@ const createMockLmsClient = (label: string): LmsClient => ({
   removeFromQueue: vi.fn(async () => ok(undefined)),
   moveQueueTrack: vi.fn(async () => ok(undefined)),
   addToQueue: vi.fn(async () => ok(undefined)),
+  insertNext: vi.fn(async () => ok(undefined)),
   addAlbumToQueue: vi.fn(async () => ok(undefined)),
   addTidalAlbumToQueue: vi.fn(async () => ok(undefined)),
   clearQueue: vi.fn(async () => ok(undefined)),

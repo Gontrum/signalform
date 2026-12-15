@@ -2,7 +2,8 @@
  * Queue HTTP Route Handler
  *
  * Imperative shell: thin handlers that validate, delegate, and respond.
- * Complex removal logic lives in queue-removal-service.ts.
+ * Complex removal logic lives in queue-removal-service.ts, the
+ * insert-and-play sequence in queue-insert-service.ts.
  */
 
 import {
@@ -39,6 +40,7 @@ import {
 } from "../core/service.js";
 import { sendLmsError } from "../../../infrastructure/http-errors.js";
 import { recordUserTransportCommand } from "../../../infrastructure/transport-commands.js";
+import { insertAndPlay } from "./queue-insert-service.js";
 import {
   handleQueueRemoval,
   type QueueProjection,
@@ -81,15 +83,19 @@ const RadioModeBodySchema = z.object({
   enabled: z.boolean(),
 });
 
-const AddTrackBodySchema = z.object({
-  trackUrl: z
-    .string()
-    .trim()
-    .min(1, "trackUrl is required")
-    .max(2048, "trackUrl exceeds maximum length")
-    .refine((url) => VALID_TRACK_PROTOCOLS.some((p) => url.startsWith(p)), {
-      message: `Invalid trackUrl protocol. Must start with: ${VALID_TRACK_PROTOCOLS.join(", ")}`,
-    }),
+const TrackUrlSchema = z
+  .string()
+  .trim()
+  .min(1, "trackUrl is required")
+  .max(2048, "trackUrl exceeds maximum length")
+  .refine((url) => VALID_TRACK_PROTOCOLS.some((p) => url.startsWith(p)), {
+    message: `Invalid trackUrl protocol. Must start with: ${VALID_TRACK_PROTOCOLS.join(", ")}`,
+  });
+
+const AddTrackBodySchema = z.object({ trackUrl: TrackUrlSchema });
+
+const InsertAndPlayBodySchema = z.object({
+  trackUrls: z.array(TrackUrlSchema).min(1).max(500),
 });
 
 const AddAlbumBodySchema = z.object({
@@ -426,6 +432,51 @@ export const createQueueRoute = (
       }
 
       const queueProjection = await emitQueueUpdate("jump");
+      return queueProjection === null
+        ? reply.code(204).send()
+        : reply.code(200).send(serializeQueueProjection(queueProjection));
+    },
+  );
+
+  fastify.post<{ readonly Body: unknown }>(
+    "/api/queue/insert-and-play",
+    async (
+      request: FastifyRequest<{ readonly Body: unknown }>,
+      reply: FastifyReply,
+    ) => {
+      const validation = InsertAndPlayBodySchema.safeParse(request.body);
+      if (!validation.success) {
+        return reply.code(400).send({
+          message: "trackUrls must be an array of 1 to 500 valid track URLs",
+          code: "INVALID_INPUT",
+        });
+      }
+
+      const result = await insertAndPlay(lmsClient, validation.data.trackUrls);
+      if (!result.ok) {
+        if (result.error.type === "UnexpectedQueue") {
+          request.log.error(
+            {
+              event: "queue_insert_and_play_unexpected_queue",
+              error: result.error,
+            },
+            "Queue insert-and-play failed: unexpected queue",
+          );
+          return reply.code(503).send({
+            error: "PLAYBACK_FAILED",
+            message: "Queue operation failed. Please try again.",
+          });
+        }
+        return sendLmsError(
+          reply,
+          request,
+          result.error.lmsError,
+          queueLmsMessage,
+          `LMS insert-and-play failed: ${result.error.step}`,
+        );
+      }
+
+      const queueProjection = await emitQueueUpdate("insert-and-play");
       return queueProjection === null
         ? reply.code(204).send()
         : reply.code(200).send(serializeQueueProjection(queueProjection));

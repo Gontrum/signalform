@@ -10,6 +10,7 @@ export type { TidalAlbumMatch } from "./tidal-search.js";
 export { SAVED_PLAYLISTS_PAGE_LIMIT } from "./queue.js";
 export {
   addUrlsSequentially,
+  insertUrlsBehindCurrent,
   removeIndexesSequentially,
 } from "./queue-helpers.js";
 export type {

@@ -498,22 +498,28 @@ describe("active listener claim", () => {
     server.post("/api/playback/play", async (_request, reply) =>
       reply.code(status).send({}),
     );
+    server.post("/api/queue/insert-and-play", async (_request, reply) =>
+      reply.code(status).send({}),
+    );
     server.post("/api/search", async (_request, reply) => reply.send({}));
     return server;
   };
 
-  it("claims the listener slot for the requesting user on a successful playback POST", async () => {
-    const server = makeClaimServer(200);
+  it.each(["/api/playback/play", "/api/queue/insert-and-play"])(
+    "claims the listener slot for the requesting user on a successful POST %s",
+    async (url) => {
+      const server = makeClaimServer(200);
 
-    await server.inject({
-      method: "POST",
-      url: "/api/playback/play",
-      headers: { "x-signalform-user": "u-bob" },
-    });
-    await flush();
+      await server.inject({
+        method: "POST",
+        url,
+        headers: { "x-signalform-user": "u-bob" },
+      });
+      await flush();
 
-    expect(getActiveListenerId()).toBe("u-bob");
-  });
+      expect(getActiveListenerId()).toBe("u-bob");
+    },
+  );
 
   it("ignores failed requests, unknown users and non-playback paths", async () => {
     const failing = makeClaimServer(500);

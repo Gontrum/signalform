@@ -11,6 +11,7 @@ const CLAIM_PATHS: readonly string[] = [
   "/api/playback/play-track-list",
   "/api/playback/play-tidal-search-album",
   "/api/queue/jump",
+  "/api/queue/insert-and-play",
   "/api/artist-radio/start",
   "/api/genre-radio/start",
   "/api/personal-radio/start",

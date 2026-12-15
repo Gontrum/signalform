@@ -3,7 +3,7 @@
  *
  * Factory function for queue-related LMS client methods:
  * getQueue, jumpToTrack, removeFromQueue, moveQueueTrack, clearQueue,
- * addToQueue, addAlbumToQueue, addTidalAlbumToQueue.
+ * addToQueue, insertNext, addAlbumToQueue, addTidalAlbumToQueue.
  *
  * All methods are injected with ExecuteDeps (executeCommand, executeCommandWithRetry, config).
  */
@@ -43,6 +43,7 @@ export type QueueMethods = {
     toIndex: number,
   ) => Promise<Result<void, LmsError>>;
   readonly addToQueue: (trackUrl: string) => Promise<Result<void, LmsError>>;
+  readonly insertNext: (trackUrl: string) => Promise<Result<void, LmsError>>;
   readonly addAlbumToQueue: (
     albumId: string,
   ) => Promise<Result<void, LmsError>>;
@@ -226,6 +227,22 @@ export const createQueueMethods = (deps: ExecuteDeps): QueueMethods => {
       }
 
       const command: LmsCommand = ["playlist", "add", validation.value];
+      const result = await executeCommand(command);
+
+      if (!result.ok) {
+        return result;
+      }
+
+      return ok(undefined);
+    },
+
+    insertNext: async (trackUrl: string): Promise<Result<void, LmsError>> => {
+      const validation = validateTrackUrl(trackUrl, "ValidationError");
+      if (!validation.ok) {
+        return validation;
+      }
+
+      const command: LmsCommand = ["playlist", "insert", validation.value];
       const result = await executeCommand(command);
 
       if (!result.ok) {

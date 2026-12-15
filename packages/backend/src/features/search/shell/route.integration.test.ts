@@ -74,6 +74,7 @@ const createFullMockLmsClient = (): MockLmsClient => ({
   removeFromQueue: vi.fn(),
   moveQueueTrack: vi.fn(),
   addToQueue: vi.fn(),
+  insertNext: vi.fn(),
   getLibraryAlbums: vi.fn(),
   getLibraryAlbumCount: vi.fn(),
   getLibraryArtists: vi.fn(),

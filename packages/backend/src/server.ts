@@ -95,6 +95,7 @@ const createLmsProxy = (): LmsClient => {
     removeFromQueue: forwardLmsCall((client) => client.removeFromQueue),
     moveQueueTrack: forwardLmsCall((client) => client.moveQueueTrack),
     addToQueue: forwardLmsCall((client) => client.addToQueue),
+    insertNext: forwardLmsCall((client) => client.insertNext),
     addAlbumToQueue: forwardLmsCall((client) => client.addAlbumToQueue),
     addTidalAlbumToQueue: forwardLmsCall(
       (client) => client.addTidalAlbumToQueue,
