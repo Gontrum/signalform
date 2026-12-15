@@ -5,7 +5,7 @@
  * Uses Given/When/Then pattern with helper functions.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest'
 import { mount, VueWrapper, flushPromises } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import SearchPanel from './SearchPanel.vue'
@@ -413,6 +413,10 @@ describe('SearchPanel', () => {
   })
 
   it('shows loading indicator after 150ms threshold', async (): Promise<void> => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     // Mock slow response
     vi.mocked(searchApi.fetchAutocomplete).mockImplementation(
       () =>
@@ -424,10 +428,13 @@ describe('SearchPanel', () => {
     const context = await whenSearchPanelIsMounted()
     await whenUserTypesInSearchInput(context.wrapper, 'Pink')
 
-    // Wait for debounce + partial API time
-    await new Promise((resolve) => setTimeout(resolve, 300 + 160))
+    const debounceMs = 300
+    await vi.advanceTimersByTimeAsync(debounceMs + 149)
+    expect(searchApi.fetchAutocomplete).toHaveBeenCalledTimes(1)
+    expect(isLoadingIndicatorShown(context.wrapper)).toBe(false)
 
-    await thenLoadingIndicatorWasShown(context.wrapper)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(isLoadingIndicatorShown(context.wrapper)).toBe(true)
   })
 
   it('updates the active query to the selected autocomplete suggestion before full search', async (): Promise<void> => {
@@ -692,13 +699,8 @@ describe('SearchPanel', () => {
     expect(resultsCount.exists()).toBe(true)
   }
 
-  const thenLoadingIndicatorWasShown = async (wrapper: VueWrapper): Promise<void> => {
-    await nextTick()
-    // At 300ms debounce + 160ms (> 150ms threshold, < 200ms mock response),
-    // showLoadingIndicator should be true → AutocompleteDropdown receives isLoading=true
-    const autocomplete = wrapper.findComponent({ name: 'AutocompleteDropdown' })
-    expect(autocomplete.props('isLoading')).toBe(true)
-  }
+  const isLoadingIndicatorShown = (wrapper: VueWrapper): boolean =>
+    wrapper.findComponent({ name: 'AutocompleteDropdown' }).props('isLoading')
 
   it('navigates to unified-artist when artist suggestion is selected', async (): Promise<void> => {
     const context = await whenSearchPanelIsMounted()

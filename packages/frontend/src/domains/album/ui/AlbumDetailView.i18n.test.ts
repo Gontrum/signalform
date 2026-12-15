@@ -14,7 +14,7 @@ import AlbumDetailView from './AlbumDetailView.vue'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 import { useI18nStore } from '@/app/i18nStore'
 import { getMessage } from '@/i18n'
-import type { AlbumDetailResponse } from '@/domains/album/core/types'
+import type { AlbumDetailResponse, AlbumTrack } from '@/domains/album/core/types'
 import type { AlbumEnrichment } from '@/domains/enrichment/core/types'
 import type { Language } from '@/types/i18n'
 
@@ -212,16 +212,15 @@ const singleTrackAlbum: AlbumDetailResponse = {
   tracks: albumWithTracks.tracks.slice(0, 1),
 }
 
+const twoRowsCountedAs1234: Iterable<AlbumTrack> & { readonly length: number } = {
+  length: 1234,
+  [Symbol.iterator]: () => albumWithTracks.tracks[Symbol.iterator](),
+}
+
 const boxSetAlbum: AlbumDetailResponse = {
   ...albumWithTracks,
-  tracks: Array.from({ length: 1234 }, (_, index) => ({
-    id: `t${index}`,
-    title: `Track ${index + 1}`,
-    artist: 'Massive Attack',
-    trackNumber: index + 1,
-    duration: 200,
-    url: `file:///track-${index}.flac`,
-  })),
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- only a non-array can report 1234 tracks without v-for mounting 1234 rows
+  tracks: twoRowsCountedAs1234 as unknown as AlbumDetailResponse['tracks'],
 }
 
 describe('AlbumDetailView — track count in both languages', () => {
