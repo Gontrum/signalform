@@ -8,9 +8,15 @@ describe('createSetupConfigUpdate', () => {
         host: '192.168.1.10',
         port: 9001,
         playerId: 'aa:bb:cc:dd:ee:ff',
+        language: 'en',
         fanartApiKey: '',
       }),
-    ).toStrictEqual({ lmsHost: '192.168.1.10', lmsPort: 9001, playerId: 'aa:bb:cc:dd:ee:ff' })
+    ).toStrictEqual({
+      lmsHost: '192.168.1.10',
+      lmsPort: 9001,
+      playerId: 'aa:bb:cc:dd:ee:ff',
+      language: 'en',
+    })
   })
 
   it('includes the fanart key only when non-empty', () => {
@@ -19,9 +25,16 @@ describe('createSetupConfigUpdate', () => {
         host: 'lms.local',
         port: 9000,
         playerId: 'p1',
+        language: 'en',
         fanartApiKey: 'fanart-key',
-      }).fanartApiKey,
-    ).toBe('fanart-key')
+      }),
+    ).toStrictEqual({
+      lmsHost: 'lms.local',
+      lmsPort: 9000,
+      playerId: 'p1',
+      language: 'en',
+      fanartApiKey: 'fanart-key',
+    })
   })
 
   it('includes the discogs token when set', () => {
@@ -30,6 +43,7 @@ describe('createSetupConfigUpdate', () => {
         host: 'lms.local',
         port: 9000,
         playerId: 'p1',
+        language: 'en',
         fanartApiKey: '',
         discogsToken: 'discogs-token',
       }),
@@ -37,6 +51,7 @@ describe('createSetupConfigUpdate', () => {
       lmsHost: 'lms.local',
       lmsPort: 9000,
       playerId: 'p1',
+      language: 'en',
       discogsToken: 'discogs-token',
     })
   })
@@ -46,6 +61,7 @@ describe('createSetupConfigUpdate', () => {
       host: 'lms.local',
       port: 9000,
       playerId: 'p1',
+      language: 'en',
       fanartApiKey: '',
       discogsToken: '',
     })
@@ -53,11 +69,19 @@ describe('createSetupConfigUpdate', () => {
       host: 'lms.local',
       port: 9000,
       playerId: 'p1',
+      language: 'en',
       fanartApiKey: '',
     })
 
-    expect('discogsToken' in withEmpty).toBe(false)
-    expect('discogsToken' in withoutField).toBe(false)
+    const expected = {
+      lmsHost: 'lms.local',
+      lmsPort: 9000,
+      playerId: 'p1',
+      language: 'en',
+    }
+
+    expect(withEmpty).toStrictEqual(expected)
+    expect(withoutField).toStrictEqual(expected)
   })
 
   it('includes both keys when both are set', () => {
@@ -66,6 +90,7 @@ describe('createSetupConfigUpdate', () => {
         host: 'lms.local',
         port: 9000,
         playerId: 'p1',
+        language: 'en',
         fanartApiKey: 'fanart-key',
         discogsToken: 'discogs-token',
       }),
@@ -73,9 +98,22 @@ describe('createSetupConfigUpdate', () => {
       lmsHost: 'lms.local',
       lmsPort: 9000,
       playerId: 'p1',
+      language: 'en',
       fanartApiKey: 'fanart-key',
       discogsToken: 'discogs-token',
     })
+  })
+
+  it.each(['de', 'en'] as const)('carries the given language %s', (language) => {
+    expect(
+      createSetupConfigUpdate({
+        host: 'lms.local',
+        port: 9000,
+        playerId: 'p1',
+        language,
+        fanartApiKey: '',
+      }),
+    ).toStrictEqual({ lmsHost: 'lms.local', lmsPort: 9000, playerId: 'p1', language })
   })
 })
 

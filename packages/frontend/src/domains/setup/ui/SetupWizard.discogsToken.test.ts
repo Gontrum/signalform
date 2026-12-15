@@ -98,6 +98,7 @@ describe('SetupWizard — Discogs token', () => {
       lmsHost: '192.168.1.100',
       lmsPort: 9000,
       playerId: PLAYER.id,
+      language: 'en',
       discogsToken: 'my-discogs-token',
     })
     expect(wrapper.find('[data-testid="step-done"]').exists()).toBe(true)
@@ -114,6 +115,7 @@ describe('SetupWizard — Discogs token', () => {
       lmsHost: '192.168.1.100',
       lmsPort: 9000,
       playerId: PLAYER.id,
+      language: 'en',
       fanartApiKey: 'my-fanart-key',
       discogsToken: 'my-discogs-token',
     })
@@ -138,6 +140,7 @@ describe('SetupWizard — Discogs token', () => {
       lmsHost: '192.168.1.100',
       lmsPort: 9000,
       playerId: PLAYER.id,
+      language: 'en',
     })
   })
 

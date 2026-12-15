@@ -147,6 +147,7 @@ export const useSetupWizard = (): UseSetupWizardResult => {
         host: selectedHost.value,
         port: selectedPort.value,
         playerId: selectedPlayerId.value,
+        language: i18nStore.currentLanguage,
         fanartApiKey: includeApiKeys ? fanartApiKey.value : '',
         discogsToken: includeApiKeys ? discogsToken.value : '',
       }),

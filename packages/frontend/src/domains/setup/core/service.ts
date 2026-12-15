@@ -1,3 +1,5 @@
+import type { Language } from '@/types/i18n'
+
 const DEFAULT_LMS_PORT = 9000
 
 export const setupSteps = ['server', 'player', 'keys', 'done'] as const
@@ -13,6 +15,7 @@ type SetupConfigUpdate = {
   readonly lmsHost: string
   readonly lmsPort: number
   readonly playerId: string
+  readonly language: Language
   readonly fanartApiKey?: string
   readonly discogsToken?: string
 }
@@ -45,6 +48,7 @@ export const createSetupConfigUpdate = (input: {
   readonly host: string
   readonly port: number
   readonly playerId: string
+  readonly language: Language
   readonly fanartApiKey: string
   readonly discogsToken?: string
 }): SetupConfigUpdate => {
@@ -52,6 +56,7 @@ export const createSetupConfigUpdate = (input: {
     lmsHost: input.host,
     lmsPort: input.port,
     playerId: input.playerId,
+    language: input.language,
     ...(input.fanartApiKey ? { fanartApiKey: input.fanartApiKey } : {}),
     ...(input.discogsToken ? { discogsToken: input.discogsToken } : {}),
   }

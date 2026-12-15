@@ -288,6 +288,7 @@ describe('SetupWizard', () => {
       lmsHost: '192.168.1.100',
       lmsPort: 9000,
       playerId: makePlayer().id,
+      language: 'en',
       fanartApiKey: 'my-fanart-key',
     })
     expect(context.wrapper.find('[data-testid="step-done"]').exists()).toBe(true)

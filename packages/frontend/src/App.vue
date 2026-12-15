@@ -78,18 +78,19 @@ onBeforeUnmount(() => {
 
 // Redirect to setup wizard if app has never been configured
 onMounted(async () => {
-  // Skip check if already on setup page
-  if (router.currentRoute.value.name === 'setup') return
-
   const result = await getConfig()
-  if (result.ok) {
-    i18nStore.initLanguageFromConfig(result.value.language)
-
-    if (!result.value.isConfigured) {
-      void router.push({ name: 'setup' })
-    }
-  }
   // If request fails (backend unreachable), let the app load normally
+  if (!result.ok) return
+
+  if (result.value.isConfigured) {
+    i18nStore.initLanguageFromConfig(result.value.language)
+    return
+  }
+
+  // An unconfigured backend reports its default language, which nobody chose.
+  if (router.currentRoute.value.name !== 'setup') {
+    void router.push({ name: 'setup' })
+  }
 })
 
 const handleKeydown = (e: KeyboardEvent): void => {
