@@ -1,0 +1,385 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import type { AudioQuality } from '@signalform/shared'
+import TrackRow from './TrackRow.vue'
+import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
+import { setupTestEnv } from '@/test-utils'
+
+type Props = InstanceType<typeof TrackRow>['$props']
+type Wrapper = VueWrapper<InstanceType<typeof TrackRow>>
+
+const losslessFlac: AudioQuality = {
+  format: 'FLAC',
+  bitDepth: 24,
+  bitrate: 1411000,
+  sampleRate: 96000,
+  lossless: true,
+}
+
+const byTestid = (wrapper: Wrapper, testid: string): DOMWrapper<Element> =>
+  wrapper.find(`[data-testid="${testid}"]`)
+
+const rowButton = (wrapper: Wrapper): DOMWrapper<Element> => byTestid(wrapper, 'track-row-play')
+
+const queueButton = (wrapper: Wrapper): DOMWrapper<Element> =>
+  byTestid(wrapper, 'track-row-add-to-queue')
+
+const describedTexts = (wrapper: Wrapper): readonly string[] =>
+  (rowButton(wrapper).attributes('aria-describedby') ?? '')
+    .split(' ')
+    .filter((id) => id !== '')
+    .map((id) => {
+      const element = wrapper.find(`[id="${id}"]`)
+      return element.attributes('aria-label') ?? element.text()
+    })
+
+describe('TrackRow', () => {
+  let i18nStore: ReturnType<typeof setupTestEnv>
+
+  beforeEach(() => {
+    i18nStore = setupTestEnv()
+  })
+
+  const mountRow = (props: Partial<Props> = {}): Wrapper =>
+    mount(TrackRow, { props: { title: 'Breathe', artist: 'Pink Floyd', ...props } })
+
+  describe('events', () => {
+    it('emits only play when the row is clicked', async () => {
+      const wrapper = mountRow()
+
+      await rowButton(wrapper).trigger('click')
+
+      expect(wrapper.emitted('play')).toEqual([[]])
+      expect(wrapper.emitted('pause')).toBeUndefined()
+      expect(wrapper.emitted('add-to-queue')).toBeUndefined()
+    })
+
+    it('emits only add-to-queue when the plus button is clicked', async () => {
+      const wrapper = mountRow()
+
+      await queueButton(wrapper).trigger('click')
+
+      expect(wrapper.emitted('add-to-queue')).toEqual([[]])
+      expect(wrapper.emitted('play')).toBeUndefined()
+      expect(wrapper.emitted('pause')).toBeUndefined()
+    })
+
+    it('emits only pause when the playing row is clicked', async () => {
+      const wrapper = mountRow({ currentState: 'playing' })
+
+      await rowButton(wrapper).trigger('click')
+
+      expect(wrapper.emitted('pause')).toEqual([[]])
+      expect(wrapper.emitted('play')).toBeUndefined()
+    })
+
+    it('emits only play when the current but paused row is clicked', async () => {
+      const wrapper = mountRow({ currentState: 'paused' })
+
+      await rowButton(wrapper).trigger('click')
+
+      expect(wrapper.emitted('play')).toEqual([[]])
+      expect(wrapper.emitted('pause')).toBeUndefined()
+    })
+
+    it('disables both buttons and emits nothing when disabled', async () => {
+      const wrapper = mountRow({ disabled: true })
+
+      await rowButton(wrapper).trigger('click')
+      await queueButton(wrapper).trigger('click')
+
+      expect(rowButton(wrapper).attributes('disabled')).toBeDefined()
+      expect(queueButton(wrapper).attributes('disabled')).toBeDefined()
+      expect(wrapper.emitted()).not.toHaveProperty('play')
+      expect(wrapper.emitted()).not.toHaveProperty('add-to-queue')
+    })
+
+    it('enables both buttons by default', () => {
+      const wrapper = mountRow()
+
+      expect(rowButton(wrapper).attributes('disabled')).toBeUndefined()
+      expect(queueButton(wrapper).attributes('disabled')).toBeUndefined()
+    })
+  })
+
+  // jsdom does not turn a key press into a click, so this covers the
+  // preconditions: native buttons and no handler that swallows or doubles it.
+  describe('keyboard', () => {
+    it.each(['track-row-play', 'track-row-add-to-queue'])(
+      '%s is a focusable native button that leaves Enter and Space to the browser',
+      (testid) => {
+        const wrapper = mountRow()
+        const element = wrapper.find<HTMLButtonElement>(`[data-testid="${testid}"]`).element
+
+        const keys = ['Enter', ' '].flatMap((key) =>
+          ['keydown', 'keyup'].map((type) => {
+            const event = new KeyboardEvent(type, { key, bubbles: true, cancelable: true })
+            element.dispatchEvent(event)
+            return event.defaultPrevented
+          }),
+        )
+
+        expect(element.tagName).toBe('BUTTON')
+        expect(element.type).toBe('button')
+        expect(element.tabIndex).toBe(0)
+        expect(keys).toEqual([false, false, false, false])
+        expect(wrapper.emitted('play')).toBeUndefined()
+        expect(wrapper.emitted('add-to-queue')).toBeUndefined()
+      },
+    )
+  })
+
+  describe('structure', () => {
+    it('renders exactly two sibling buttons, none inside another', () => {
+      const wrapper = mountRow({
+        coverArtUrl: '/cover.jpg',
+        album: 'The Dark Side of the Moon',
+        source: 'local',
+        quality: losslessFlac,
+        note: 'Also available on: Tidal',
+        durationSeconds: 163,
+      })
+
+      expect(wrapper.findAll('button')).toHaveLength(2)
+      expect(wrapper.findAll('button button, button a, button [tabindex]')).toHaveLength(0)
+      expect(rowButton(wrapper).element.parentElement).toBe(wrapper.element)
+      expect(queueButton(wrapper).element.parentElement).toBe(wrapper.element)
+    })
+
+    it('gives the row its touch height, pressed feedback and an inset focus ring', () => {
+      const classes = rowButton(mountRow()).classes()
+
+      expect(classes).toEqual(
+        expect.arrayContaining([
+          'min-h-14',
+          'min-w-0',
+          'flex-1',
+          'active:opacity-50',
+          '-outline-offset-2',
+        ]),
+      )
+    })
+
+    it('builds the queue button from ICON_BUTTON_CLASS with an inset focus ring', () => {
+      const classes = queueButton(mountRow()).classes()
+
+      expect(classes).toEqual(
+        expect.arrayContaining([...ICON_BUTTON_CLASS.split(' '), 'shrink-0', '-outline-offset-2']),
+      )
+    })
+
+    it('keeps title and subline on one line each', () => {
+      const wrapper = mountRow()
+
+      expect(byTestid(wrapper, 'track-row-title').classes()).toContain('truncate')
+      expect(byTestid(wrapper, 'track-row-subline').classes()).toContain('truncate')
+    })
+  })
+
+  describe('leading element', () => {
+    it('shows the decorative cover and no number when both are given', () => {
+      const wrapper = mountRow({ coverArtUrl: '/cover.jpg', trackNumber: 7 })
+      const image = byTestid(wrapper, 'track-row-cover').find('img')
+
+      expect(image.attributes('src')).toBe('/cover.jpg')
+      expect(image.attributes('alt')).toBe('')
+      expect(byTestid(wrapper, 'track-row-number').exists()).toBe(false)
+    })
+
+    it('keeps the empty cover box when the image fails, and retries a new url', async () => {
+      const wrapper = mountRow({ coverArtUrl: '/broken.jpg' })
+
+      await wrapper.find('img').trigger('error')
+      expect(wrapper.find('img').exists()).toBe(false)
+      expect(byTestid(wrapper, 'track-row-cover').exists()).toBe(true)
+
+      await wrapper.setProps({ coverArtUrl: '/other.jpg' })
+      expect(wrapper.find('img').attributes('src')).toBe('/other.jpg')
+    })
+
+    it('shows the track number without a cover', () => {
+      const wrapper = mountRow({ trackNumber: 7 })
+
+      expect(byTestid(wrapper, 'track-row-number').text()).toBe('7')
+      expect(wrapper.find('img').exists()).toBe(false)
+    })
+
+    it('renders neither when neither is given', () => {
+      const wrapper = mountRow()
+
+      expect(byTestid(wrapper, 'track-row-cover').exists()).toBe(false)
+      expect(byTestid(wrapper, 'track-row-number').exists()).toBe(false)
+    })
+  })
+
+  describe('optional content', () => {
+    it('renders title, subline, badge, note and duration', () => {
+      const wrapper = mountRow({
+        album: 'The Dark Side of the Moon',
+        source: 'local',
+        quality: losslessFlac,
+        note: 'Also available on: Tidal',
+        durationSeconds: 163,
+      })
+
+      expect(byTestid(wrapper, 'track-row-title').text()).toBe('Breathe')
+      expect(byTestid(wrapper, 'track-row-subline').text()).toBe(
+        'Pink Floyd · The Dark Side of the Moon',
+      )
+      expect(byTestid(wrapper, 'quality-badge').text()).toBe('FLAC 24/96')
+      expect(byTestid(wrapper, 'track-row-note').text()).toBe('Also available on: Tidal')
+      expect(byTestid(wrapper, 'track-row-duration').text()).toBe('2:43')
+    })
+
+    it.each([
+      [{ artist: 'Pink Floyd', album: undefined }, 'Pink Floyd'],
+      [{ artist: undefined, album: 'Meddle' }, 'Meddle'],
+    ])('shows no separator for %o', (props, expected) => {
+      expect(byTestid(mountRow(props), 'track-row-subline').text()).toBe(expected)
+    })
+
+    it('renders no element for anything missing', () => {
+      const wrapper = mountRow({ artist: undefined })
+
+      expect(byTestid(wrapper, 'track-row-details').exists()).toBe(false)
+      expect(byTestid(wrapper, 'track-row-subline').exists()).toBe(false)
+      expect(byTestid(wrapper, 'quality-badge').exists()).toBe(false)
+      expect(byTestid(wrapper, 'track-row-note').exists()).toBe(false)
+      expect(byTestid(wrapper, 'track-row-duration').exists()).toBe(false)
+      expect(rowButton(wrapper).attributes('aria-describedby')).toBeUndefined()
+    })
+
+    it('renders no duration for the 0 that LMS reports for an unknown length', () => {
+      expect(byTestid(mountRow({ durationSeconds: 0 }), 'track-row-duration').exists()).toBe(false)
+    })
+
+    it('renders a source badge without quality data', () => {
+      expect(byTestid(mountRow({ source: 'tidal' }), 'quality-badge').text()).toBe('Tidal')
+    })
+
+    it('renders a quality badge for an unknown source', () => {
+      expect(byTestid(mountRow({ quality: losslessFlac }), 'quality-badge').text()).toBe(
+        'FLAC 24/96',
+      )
+    })
+  })
+
+  describe('current track', () => {
+    it.each(['playing', 'paused'] as const)('marks the %s row', (currentState) => {
+      const wrapper = mountRow({ currentState })
+
+      expect(rowButton(wrapper).attributes('aria-current')).toBe('true')
+      expect(wrapper.classes()).toEqual(
+        expect.arrayContaining(['border-accent-500', 'bg-accent-50']),
+      )
+      expect(byTestid(wrapper, 'track-row-title').classes()).toContain('text-accent-700')
+    })
+
+    it('leaves every other row unmarked', () => {
+      const wrapper = mountRow()
+
+      expect(rowButton(wrapper).attributes('aria-current')).toBeUndefined()
+      expect(wrapper.classes()).toContain('border-transparent')
+      expect(wrapper.classes()).not.toContain('bg-accent-50')
+    })
+  })
+
+  describe('queue state', () => {
+    it.each([
+      [undefined, 'track-row-queue-idle'],
+      ['idle', 'track-row-queue-idle'],
+      ['success', 'track-row-queue-success'],
+      ['error', 'track-row-queue-error'],
+    ] as const)('shows exactly one icon for %s', (queueState, testid) => {
+      const icons = queueButton(mountRow({ queueState })).findAll('svg')
+
+      expect(icons.map((icon) => icon.attributes('data-testid'))).toEqual([testid])
+    })
+  })
+
+  describe('accessible names', () => {
+    it.each([
+      ['en', undefined, 'Play Breathe by Pink Floyd'],
+      ['en', 'paused', 'Play Breathe by Pink Floyd'],
+      ['en', 'playing', 'Pause Breathe by Pink Floyd'],
+      ['de', undefined, 'Breathe von Pink Floyd abspielen'],
+      ['de', 'paused', 'Breathe von Pink Floyd abspielen'],
+      ['de', 'playing', 'Breathe von Pink Floyd pausieren'],
+    ] as const)('names the row in %s while %s', (language, currentState, expected) => {
+      i18nStore.setLanguage(language)
+
+      expect(rowButton(mountRow({ currentState })).attributes('aria-label')).toBe(expected)
+    })
+
+    it.each([
+      ['en', undefined, 'Play Breathe'],
+      ['en', 'playing', 'Pause Breathe'],
+      ['de', undefined, 'Breathe abspielen'],
+      ['de', 'playing', 'Breathe pausieren'],
+    ] as const)('names a row without an artist in %s while %s', (language, currentState, name) => {
+      i18nStore.setLanguage(language)
+
+      expect(
+        rowButton(mountRow({ artist: undefined, currentState })).attributes('aria-label'),
+      ).toBe(name)
+    })
+
+    it.each([
+      ['en', 'Add Breathe to queue'],
+      ['de', 'Breathe zur Warteschlange hinzufügen'],
+    ] as const)('names the queue button in %s', (language, expected) => {
+      i18nStore.setLanguage(language)
+
+      expect(queueButton(mountRow()).attributes('aria-label')).toBe(expected)
+    })
+
+    it('follows a language switch made after mount', async () => {
+      const wrapper = mountRow()
+
+      i18nStore.setLanguage('de')
+      await nextTick()
+
+      expect(rowButton(wrapper).attributes('aria-label')).toBe('Breathe von Pink Floyd abspielen')
+      expect(queueButton(wrapper).attributes('aria-label')).toBe(
+        'Breathe zur Warteschlange hinzufügen',
+      )
+    })
+
+    it('keeps dollar signs in names intact', () => {
+      const wrapper = mountRow({ title: 'Ca$$h', artist: "A$'AP" })
+
+      expect(rowButton(wrapper).attributes('aria-label')).toBe("Play Ca$$h by A$'AP")
+      expect(queueButton(wrapper).attributes('aria-label')).toBe('Add Ca$$h to queue')
+    })
+
+    it('describes the row with the details its name leaves out', () => {
+      const wrapper = mountRow({
+        album: 'Meddle',
+        quality: losslessFlac,
+        note: 'Also available on: Tidal',
+        durationSeconds: 163,
+      })
+
+      expect(describedTexts(wrapper)).toEqual([
+        'Meddle',
+        'Quality: FLAC 24/96 (lossless)',
+        'Also available on: Tidal',
+        '2:43',
+      ])
+    })
+
+    it('gives two rows in one app different description ids', () => {
+      const wrapper = mount({
+        components: { TrackRow },
+        template: '<div><TrackRow title="A" album="X" /><TrackRow title="B" album="Y" /></div>',
+      })
+      const ids = wrapper
+        .findAll('[data-testid="track-row-play"]')
+        .map((button) => button.attributes('aria-describedby'))
+
+      expect(new Set(ids).size).toBe(2)
+      expect(ids).not.toContain(undefined)
+    })
+  })
+})
