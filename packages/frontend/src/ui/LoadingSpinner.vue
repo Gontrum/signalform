@@ -39,9 +39,9 @@ const sizeClasses = computed((): string => {
 const colorClasses = computed((): string => {
   switch (props.color) {
     case 'neutral-900':
-      return 'border-neutral-900 border-t-transparent'
+      return 'block border-neutral-900 border-t-transparent'
     case 'accent-400':
-      return 'border-accent-400 border-t-transparent'
+      return 'block border-accent-400 border-t-transparent'
     case 'current':
     default:
       return 'inline-block border-solid border-current border-r-transparent align-[-0.125em]'
@@ -50,7 +50,7 @@ const colorClasses = computed((): string => {
 </script>
 
 <template>
-  <div
+  <span
     :class="[
       sizeClasses,
       colorClasses,
@@ -59,5 +59,5 @@ const colorClasses = computed((): string => {
     :role="announce ? 'status' : undefined"
   >
     <span v-if="announce" class="sr-only">{{ t('home.loading') }}</span>
-  </div>
+  </span>
 </template>

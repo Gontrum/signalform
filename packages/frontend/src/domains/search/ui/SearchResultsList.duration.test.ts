@@ -51,7 +51,7 @@ const mountResults = async (results: readonly TrackResult[]): Promise<VueWrapper
 const durationTextOf = (wrapper: VueWrapper, resultId: string): string | undefined => {
   const duration = wrapper
     .find(`[data-testid="result-item-${resultId}"]`)
-    .find('[data-testid="track-duration"]')
+    .find('[data-testid="track-row-duration"]')
   return duration.exists() ? duration.text() : undefined
 }
 
@@ -100,7 +100,7 @@ describe('SearchResultsList duration', () => {
   it('renders no duration element at all for a Tidal result without duration', async () => {
     const wrapper = await mountResults([tidalTrackWithoutDuration])
 
-    expect(wrapper.find('[data-testid="track-duration"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="track-row-duration"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('0:00')
     expect(wrapper.text()).not.toContain('--:--')
   })
@@ -108,7 +108,7 @@ describe('SearchResultsList duration', () => {
   it('renders no duration element when LMS reports a duration of zero', async () => {
     const wrapper = await mountResults([{ ...localTrackWithDuration, duration: 0 }])
 
-    expect(wrapper.find('[data-testid="track-duration"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="track-row-duration"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('0:00')
   })
 
@@ -124,6 +124,6 @@ describe('SearchResultsList duration', () => {
     expect(durationTextOf(wrapper, 'local-245')).toBe('4:05')
     expect(durationTextOf(wrapper, 'tidal-none')).toBeUndefined()
     expect(durationTextOf(wrapper, 'local-382')).toBe('6:22')
-    expect(wrapper.findAll('[data-testid="track-duration"]')).toHaveLength(2)
+    expect(wrapper.findAll('[data-testid="track-row-duration"]')).toHaveLength(2)
   })
 })

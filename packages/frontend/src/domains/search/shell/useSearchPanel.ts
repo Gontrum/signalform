@@ -51,7 +51,6 @@ type UseSearchPanelResult = {
   readonly handleSelect: (suggestion: AutocompleteSuggestion) => void
   readonly handleEnterKey: () => Promise<void>
   readonly handlePlayTrack: (track: TrackResult) => Promise<void>
-  readonly handlePause: () => void
   readonly handleNavigateArtist: (payload: {
     readonly artistId: string | null
     readonly name: string
@@ -318,10 +317,6 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     })
   }
 
-  const handlePause = (): void => {
-    void playbackStore.pause()
-  }
-
   const handleNavigateArtist = (payload: {
     readonly artistId: string | null
     readonly name: string
@@ -470,7 +465,6 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     handleSelect,
     handleEnterKey,
     handlePlayTrack,
-    handlePause,
     handleNavigateArtist,
     handleNavigateAlbum,
     handleNavigateTidalAlbum,

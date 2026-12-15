@@ -3,6 +3,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
+import { localTrackSearchResponse } from '../helpers/fixtures.ts'
 
 const DESKTOP = { width: 1280, height: 800 }
 const PHONE = { width: 375, height: 812 }
@@ -59,6 +60,15 @@ test.describe('Icon button pressed feedback on a touch phone (375px)', () => {
         page,
         page.getByTestId('album-list-row').first().getByTestId(testId),
       )
+    })
+  }
+
+  for (const testId of ['track-row-play', 'track-row-add-to-queue'] as const) {
+    test(`the search result ${testId} fades while pressed`, async ({ page }) => {
+      await setupApiMocks(page, { search: localTrackSearchResponse })
+      await page.goto('/?q=test&full=true')
+
+      await expectPressedFeedback(page, page.getByTestId(testId))
     })
   }
 })

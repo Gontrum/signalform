@@ -49,11 +49,8 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'search-input',
       'artist-result-item > button',
       'tag-result-item > button',
-      'results-list > listbox',
-      'track-artist-link',
-      'add-to-queue-button',
-      'play-button-track-local-1',
-      'play-button-track-tidal-1',
+      'track-row-play',
+      'track-row-add-to-queue',
       'album-result-item-album-local-1',
       'play-album-button-album-local-1',
       'add-album-to-queue-button-album-local-1',
@@ -301,6 +298,22 @@ for (const viewport of VIEWPORTS) {
         )
       })
     }
+
+    test('Tab walks through every track row and on to the albums', async ({ page }) => {
+      await openFocusScreen(page, screenNamed('search results'), viewport.name)
+
+      const labels = labelsOf(await walkFocusByTab(page))
+      const firstRow = labels.indexOf('track-row-play')
+
+      expect(labels.slice(firstRow, firstRow + 5)).toEqual([
+        'track-row-play',
+        'track-row-add-to-queue',
+        'track-row-play',
+        'track-row-add-to-queue',
+        'album-result-item-album-local-1',
+      ])
+      expect(labels.filter((label) => label === 'track-row-play')).toHaveLength(2)
+    })
 
     test('without a photo only the filled artist radio button is white, and inside', async ({
       page,

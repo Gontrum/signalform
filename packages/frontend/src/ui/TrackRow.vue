@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref } from 'vue'
 import { formatSeconds, type AudioQuality } from '@signalform/shared'
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
 import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
+import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import QualityBadge from '@/ui/QualityBadge.vue'
 
 const props = withDefaults(
@@ -19,6 +20,7 @@ const props = withDefaults(
     readonly durationSeconds?: number
     readonly currentState?: 'playing' | 'paused'
     readonly queueState?: 'idle' | 'success' | 'error'
+    readonly pending?: boolean
     readonly disabled?: boolean
   }>(),
   {
@@ -51,40 +53,14 @@ const isPlaying = computed((): boolean => props.currentState === 'playing')
 const hasBadge = computed((): boolean => props.source !== 'unknown' || props.quality !== undefined)
 const hasDuration = computed((): boolean => props.durationSeconds > 0)
 
-// Replacer functions, because a replacement string would turn "Ca$$h" into "Ca$h".
-const rowLabel = computed((): string => {
-  if (props.artist === '') {
-    return t(isPlaying.value ? 'album.pauseTrack' : 'album.playTrack').replace(
-      '{title}',
-      () => props.title,
-    )
-  }
-  return t(isPlaying.value ? 'home.pauseTrack' : 'home.playTrack')
-    .replace('{name}', () => props.artist)
-    .replace('{title}', () => props.title)
-})
+const actionLabel = computed((): string =>
+  t(isPlaying.value ? 'nowPlaying.pause' : 'nowPlaying.play'),
+)
 
+// A replacer function, because a replacement string would turn "Ca$$h" into "Ca$h".
 const queueLabel = computed((): string =>
   t('home.addTrackToQueue').replace('{title}', () => props.title),
 )
-
-const id = useId()
-const albumId = `${id}-album`
-const badgeId = `${id}-badge`
-const noteId = `${id}-note`
-const durationId = `${id}-duration`
-
-// The aria-label replaces the button's content for screen readers; the
-// description is what still announces these details.
-const descriptionIds = computed((): string | undefined => {
-  const ids = [
-    ...(props.album !== '' ? [albumId] : []),
-    ...(hasBadge.value ? [badgeId] : []),
-    ...(props.note !== '' ? [noteId] : []),
-    ...(hasDuration.value ? [durationId] : []),
-  ]
-  return ids.length > 0 ? ids.join(' ') : undefined
-})
 
 const handleRowClick = (): void => {
   if (isPlaying.value) {
@@ -109,15 +85,15 @@ const handleRowClick = (): void => {
       type="button"
       data-testid="track-row-play"
       :class="[
-        'flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors -outline-offset-2 active:opacity-50 disabled:cursor-not-allowed disabled:opacity-50',
+        'relative flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors -outline-offset-2 active:opacity-50 disabled:cursor-not-allowed disabled:opacity-50',
         isCurrent ? 'enabled:hover:bg-accent-100' : 'enabled:hover:bg-neutral-50',
       ]"
       :disabled="disabled"
-      :aria-label="rowLabel"
-      :aria-describedby="descriptionIds"
       :aria-current="isCurrent ? 'true' : undefined"
+      :aria-busy="pending ? 'true' : undefined"
       @click="handleRowClick"
     >
+      <span data-testid="track-row-action" class="sr-only">{{ actionLabel }}</span>
       <span
         v-if="coverArtUrl"
         data-testid="track-row-cover"
@@ -160,20 +136,12 @@ const handleRowClick = (): void => {
             data-testid="track-row-subline"
             class="min-w-0 truncate text-xs text-neutral-600"
           >
-            {{ artist }}{{ artist && album ? ' · ' : ''
-            }}<span v-if="album" :id="albumId">{{ album }}</span>
+            {{ artist }}{{ artist && album ? ' · ' : '' }}{{ album }}
           </span>
-          <QualityBadge
-            v-if="hasBadge"
-            :id="badgeId"
-            class="shrink-0"
-            :source="source"
-            :quality="quality"
-          />
+          <QualityBadge v-if="hasBadge" class="shrink-0" :source="source" :quality="quality" />
         </span>
         <span
           v-if="note"
-          :id="noteId"
           data-testid="track-row-note"
           class="mt-0.5 block text-xs text-neutral-600"
         >
@@ -182,12 +150,19 @@ const handleRowClick = (): void => {
       </span>
 
       <span
-        v-if="hasDuration"
-        :id="durationId"
-        data-testid="track-row-duration"
-        class="shrink-0 text-xs tabular-nums text-neutral-600"
+        v-if="hasDuration || pending"
+        class="relative flex shrink-0 items-center justify-center text-xs tabular-nums text-neutral-600"
       >
-        {{ formatSeconds(durationSeconds) }}
+        <span v-if="hasDuration" data-testid="track-row-duration" :class="{ 'opacity-0': pending }">
+          {{ formatSeconds(durationSeconds) }}
+        </span>
+        <LoadingSpinner
+          v-if="pending"
+          data-testid="track-row-pending"
+          size="sm"
+          :announce="false"
+          :class="{ 'absolute inset-0 m-auto': hasDuration }"
+        />
       </span>
     </button>
 

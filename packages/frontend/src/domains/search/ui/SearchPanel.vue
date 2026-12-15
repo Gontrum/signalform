@@ -42,7 +42,6 @@ const {
   handleSelect,
   handleEnterKey,
   handlePlayTrack,
-  handlePause,
   handleNavigateArtist,
   handleNavigateAlbum,
   handleNavigateTidalAlbum,
@@ -372,7 +371,6 @@ const columnClass = computed(() =>
               :artists="displayedArtists"
               :tags="displayedTags"
               @play="handlePlayTrack"
-              @pause="handlePause"
               @play-album="handlePlayAlbum"
               @navigate-artist="handleNavigateArtist"
               @navigate-album="handleNavigateAlbum"

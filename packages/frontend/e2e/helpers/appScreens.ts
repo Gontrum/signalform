@@ -57,10 +57,8 @@ export const appScreens: readonly AppScreen[] = [
     expectedTestIds: [
       'back-button',
       'genre-radio-from-search-button',
-      'track-artist-link',
-      'add-to-queue-button',
-      'play-button-track-local-1',
-      'play-button-track-tidal-1',
+      'track-row-play',
+      'track-row-add-to-queue',
       ...BOTTOM_CHROME_TEST_IDS,
     ],
   },

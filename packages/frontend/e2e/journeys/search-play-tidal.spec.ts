@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test'
 import { setupApiMocks, captureRequest } from '../helpers/mockApi.ts'
 import { tidalTrackSearchResponse, tidalTrack } from '../helpers/fixtures.ts'
 
-test('Journey 2: search for a Tidal track and click Play → POST /api/queue/insert-and-play with tidal:// URL', async ({
+test('Journey 2: search for a Tidal track and tap its row → POST /api/queue/insert-and-play with tidal:// URL', async ({
   page,
 }) => {
   await setupApiMocks(page, { search: tidalTrackSearchResponse })
@@ -26,7 +26,7 @@ test('Journey 2: search for a Tidal track and click Play → POST /api/queue/ins
   })
   await expect(page.getByTestId(`result-item-${tidalTrack.id}`)).toBeVisible()
 
-  await page.getByTestId(`play-button-${tidalTrack.id}`).click()
+  await page.getByTestId(`result-item-${tidalTrack.id}`).getByTestId('track-row-play').click()
 
   const request = await playRequestPromise
   expect(tidalTrack.url).toContain('tidal://')

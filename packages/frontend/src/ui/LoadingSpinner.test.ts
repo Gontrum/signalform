@@ -68,6 +68,17 @@ describe('LoadingSpinner', () => {
     )
   })
 
+  it.each([
+    ['current', 'inline-block'],
+    ['neutral-900', 'block'],
+    ['accent-400', 'block'],
+  ] as const)('is a span, valid inside a button, shown as %s -> %s', (color, display) => {
+    const wrapper = mount(LoadingSpinner, { props: { color } })
+
+    expect(wrapper.element.tagName).toBe('SPAN')
+    expect(wrapper.classes()).toContain(display)
+  })
+
   it('omits role="status" and the sr-only text when announce is false', () => {
     const wrapper = mount(LoadingSpinner, { props: { announce: false } })
 

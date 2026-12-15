@@ -3,7 +3,6 @@ import type { Page } from '@playwright/test'
 export interface FocusedElement {
   readonly label: string
   readonly isRepeat: boolean
-  readonly isInListbox: boolean
   readonly outlineStyle: string
   readonly outlineWidth: string
   readonly outlineColor: string
@@ -147,7 +146,6 @@ const readFocusedElement = async (page: Page): Promise<FocusedElement | undefine
     return {
       label: describe(focused),
       isRepeat,
-      isInListbox: focused.closest('[role="listbox"]') !== null,
       outlineStyle: style.outlineStyle,
       outlineWidth: style.outlineWidth,
       outlineColor: style.outlineColor,
@@ -157,25 +155,6 @@ const readFocusedElement = async (page: Page): Promise<FocusedElement | undefine
       coveredBy,
     }
   })
-
-// Headless UI's ListboxOptions swallows every Tab pressed inside it, so the
-// track rows and everything after them are only reachable by script.
-const focusNextTabbable = async (page: Page): Promise<void> => {
-  await page.evaluate(() => {
-    const tabbables = [
-      ...document.querySelectorAll<HTMLElement>(
-        'a[href], button, input, select, textarea, [tabindex]',
-      ),
-    ].filter(
-      (element) =>
-        element.tabIndex >= 0 &&
-        !element.matches(':disabled') &&
-        element.getClientRects().length > 0,
-    )
-    const current = tabbables.findIndex((element) => element === document.activeElement)
-    tabbables[current + 1]?.focus()
-  })
-}
 
 /**
  * Presses Tab until an already visited element is focused again. Focus passes
@@ -188,12 +167,8 @@ export const walkFocusByTab = async (page: Page): Promise<readonly FocusedElemen
 
   for (let press = 0; press < MAX_TAB_PRESSES; press += 1) {
     await page.keyboard.press('Tab')
-    let current = await readFocusedElement(page)
+    const current = await readFocusedElement(page)
 
-    if (current?.isRepeat === true && current.isInListbox) {
-      await focusNextTabbable(page)
-      current = await readFocusedElement(page)
-    }
     if (current === undefined) {
       bodyPasses += 1
       if (bodyPasses > 2) {

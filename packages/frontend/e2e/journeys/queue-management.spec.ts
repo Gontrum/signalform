@@ -30,12 +30,12 @@ test('Journey 5: search → Add to Queue → navigate to /queue → click track 
   await expect(page.getByTestId('full-results-list')).toBeVisible({
     timeout: 5000,
   })
-  await expect(page.getByTestId('add-to-queue-button').first()).toBeVisible({
+  await expect(page.getByTestId('track-row-add-to-queue').first()).toBeVisible({
     timeout: 5000,
   })
 
   const addToQueueRequestPromise = captureRequest(page, '/api/queue/add')
-  await page.getByTestId('add-to-queue-button').first().click()
+  await page.getByTestId('track-row-add-to-queue').first().click()
   const addRequest = await addToQueueRequestPromise
   expect(addRequest.postDataJSON()).toBeDefined()
 

@@ -5,6 +5,7 @@ import type { QueueTrack } from '@signalform/shared'
 import {
   createAlsoAvailableText,
   createTrackAnnouncement,
+  getTrackPlaybackState,
   mapQueueTracksToQueuePreview,
 } from './service'
 import type { TrackInfo } from './types'
@@ -195,5 +196,36 @@ describe('createAlsoAvailableText', () => {
     ).toBe('')
     expect(createAlsoAvailableText(english, trackWith('qobuz', undefined))).toBe('')
     expect(createAlsoAvailableText(english, null)).toBe('')
+  })
+})
+
+describe('getTrackPlaybackState', () => {
+  const url = 'tidal://123.flc'
+  const playing = { currentTrackUrl: url, isPlaying: true, isPaused: false }
+  const paused = { currentTrackUrl: url, isPlaying: false, isPaused: true }
+  const stopped = { currentTrackUrl: url, isPlaying: false, isPaused: false }
+
+  it('returns playing for the current track while it plays', () => {
+    expect(getTrackPlaybackState(url, playing)).toBe('playing')
+  })
+
+  it('returns paused for the current track while it is paused', () => {
+    expect(getTrackPlaybackState(url, paused)).toBe('paused')
+  })
+
+  it('returns undefined for the current track once playback stopped', () => {
+    expect(getTrackPlaybackState(url, stopped)).toBeUndefined()
+  })
+
+  it.each([playing, paused])('returns undefined for another url (%o)', (playback) => {
+    expect(getTrackPlaybackState('tidal://456.flc', playback)).toBeUndefined()
+  })
+
+  it.each([playing, paused])('never matches two empty urls (%o)', (playback) => {
+    expect(getTrackPlaybackState('', { ...playback, currentTrackUrl: '' })).toBeUndefined()
+  })
+
+  it.each([playing, paused])('returns undefined without a current track (%o)', (playback) => {
+    expect(getTrackPlaybackState(url, { ...playback, currentTrackUrl: undefined })).toBeUndefined()
   })
 })

@@ -103,12 +103,6 @@ interface MeasuredControl {
   readonly height: number
 }
 
-const KNOWN_VIOLATIONS: Readonly<Record<string, readonly string[]>> = {
-  'search results': ['track-artist-link'],
-}
-
-const knownViolations = ({ name }: AppScreen): readonly string[] => KNOWN_VIOLATIONS[name] ?? []
-
 const measureControls = async (page: Page): Promise<readonly MeasuredControl[]> =>
   await page.locator(CONTROL_SELECTOR).evaluateAll((elements) =>
     elements.flatMap((element) => {
@@ -235,18 +229,11 @@ const openPhoneScreen = async (page: Page, screen: AppScreen): Promise<void> => 
   }
 }
 
-const phoneScreenTitle = (screen: AppScreen): string =>
-  knownViolations(screen).length === 0
-    ? `controls on ${screen.name} are at least 44x44px`
-    : `controls on ${screen.name} are at least 44x44px (known violations: ${knownViolations(screen).join(', ')})`
-
 test.describe('Touch Target Sizes (phone 375px)', () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
 
   for (const screen of appScreens) {
-    const register = knownViolations(screen).length === 0 ? test : test.fixme
-
-    register(phoneScreenTitle(screen), async ({ page }) => {
+    test(`controls on ${screen.name} are at least 44x44px`, async ({ page }) => {
       await openPhoneScreen(page, screen)
       const controls = await measureControls(page)
 

@@ -208,8 +208,8 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     await page.getByTestId('search-input').press('Enter')
 
     await expect(page.getByTestId('tidal-unavailable-warning')).toBeVisible()
-    await expect(page.getByTestId('also-available')).toBeVisible()
-    await expect(page.getByTestId('track-duration')).toBeVisible()
+    await expect(page.getByTestId('track-row-note')).toBeVisible()
+    await expect(page.getByTestId('track-row-duration')).toBeVisible()
     await expect(page.getByTestId('play-album-text')).toHaveCount(2)
     const albumBadge = page.getByRole('img', { name: 'Source: Tidal', exact: true })
     await expect(albumBadge).toHaveCount(1)
@@ -219,12 +219,30 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
 
     await expectSufficientContrast(page, [
       'Tidal is currently unavailable.',
-      'data-testid="also-available"',
-      'data-testid="track-duration"',
+      'data-testid="track-row-note"',
+      'data-testid="track-row-duration"',
       'data-testid="play-album-text"',
       'aria-label="Source: Tidal"',
     ])
   })
+
+  for (const status of ['playing', 'paused'] as const) {
+    test(`search results with the ${status} track marked`, async ({ page }) => {
+      await setupApiMocks(page, {
+        search: searchWithTidalNotice,
+        playbackStatus: { ...playingStatus, status },
+      })
+      await page.goto('/?q=test&full=true')
+      await expect(page.getByTestId('track-row-play')).toHaveAttribute('aria-current', 'true')
+
+      await expectSufficientContrast(page, [
+        'data-testid="track-row-title"',
+        'data-testid="track-row-subline"',
+        'data-testid="track-row-note"',
+        'data-testid="track-row-duration"',
+      ])
+    })
+  }
 
   test('search hint below the minimum query length', async ({ page }) => {
     await setupApiMocks(page, {})

@@ -1078,7 +1078,7 @@ describe('SearchPanel', () => {
       await nextTick()
       await new Promise((resolve) => setTimeout(resolve, 50))
 
-      const addButton = context.wrapper.find('[data-testid="add-to-queue-button"]')
+      const addButton = context.wrapper.find('[data-testid="track-row-add-to-queue"]')
       expect(addButton.exists()).toBe(true)
       await addButton.trigger('click')
       await nextTick()
@@ -1119,13 +1119,13 @@ describe('SearchPanel', () => {
       await nextTick()
       await new Promise((resolve) => setTimeout(resolve, 50))
 
-      const addButton = context.wrapper.find('[data-testid="add-to-queue-button"]')
+      const addButton = context.wrapper.find('[data-testid="track-row-add-to-queue"]')
       expect(addButton.exists()).toBe(true)
       await addButton.trigger('click')
       await nextTick()
 
       expect(queueApi.addToQueue).toHaveBeenCalledWith('file:///music/track3.flac')
-      const errorIndicator = context.wrapper.find('[data-testid="add-to-queue-error"]')
+      const errorIndicator = context.wrapper.find('[data-testid="track-row-queue-error"]')
       expect(errorIndicator.exists()).toBe(true)
     })
 

@@ -315,7 +315,6 @@ export type MessageKey =
   | 'album.titleFallback'
   | 'nowPlaying.dismissError'
   | 'nowPlaying.lmsConnecting'
-  | 'home.playing'
   | 'source.local'
   | 'source.qobuz'
   | 'source.tidal'
@@ -385,12 +384,9 @@ export type MessageKey =
   | 'home.autocompleteLabel'
   | 'home.searchForQuery'
   | 'home.addTrackToQueue'
-  | 'home.playTrack'
-  | 'home.pauseTrack'
   | 'home.playAlbumAria'
   | 'home.goToArtistAria'
   | 'album.playTrack'
-  | 'album.pauseTrack'
   | 'nowPlaying.play'
   | 'nowPlaying.pause'
   | 'nowPlaying.skipPrevious'
@@ -727,7 +723,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'album.titleFallback': 'Album',
     'nowPlaying.dismissError': 'Dismiss',
     'nowPlaying.lmsConnecting': 'Connecting…',
-    'home.playing': 'Playing…',
     'source.local': 'Local',
     'source.qobuz': 'Qobuz',
     'source.tidal': 'Tidal',
@@ -801,12 +796,9 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.autocompleteLabel': 'Autocomplete suggestions',
     'home.searchForQuery': 'Search for {query}',
     'home.addTrackToQueue': 'Add {title} to queue',
-    'home.playTrack': 'Play {title} by {name}',
-    'home.pauseTrack': 'Pause {title} by {name}',
     'home.playAlbumAria': 'Play album {title}',
     'home.goToArtistAria': 'Go to artist {name}',
     'album.playTrack': 'Play {title}',
-    'album.pauseTrack': 'Pause {title}',
     'nowPlaying.play': 'Play',
     'nowPlaying.pause': 'Pause',
     'nowPlaying.skipPrevious': 'Skip to previous track',
@@ -1146,7 +1138,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'album.titleFallback': 'Album',
     'nowPlaying.dismissError': 'Ausblenden',
     'nowPlaying.lmsConnecting': 'Verbindung wird hergestellt…',
-    'home.playing': 'Wird gestartet…',
     'source.local': 'Lokal',
     'source.qobuz': 'Qobuz',
     'source.tidal': 'Tidal',
@@ -1223,12 +1214,9 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.autocompleteLabel': 'Suchvorschläge',
     'home.searchForQuery': 'Nach {query} suchen',
     'home.addTrackToQueue': '{title} zur Warteschlange hinzufügen',
-    'home.playTrack': '{title} von {name} abspielen',
-    'home.pauseTrack': '{title} von {name} pausieren',
     'home.playAlbumAria': 'Album abspielen: {title}',
     'home.goToArtistAria': 'Zum Künstler {name}',
     'album.playTrack': '{title} abspielen',
-    'album.pauseTrack': '{title} pausieren',
     'nowPlaying.play': 'Abspielen',
     'nowPlaying.pause': 'Pause',
     'nowPlaying.skipPrevious': 'Zum vorherigen Titel springen',

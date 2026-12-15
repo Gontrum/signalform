@@ -1,6 +1,6 @@
 import type { PlayerStatusPayload, QueuePreviewItem, QueueTrack } from '@signalform/shared'
 import { getSourceLabel, type SourceTranslator } from '@/utils/sourceInfo'
-import type { PlaybackStatus, TrackInfo } from './types'
+import type { PlaybackSnapshot, PlaybackStatus, TrackInfo, TrackPlaybackState } from './types'
 
 type PlaybackState = {
   readonly isPlaying: boolean
@@ -17,6 +17,21 @@ export const getPlaybackState = (status: PlaybackStatus): PlaybackState => {
   }
 
   return { isPlaying: false, isPaused: false }
+}
+
+export const getTrackPlaybackState = (
+  trackUrl: string,
+  playback: PlaybackSnapshot,
+): TrackPlaybackState | undefined => {
+  if (trackUrl === '' || playback.currentTrackUrl !== trackUrl) {
+    return undefined
+  }
+
+  if (playback.isPlaying) {
+    return 'playing'
+  }
+
+  return playback.isPaused ? 'paused' : undefined
 }
 
 export const normalizeCurrentTime = (status: PlaybackStatus, currentTime: number): number =>

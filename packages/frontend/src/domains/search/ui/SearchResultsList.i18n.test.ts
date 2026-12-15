@@ -1,6 +1,6 @@
 /**
- * Translated visible text in search results: the source tooltip, the
- * "also available on" line, the album source badge and the busy play button.
+ * Translated visible text in search results: the "also available on" line and
+ * the album source badge.
  *
  * Own file because SearchResultsList.test.ts is already 58 KB. Mirrors that
  * file's mocking approach.
@@ -99,27 +99,12 @@ const mountResults = async (
   return wrapper
 }
 
-const sourceTooltipOf = (wrapper: VueWrapper, resultId: string): string | undefined =>
-  wrapper.find(`[data-testid="result-item-${resultId}"]`).find('span[title]').attributes('title')
-
 const alsoAvailableOf = (wrapper: VueWrapper): string =>
-  wrapper.find('[data-testid="also-available"]').text()
+  wrapper.find('[data-testid="track-row-note"]').text()
 
 describe('SearchResultsList — translated source information', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-  })
-
-  it('renders the source tooltip in English', async () => {
-    const wrapper = await mountResults('en', { results: [localTrack] })
-
-    expect(sourceTooltipOf(wrapper, 'local-1')).toBe('Playing from Local library')
-  })
-
-  it('renders the source tooltip in German', async () => {
-    const wrapper = await mountResults('de', { results: [localTrack] })
-
-    expect(sourceTooltipOf(wrapper, 'local-1')).toBe('Wird aus der lokalen Bibliothek abgespielt')
   })
 
   it('lists the other sources in an English sentence', async () => {
@@ -155,7 +140,7 @@ describe('SearchResultsList — translated source information', () => {
       results: [{ ...localTrack, availableSources: [{ source: 'local', url: 'track://local-1' }] }],
     })
 
-    expect(wrapper.find('[data-testid="also-available"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="track-row-note"]').exists()).toBe(false)
   })
 })
 
@@ -189,33 +174,6 @@ describe('SearchResultsList — translated album source badge', () => {
   )
 })
 
-describe('SearchResultsList — translated busy play button', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  const mountWhileLoading = async (language: Language): Promise<VueWrapper> => {
-    const wrapper = await mountResults(language, { results: [localTrack] })
-    usePlaybackStore().$patch({ isLoading: true })
-    await nextTick()
-    return wrapper
-  }
-
-  it.each([
-    ['en', 'Playing…'],
-    ['de', 'Wird gestartet…'],
-  ] as const)(
-    'names the busy play button by its caption alone in %s',
-    async (language, caption) => {
-      const button = (await mountWhileLoading(language)).get('[data-testid="play-button-local-1"]')
-
-      expect(button.attributes('aria-label')).toBeUndefined()
-      expect(button.text()).toBe(caption)
-      expect(button.find('[role="status"]').exists()).toBe(false)
-    },
-  )
-})
-
 const secondTrack: TrackResult = {
   id: 'local-2',
   title: 'Angel',
@@ -234,19 +192,19 @@ describe('SearchResultsList — translated accessible names', () => {
     vi.clearAllMocks()
   })
 
-  it('names the results listbox and the album section in English', async () => {
+  it('names the results list and the album section in English', async () => {
     const wrapper = await mountResults('en', { results: [localTrack], albums: [streamingAlbum] })
 
-    expect(wrapper.find('[data-testid="results-list"] > ul').attributes('aria-label')).toBe(
+    expect(wrapper.find('ul[data-testid="results-list"]').attributes('aria-label')).toBe(
       'Search results',
     )
     expect(wrapper.find('[data-testid="albums-list"]').attributes('aria-label')).toBe('Albums')
   })
 
-  it('names the results listbox and the album section in German', async () => {
+  it('names the results list and the album section in German', async () => {
     const wrapper = await mountResults('de', { results: [localTrack], albums: [streamingAlbum] })
 
-    expect(wrapper.find('[data-testid="results-list"] > ul').attributes('aria-label')).toBe(
+    expect(wrapper.find('ul[data-testid="results-list"]').attributes('aria-label')).toBe(
       'Suchergebnisse',
     )
     expect(wrapper.find('[data-testid="albums-list"]').attributes('aria-label')).toBe('Alben')
@@ -255,7 +213,7 @@ describe('SearchResultsList — translated accessible names', () => {
   it('names each track in the English add-to-queue label', async () => {
     const wrapper = await mountResults('en', { results: [localTrack, secondTrack] })
 
-    expect(ariaLabelsOf(wrapper, '[data-testid="add-to-queue-button"]')).toEqual([
+    expect(ariaLabelsOf(wrapper, '[data-testid="track-row-add-to-queue"]')).toEqual([
       'Add Teardrop to queue',
       'Add Angel to queue',
     ])
@@ -264,54 +222,10 @@ describe('SearchResultsList — translated accessible names', () => {
   it('names each track in the German add-to-queue label', async () => {
     const wrapper = await mountResults('de', { results: [localTrack, secondTrack] })
 
-    expect(ariaLabelsOf(wrapper, '[data-testid="add-to-queue-button"]')).toEqual([
+    expect(ariaLabelsOf(wrapper, '[data-testid="track-row-add-to-queue"]')).toEqual([
       'Teardrop zur Warteschlange hinzufügen',
       'Angel zur Warteschlange hinzufügen',
     ])
-  })
-
-  it('names each track in the English play label', async () => {
-    const wrapper = await mountResults('en', { results: [localTrack, secondTrack] })
-
-    expect(ariaLabelsOf(wrapper, 'button[data-testid^="play-button-"]')).toEqual([
-      'Play Teardrop by Massive Attack',
-      'Play Angel by Massive Attack',
-    ])
-  })
-
-  it('names each track in the German play label', async () => {
-    const wrapper = await mountResults('de', { results: [localTrack, secondTrack] })
-
-    expect(ariaLabelsOf(wrapper, 'button[data-testid^="play-button-"]')).toEqual([
-      'Teardrop von Massive Attack abspielen',
-      'Angel von Massive Attack abspielen',
-    ])
-  })
-
-  // The play/pause pair swaps per row, so the pause state needs its own key.
-  const pauseLabel = async (language: Language): Promise<string | undefined> => {
-    const wrapper = await mountResults(language, { results: [localTrack, secondTrack] })
-    await flushPromises()
-    usePlaybackStore().$patch({
-      currentTrack: {
-        id: localTrack.id,
-        title: localTrack.title,
-        artist: localTrack.artist,
-        album: localTrack.album,
-        url: localTrack.url,
-        source: 'local',
-      },
-      isPlaying: true,
-      isPaused: false,
-    })
-    await nextTick()
-
-    return wrapper.find('[data-testid="pause-button-local-1"]').attributes('aria-label')
-  }
-
-  it('labels the pause button of the playing row in both languages', async () => {
-    expect(await pauseLabel('en')).toBe('Pause Teardrop by Massive Attack')
-    expect(await pauseLabel('de')).toBe('Teardrop von Massive Attack pausieren')
   })
 
   const artists: readonly ArtistResult[] = [

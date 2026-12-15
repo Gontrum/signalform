@@ -16,6 +16,8 @@ import { setupApiMocks } from '../helpers/mockApi.ts'
 import {
   populatedAutocompleteResponse,
   emptyAutocompleteResponse,
+  localTrack,
+  populatedSearchResponse,
   singleTrackQueueResponse,
   twoUsersResponse,
 } from '../helpers/fixtures.ts'
@@ -157,6 +159,40 @@ for (const breakpoint of breakpoints) {
 
           expect(emptyStateResults.violations).toEqual([])
         }
+      })
+    }
+  })
+}
+
+for (const breakpoint of breakpoints) {
+  test.describe(`a11y of the search track rows — ${breakpoint.name}`, () => {
+    test.use({ viewport: { width: breakpoint.width, height: breakpoint.height } })
+
+    for (const status of ['playing', 'paused'] as const) {
+      test(`rows with the ${status} track marked have no violations`, async ({ page }) => {
+        await setupApiMocks(page, {
+          search: { ...populatedSearchResponse, albums: [] },
+          playbackStatus: {
+            ...playingStatusWithProgressResponse,
+            status,
+            currentTrack: { ...localTrack, id: '4711', duration: 240 },
+          },
+        })
+        await page.goto('/?q=nova&full=true')
+        const list = page.getByRole('list', { name: 'Search results', exact: true })
+        await expect(list.getByRole('listitem')).toHaveCount(2)
+        await expect(page.getByTestId('track-row-play').first()).toHaveAttribute(
+          'aria-current',
+          'true',
+        )
+        await list.evaluate((el) => el.scrollIntoView({ block: 'end' }))
+        await page.waitForTimeout(300)
+
+        const results = await new AxeBuilder({ page })
+          .exclude('.vue-devtools__anchor-btn')
+          .analyze()
+
+        expect(results.violations).toEqual([])
       })
     }
   })

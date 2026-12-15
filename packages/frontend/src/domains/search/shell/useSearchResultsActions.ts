@@ -20,11 +20,8 @@ type UseSearchResultsActionsArgs = {
 
 type UseSearchResultsActionsResult = {
   readonly playbackStore: ReturnType<typeof usePlaybackStore>
-  readonly selectedTrack: Ref<TrackResult | null>
   readonly coverErrors: Ref<Record<string, boolean>>
   readonly tidalFallbackCovers: Ref<Record<string, string>>
-  readonly trackQueueSuccess: ReturnType<typeof useTransientSet<string>>
-  readonly trackQueueError: ReturnType<typeof useTransientSet<string>>
   readonly albumQueueSuccess: ReturnType<typeof useTransientSet<string>>
   readonly albumQueueError: ReturnType<typeof useTransientSet<string>>
   readonly playTrackListSuccess: ReturnType<typeof useTransientSet<string>>
@@ -32,7 +29,7 @@ type UseSearchResultsActionsResult = {
   readonly addTrackListQueueSuccess: ReturnType<typeof useTransientSet<string>>
   readonly addTrackListQueueError: ReturnType<typeof useTransientSet<string>>
   readonly artistImageState: Ref<{ readonly getImage: (name: string) => string | null }>
-  readonly isTrackPlaying: (track: TrackResult) => boolean
+  readonly trackQueueState: (track: TrackResult) => 'idle' | 'success' | 'error'
   readonly onAlbumCoverError: (albumId: string) => void
   readonly onAlbumCoverLoad: (event: Event, album: AlbumResult) => void
   readonly handleAddToQueue: (result: TrackResult) => Promise<void>
@@ -57,7 +54,6 @@ type UseSearchResultsActionsResult = {
     trackUrls: ReadonlyArray<string> | undefined,
     albumId: string,
   ) => Promise<void>
-  readonly handleSelect: (track: TrackResult, onPlay: (track: TrackResult) => void) => void
 }
 
 const LMS_PLACEHOLDER_SIZE = 512
@@ -67,7 +63,6 @@ export const useSearchResultsActions = ({
 }: UseSearchResultsActionsArgs): UseSearchResultsActionsResult => {
   const playbackStore = usePlaybackStore()
   const queueStore = useQueueStore()
-  const selectedTrack = ref<TrackResult | null>(null)
   const coverErrors = ref<Record<string, boolean>>({})
   const tidalFallbackCovers = ref<Record<string, string>>({})
   const tidalArtistSearchCache = ref<Record<string, string>>({})
@@ -103,8 +98,12 @@ export const useSearchResultsActions = ({
     { immediate: true },
   )
 
-  const isTrackPlaying = (track: TrackResult): boolean =>
-    playbackStore.isCurrentlyPlaying && playbackStore.currentTrack?.id === track.id
+  const trackQueueState = (track: TrackResult): 'idle' | 'success' | 'error' => {
+    if (trackQueueSuccess.items.value.has(track.id)) {
+      return 'success'
+    }
+    return trackQueueError.items.value.has(track.id) ? 'error' : 'idle'
+  }
 
   const onAlbumCoverError = (albumId: string): void => {
     coverErrors.value = { ...coverErrors.value, [albumId]: true }
@@ -237,18 +236,10 @@ export const useSearchResultsActions = ({
     }
   }
 
-  const handleSelect = (track: TrackResult, onPlay: (track: TrackResult) => void): void => {
-    selectedTrack.value = track
-    onPlay(track)
-  }
-
   return {
     playbackStore,
-    selectedTrack,
     coverErrors,
     tidalFallbackCovers,
-    trackQueueSuccess,
-    trackQueueError,
     albumQueueSuccess,
     albumQueueError,
     playTrackListSuccess,
@@ -256,7 +247,7 @@ export const useSearchResultsActions = ({
     addTrackListQueueSuccess,
     addTrackListQueueError,
     artistImageState,
-    isTrackPlaying,
+    trackQueueState,
     onAlbumCoverError,
     onAlbumCoverLoad,
     handleAddToQueue,
@@ -265,6 +256,5 @@ export const useSearchResultsActions = ({
     handlePlayTidalSearchAlbum,
     handleAddTrackListToQueue,
     handleAddTidalSearchAlbumToQueue,
-    handleSelect,
   }
 }

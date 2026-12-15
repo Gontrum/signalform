@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Listbox, ListboxOptions, ListboxOption } from '@headlessui/vue'
-import { formatSeconds } from '@signalform/shared'
 import type { TrackResult, AlbumResult, ArtistResult } from '../core/types'
 import type { TagSearchMatch } from '../shell/useSearchPanel'
 import QualityBadge from '@/ui/QualityBadge.vue'
-import LoadingSpinner from '@/ui/LoadingSpinner.vue'
+import TrackRow from '@/ui/TrackRow.vue'
 import AlbumActionButtons from './AlbumActionButtons.vue'
-import { getSourceTooltip } from '@/utils/sourceInfo'
 import { createAlsoAvailableText, createTrackAnnouncement } from '@/domains/playback/core/service'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import { useI18nStore } from '@/app/i18nStore'
-import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
+import { useTrackRowPlayback } from '@/domains/playback/shell/useTrackRowPlayback'
 import { useSearchResultsActions } from '../shell/useSearchResultsActions'
 import { buildSearchRouteQuery } from '../core/route-query'
 
@@ -25,7 +22,6 @@ interface Props {
 
 interface Emits {
   (event: 'play', track: TrackResult): void
-  (event: 'pause'): void
   (event: 'play-album', albumId: string): void
   (
     event: 'navigate-artist',
@@ -53,11 +49,8 @@ const i18nStore = useI18nStore()
 const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
 const {
   playbackStore,
-  selectedTrack,
   coverErrors,
   tidalFallbackCovers,
-  trackQueueSuccess,
-  trackQueueError,
   albumQueueSuccess,
   albumQueueError,
   playTrackListSuccess,
@@ -65,7 +58,7 @@ const {
   addTrackListQueueSuccess,
   addTrackListQueueError,
   artistImageState,
-  isTrackPlaying,
+  trackQueueState,
   onAlbumCoverError,
   onAlbumCoverLoad,
   handleAddToQueue,
@@ -74,15 +67,12 @@ const {
   handlePlayTidalSearchAlbum,
   handleAddTrackListToQueue,
   handleAddTidalSearchAlbumToQueue,
-  handleSelect: selectTrack,
 } = useSearchResultsActions({ artists: props.artists })
 
-const handlePlay = (track: TrackResult) => {
-  emit('play', track)
-}
+const { rowState, isRowPending, tapRow } = useTrackRowPlayback()
 
-const handlePause = () => {
-  emit('pause')
+const handleTrackTap = (track: TrackResult): void => {
+  tapRow({ key: track.id, url: track.url, play: () => emit('play', track) })
 }
 
 const handlePlayAlbum = (albumId: string) => {
@@ -158,30 +148,8 @@ const tagAlbumCountLabel = (tag: TagSearchMatch): string => {
   return buildCountLabel(tag.albumCount, albumCountOne, albumCountOther, i18nStore.currentLanguage)
 }
 
-const handleSelect = (track: TrackResult): void => {
-  selectTrack(track, (nextTrack) => emit('play', nextTrack))
-}
-
-const sourceTooltip = (source: string): string => getSourceTooltip(t, source)
-
 const viewArtistAriaLabel = (artist: ArtistResult): string =>
   t('home.viewArtist').replace('{name}', artist.name)
-
-// All three row actions are icon-only or icon-plus-generic-word, so the track
-// title in the accessible name is what tells the rows apart.
-const addToQueueAriaLabel = (result: TrackResult): string =>
-  t('home.addTrackToQueue').replace('{title}', result.title)
-
-const playAriaLabel = (result: TrackResult): string =>
-  t('home.playTrack').replace('{title}', result.title).replace('{name}', result.artist)
-
-const pauseAriaLabel = (result: TrackResult): string =>
-  t('home.pauseTrack').replace('{title}', result.title).replace('{name}', result.artist)
-
-// Keyed by result id so the template builds each sentence once instead of per binding.
-const alsoAvailableTexts = computed((): Readonly<Record<string, string>> =>
-  Object.fromEntries(props.results.map((r) => [r.id, createAlsoAvailableText(t, r)])),
-)
 
 // The Now Playing panel speaks this sentence through the same core builder; a second
 // copy of it here is how this one stayed English through a whole translation pass.
@@ -195,16 +163,6 @@ const pausedAnnouncement = computed((): string =>
 
 const errorAnnouncement = computed((): string =>
   t('nowPlaying.errorAnnouncement').replace('{message}', playbackStore.error ?? ''),
-)
-
-// Tidal results carry no duration, and LMS reports 0 for tracks it has no length for —
-// both must render no element at all rather than a "0:00" placeholder.
-const durationLabels = computed((): Readonly<Record<string, string>> =>
-  Object.fromEntries(
-    props.results
-      .filter((r): r is TrackResult & { readonly duration: number } => (r.duration ?? 0) > 0)
-      .map((r) => [r.id, formatSeconds(r.duration)]),
-  ),
 )
 </script>
 
@@ -272,184 +230,29 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
     >
       {{ t('home.tracksSection') }}
     </h2>
-    <Listbox v-model="selectedTrack" @update:model-value="handleSelect">
-      <div data-testid="results-list" class="space-y-2 overflow-x-hidden overflow-y-hidden">
-        <ListboxOptions
-          static
-          class="space-y-2 -outline-offset-2"
-          :aria-label="t('home.resultsListLabel')"
-        >
-          <ListboxOption
-            v-for="result in results"
-            :key="result.id"
-            v-slot="{ active, selected }"
-            :value="result"
-            :data-testid="`result-item-${result.id}`"
-          >
-            <div
-              :class="[
-                'flex items-center justify-between rounded-lg border p-4 transition-all duration-200 cursor-pointer',
-                active || selected
-                  ? 'border-accent-500 bg-accent-50 shadow-md'
-                  : 'border-neutral-200 bg-white hover:border-accent-300 hover:shadow-md',
-              ]"
-            >
-              <!-- Track Info -->
-              <div class="flex-1">
-                <h3 class="text-base font-medium text-neutral-900">
-                  {{ result.title }}
-                </h3>
-                <p class="text-sm text-neutral-600">
-                  <button
-                    v-if="result.artist"
-                    type="button"
-                    data-testid="track-artist-link"
-                    class="cursor-pointer hover:text-accent-600 hover:underline"
-                    @click.stop="
-                      emit('navigate-artist', {
-                        artistId: result.artistId ?? null,
-                        name: result.artist,
-                      })
-                    "
-                  >
-                    {{ result.artist }}</button><span v-else>{{ result.artist }}</span
-                  >{{ result.album ? ` • ${result.album}` : '' }}
-                </p>
-                <div class="mt-1">
-                  <span :title="sourceTooltip(result.source)">
-                    <QualityBadge :source="result.source" :quality="result.audioQuality" />
-                  </span>
-                  <p
-                    v-if="alsoAvailableTexts[result.id]"
-                    data-testid="also-available"
-                    class="mt-0.5 text-xs text-neutral-600"
-                  >
-                    {{ alsoAvailableTexts[result.id] }}
-                  </p>
-                </div>
-              </div>
-
-              <span
-                v-if="durationLabels[result.id]"
-                data-testid="track-duration"
-                class="ml-2 flex-shrink-0 text-sm text-neutral-600"
-              >
-                {{ durationLabels[result.id] }}
-              </span>
-
-              <!-- Add to Queue Button -->
-              <button
-                type="button"
-                :aria-label="addToQueueAriaLabel(result)"
-                data-testid="add-to-queue-button"
-                :class="ICON_BUTTON_CLASS"
-                @click.stop="handleAddToQueue(result)"
-              >
-                <!-- Success checkmark — shown only after confirmed API success -->
-                <svg
-                  v-if="trackQueueSuccess.items.value.has(result.id)"
-                  class="h-4 w-4 text-success"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <!-- Error indicator — shown when addToQueue fails -->
-                <svg
-                  v-else-if="trackQueueError.items.value.has(result.id)"
-                  data-testid="add-to-queue-error"
-                  class="h-4 w-4 text-error"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-                <!-- Default plus icon -->
-                <svg
-                  v-else
-                  class="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-              </button>
-
-              <button
-                v-if="!isTrackPlaying(result)"
-                :data-testid="`play-button-${result.id}`"
-                type="button"
-                class="ml-4 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-700 active:bg-accent-800 disabled:opacity-50 disabled:cursor-not-allowed"
-                :aria-label="playbackStore.isLoading ? undefined : playAriaLabel(result)"
-                :disabled="playbackStore.isLoading"
-                @click.stop="handlePlay(result)"
-              >
-                <LoadingSpinner
-                  v-if="playbackStore.isLoading"
-                  size="sm"
-                  color="current"
-                  :announce="false"
-                />
-                <!-- Play Icon -->
-                <svg
-                  v-else
-                  class="h-5 w-5"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true"
-                >
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-                <span v-if="playbackStore.isLoading">{{ t('home.playing') }}</span>
-              </button>
-
-              <!-- Pause Button (shown when this track is playing) -->
-              <button
-                v-else
-                :data-testid="`pause-button-${result.id}`"
-                type="button"
-                class="ml-4 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-800 active:bg-accent-900"
-                :aria-label="pauseAriaLabel(result)"
-                @click.stop="handlePause"
-              >
-                <!-- Pause Icon -->
-                <svg
-                  class="h-5 w-5"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true"
-                >
-                  <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
-                </svg>
-              </button>
-            </div>
-          </ListboxOption>
-        </ListboxOptions>
-      </div>
-    </Listbox>
+    <ul
+      data-testid="results-list"
+      class="space-y-1 overflow-x-hidden overflow-y-hidden"
+      :aria-label="t('home.resultsListLabel')"
+    >
+      <li v-for="result in results" :key="result.id" :data-testid="`result-item-${result.id}`">
+        <TrackRow
+          :title="result.title"
+          :artist="result.artist"
+          :album="result.album"
+          :source="result.source"
+          :quality="result.audioQuality"
+          :note="createAlsoAvailableText(t, result)"
+          :duration-seconds="result.duration"
+          :current-state="rowState(result.url)"
+          :queue-state="trackQueueState(result)"
+          :pending="isRowPending(result.id)"
+          @play="handleTrackTap(result)"
+          @pause="handleTrackTap(result)"
+          @add-to-queue="handleAddToQueue(result)"
+        />
+      </li>
+    </ul>
 
     <!-- Albums Section -->
     <section

@@ -3,6 +3,14 @@ import type { AvailableSource } from '@/domains/search/core/types'
 
 export type PlaybackStatus = 'playing' | 'paused' | 'stopped'
 
+export type TrackPlaybackState = 'playing' | 'paused'
+
+export type PlaybackSnapshot = {
+  readonly currentTrackUrl: string | undefined
+  readonly isPlaying: boolean
+  readonly isPaused: boolean
+}
+
 export interface TrackInfo {
   readonly id: string
   readonly title: string

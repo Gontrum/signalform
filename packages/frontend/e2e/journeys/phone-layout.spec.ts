@@ -760,7 +760,7 @@ test.describe('Phone Layout (375px)', () => {
     const searchInput = page.getByTestId('search-input')
     await searchInput.fill('result')
     await searchInput.press('Enter')
-    await expect(page.getByTestId('add-to-queue-button')).toHaveCount(tracks.length)
+    await expect(page.getByTestId('track-row-add-to-queue')).toHaveCount(tracks.length)
 
     const results = page.getByTestId('full-results-list')
     await results.evaluate((el) => {

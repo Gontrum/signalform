@@ -5,8 +5,6 @@ import SearchResultsList from './SearchResultsList.vue'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 import type { Router } from 'vue-router'
 import type { TrackResult, AlbumResult, ArtistResult } from '../core/types'
-import { getPlaybackStatus } from '@/platform/api/playbackApi'
-import { ok } from '@signalform/shared'
 
 // SearchResultsList uses useArtistImages which calls getArtistHeroImage
 vi.mock('@/platform/api/heroImageApi', async () => {
@@ -116,9 +114,6 @@ const parseTrackListRequestBody = (
   }
 }
 
-// Suppress Headless UI portal warnings in tests
-// (Teleport requires document.body which is present in JSDOM)
-
 const createRouter = async (): Promise<Router> => {
   return createTestRouter([
     { path: '/', component: { template: '<div />' } },
@@ -188,13 +183,13 @@ describe('SearchResultsList', () => {
     await thenTrackAlbumIsDisplayed(wrapper, 'The Wall')
   })
 
-  it('displays play button for each track', async () => {
+  it('renders one play row for each track', async () => {
     const wrapper = await whenTrackResultsListIsMounted(mockResults)
 
     await thenPlayButtonsAreVisible(wrapper, 2)
   })
 
-  it('emits play event when play button is clicked', async () => {
+  it('emits play event when the row is clicked', async () => {
     const wrapper = await whenTrackResultsListIsMounted(mockResults)
 
     await whenPlayButtonIsClicked(wrapper, 0)
@@ -206,18 +201,6 @@ describe('SearchResultsList', () => {
     const wrapper = await whenTrackResultsListIsMounted(mockResults)
 
     await thenListHasCleanStyling(wrapper)
-  })
-
-  it('has 44px minimum touch targets', async () => {
-    const wrapper = await whenTrackResultsListIsMounted(mockResults)
-
-    await thenPlayButtonsHaveMinimumTouchTarget(wrapper)
-  })
-
-  it('is keyboard navigable', async () => {
-    const wrapper = await whenTrackResultsListIsMounted(mockResults)
-
-    await thenListHasKeyboardNavigation(wrapper)
   })
 
   it('emits play-album event when Play Album button is clicked', async () => {
@@ -236,14 +219,6 @@ describe('SearchResultsList', () => {
     await whenPlayAlbumButtonIsClicked(wrapper, 0)
 
     await thenPlayAlbumEventIsEmitted(wrapper, 'album-1')
-  })
-
-  it('auto-plays track when selected via Enter key', async () => {
-    const wrapper = await whenTrackResultsListIsMounted(mockResults)
-
-    await whenTrackIsSelectedViaKeyboard(wrapper, mockResults[0]!)
-
-    await thenPlayEventIsEmitted(wrapper, mockResults[0]!.id)
   })
 
   it('handles missing duration gracefully', async () => {
@@ -268,13 +243,6 @@ describe('SearchResultsList', () => {
 
     // Should not crash - duration is optional
     expect(wrapper.exists()).toBe(true)
-  })
-
-  it('play button has descriptive ARIA label with track and artist', async () => {
-    const wrapper = await whenTrackResultsListIsMounted(mockResults)
-
-    const playButton = wrapper.find('[data-testid="play-button-1"]')
-    expect(playButton.attributes('aria-label')).toBe('Play Comfortably Numb by Pink Floyd')
   })
 
   it('renders QualityBadge for each search result', async () => {
@@ -321,7 +289,7 @@ describe('SearchResultsList', () => {
   it('shows "Also available on" when track has multiple sources', async () => {
     const wrapper = await whenTrackResultsListIsMounted(mockResults)
     const firstItem = wrapper.find('[data-testid="result-item-1"]')
-    const alsoAvailable = firstItem.find('[data-testid="also-available"]')
+    const alsoAvailable = firstItem.find('[data-testid="track-row-note"]')
     expect(alsoAvailable.exists()).toBe(true)
     expect(alsoAvailable.text()).toBe('Also available on: Qobuz')
   })
@@ -329,15 +297,8 @@ describe('SearchResultsList', () => {
   it('does not show "Also available on" when track has single source', async () => {
     const wrapper = await whenTrackResultsListIsMounted(mockResults)
     const secondItem = wrapper.find('[data-testid="result-item-2"]')
-    const alsoAvailable = secondItem.find('[data-testid="also-available"]')
+    const alsoAvailable = secondItem.find('[data-testid="track-row-note"]')
     expect(alsoAvailable.exists()).toBe(false)
-  })
-
-  it('source badge wrapper has tooltip title for local source', async () => {
-    const wrapper = await whenTrackResultsListIsMounted(mockResults)
-    const firstItem = wrapper.find('[data-testid="result-item-1"]')
-    const tooltipWrapper = firstItem.find('span[title]')
-    expect(tooltipWrapper.attributes('title')).toBe('Playing from Local library')
   })
 
   it('emits navigate-album when album result item is clicked', async () => {
@@ -367,51 +328,6 @@ describe('SearchResultsList', () => {
     await nextTick()
 
     expect(wrapper.emitted('navigate-album')).toBeFalsy()
-  })
-
-  it('emits pause event when pause button is clicked for currently playing track', async () => {
-    vi.mocked(getPlaybackStatus).mockResolvedValueOnce(
-      ok({
-        status: 'playing',
-        currentTime: 0,
-        queuePreview: [],
-        currentTrack: {
-          id: '1',
-          title: 'Comfortably Numb',
-          artist: 'Pink Floyd',
-          album: 'The Wall',
-          url: 'track://1',
-          source: 'local',
-        },
-      }),
-    )
-
-    const { usePlaybackStore } = await import('@/domains/playback/shell/usePlaybackStore')
-    const store = usePlaybackStore()
-
-    // Set store to currently playing state for first result
-    store.$patch({
-      isPlaying: true,
-      isPaused: false,
-      currentTrack: {
-        id: '1',
-        title: 'Comfortably Numb',
-        artist: 'Pink Floyd',
-        album: 'The Wall',
-        url: 'track://1',
-        source: 'local',
-      },
-    })
-
-    const wrapper = await whenTrackResultsListIsMounted(mockResults)
-
-    const pauseButton = wrapper.find('[data-testid="pause-button-1"]')
-    expect(pauseButton.exists()).toBe(true)
-
-    await pauseButton.trigger('click')
-    await nextTick()
-
-    expect(wrapper.emitted('pause')).toBeTruthy()
   })
 
   describe('Artists section', () => {
@@ -456,52 +372,6 @@ describe('SearchResultsList', () => {
   })
 
   describe('Direct Navigation from Search', () => {
-    it('emits navigate-artist when artist name in track row is clicked', async () => {
-      const track: TrackResult = {
-        id: 't1',
-        title: 'Wish You Were Here',
-        artist: 'Pink Floyd',
-        album: 'Wish You Were Here',
-        url: 'track://t1',
-        source: 'local',
-        artistId: '42',
-      }
-      const w = mount(SearchResultsList, {
-        props: { results: [track], artists: [], albums: [] },
-        global: { plugins: [await createRouter()] },
-      })
-      await nextTick()
-
-      const artistLink = w.find('[data-testid="track-artist-link"]')
-      expect(artistLink.exists()).toBe(true)
-      await artistLink.trigger('click')
-      await nextTick()
-
-      const emitted = w.emitted('navigate-artist')
-      expect(emitted).toHaveLength(1)
-      expect(emitted?.[0]).toEqual([{ artistId: '42', name: 'Pink Floyd' }])
-    })
-
-    it('does NOT render track-artist-link when track has empty artist name', async () => {
-      // Link is hidden only when artist NAME is empty, not when artistId is absent
-      const track: TrackResult = {
-        id: 't2',
-        title: 'Some Track',
-        artist: '',
-        album: 'Some Album',
-        url: 'track://t2',
-        source: 'local',
-        artistId: undefined,
-      }
-      const w = mount(SearchResultsList, {
-        props: { results: [track], artists: [], albums: [] },
-        global: { plugins: [await createRouter()] },
-      })
-      await nextTick()
-
-      expect(w.find('[data-testid="track-artist-link"]').exists()).toBe(false)
-    })
-
     it('emits navigate-album when album cover is clicked', async () => {
       const album: AlbumResult = {
         id: 'a1',
@@ -563,7 +433,7 @@ describe('SearchResultsList', () => {
       await nextTick()
 
       const resultItem = w.find('[data-testid="result-item-t3"]')
-      const titleEl = resultItem.find('h3')
+      const titleEl = resultItem.find('[data-testid="track-row-title"]')
       expect(titleEl.exists()).toBe(true)
       expect(titleEl.text()).toBe('Comfortably Numb')
       await titleEl.trigger('click')
@@ -571,31 +441,7 @@ describe('SearchResultsList', () => {
 
       expect(w.emitted('navigate-artist')).toBeFalsy()
       expect(w.emitted('navigate-album')).toBeFalsy()
-      // Play is triggered via Listbox selection (click bubbles to ListboxOption → handleSelect)
-      expect(w.emitted('play')).toBeTruthy()
-    })
-
-    it('artist name link has cursor-pointer and hover classes', async () => {
-      const track: TrackResult = {
-        id: 't4',
-        title: 'Wish You Were Here',
-        artist: 'Pink Floyd',
-        album: 'Wish You Were Here',
-        url: 'track://t4',
-        source: 'local',
-        artistId: '42',
-      }
-      const w = mount(SearchResultsList, {
-        props: { results: [track], artists: [], albums: [] },
-        global: { plugins: [await createRouter()] },
-      })
-      await nextTick()
-
-      const artistLink = w.find('[data-testid="track-artist-link"]')
-      expect(artistLink.exists()).toBe(true)
-      const classes = artistLink.classes().join(' ')
-      expect(classes).toContain('cursor-pointer')
-      expect(classes).toContain('hover:underline')
+      expect(w.emitted('play')).toEqual([[track]])
     })
 
     it('album row has cursor-pointer class', async () => {
@@ -908,7 +754,7 @@ describe('SearchResultsList', () => {
   }
 
   const whenPlayButtonIsClicked = async (wrapper: VueWrapper, index: number): Promise<void> => {
-    const buttons = wrapper.findAll('[data-testid^="play-button-"]')
+    const buttons = wrapper.findAll('[data-testid="track-row-play"]')
     const button = buttons[index]
     if (button) {
       await button.trigger('click')
@@ -926,16 +772,6 @@ describe('SearchResultsList', () => {
       await button.trigger('click')
       await nextTick()
     }
-  }
-
-  const whenTrackIsSelectedViaKeyboard = async (
-    wrapper: VueWrapper,
-    track: TrackResult,
-  ): Promise<void> => {
-    const listbox = wrapper.findComponent({ name: 'Listbox' })
-    // Simulate selection update (Headless UI handles keyboard internally)
-    await listbox.vm.$emit('update:modelValue', track)
-    await nextTick()
   }
 
   const thenResultListIsVisible = async (wrapper: VueWrapper): Promise<void> => {
@@ -965,7 +801,7 @@ describe('SearchResultsList', () => {
   }
 
   const thenPlayButtonsAreVisible = async (wrapper: VueWrapper, count: number): Promise<void> => {
-    const buttons = wrapper.findAll('[data-testid^="play-button-"]')
+    const buttons = wrapper.findAll('[data-testid="track-row-play"]')
     expect(buttons.length).toBe(count)
   }
 
@@ -988,23 +824,6 @@ describe('SearchResultsList', () => {
     const list = wrapper.find('[data-testid="results-list"]')
     // Check for spacing, borders, etc.
     expect(list.classes()).toEqual(expect.arrayContaining([expect.stringMatching(/space-y/)]))
-  }
-
-  const thenPlayButtonsHaveMinimumTouchTarget = async (wrapper: VueWrapper): Promise<void> => {
-    const buttons = wrapper.findAll('[data-testid^="play-button-"]')
-    buttons.forEach((button) => {
-      // Check for min-w-11 min-h-11 (44px)
-      expect(button.classes()).toEqual(
-        expect.arrayContaining([expect.stringMatching(/min-(w|h)-11/)]),
-      )
-    })
-  }
-
-  const thenListHasKeyboardNavigation = async (wrapper: VueWrapper): Promise<void> => {
-    // Headless UI Listbox provides keyboard navigation automatically
-    // Check that Listbox component exists (via options element)
-    const listOptions = wrapper.find('[role="listbox"]')
-    expect(listOptions.exists()).toBe(true)
   }
 
   describe('Add Album to Queue from Search Results', () => {
@@ -1214,55 +1033,6 @@ describe('SearchResultsList', () => {
   })
 
   describe('Tidal Artist Navigation from Search Results', () => {
-    it('Tidal track with undefined artistId renders artist name as clickable link', async () => {
-      // Tidal tracks have no artistId (undefined) — link must still render after v-if="result.artist" fix
-      const tidalTrack: TrackResult = {
-        id: 'tidal-track-1',
-        title: 'Short n Sweet',
-        artist: 'Sabrina Carpenter',
-        // artistId intentionally omitted (undefined) — Tidal track has no LMS artistId
-        source: 'tidal',
-        url: 'tidal://123.flc',
-        album: '',
-        availableSources: [],
-      }
-      const w = mount(SearchResultsList, {
-        props: { results: [tidalTrack], artists: [], albums: [] },
-        global: { plugins: [await createRouter()] },
-      })
-      await nextTick()
-
-      const artistLink = w.find('[data-testid="track-artist-link"]')
-      expect(artistLink.exists()).toBe(true)
-    })
-
-    it('clicking Tidal track artist link emits navigate-artist with { artistId: null, name }', async () => {
-      // artistId is undefined → result.artistId ?? null evaluates to null in emit
-      const tidalTrack: TrackResult = {
-        id: 'tidal-track-1',
-        title: 'Short n Sweet',
-        artist: 'Sabrina Carpenter',
-        // artistId intentionally omitted (undefined)
-        source: 'tidal',
-        url: 'tidal://123.flc',
-        album: '',
-        availableSources: [],
-      }
-      const w = mount(SearchResultsList, {
-        props: { results: [tidalTrack], artists: [], albums: [] },
-        global: { plugins: [await createRouter()] },
-      })
-      await nextTick()
-
-      const artistLink = w.find('[data-testid="track-artist-link"]')
-      await artistLink.trigger('click')
-      await nextTick()
-
-      const emitted = w.emitted('navigate-artist')
-      expect(emitted).toHaveLength(1)
-      expect(emitted?.[0]).toEqual([{ artistId: null, name: 'Sabrina Carpenter' }])
-    })
-
     it('Tidal album card with trackUrls renders "Go to Artist" button', async () => {
       const tidalAlbumWithTracks: AlbumResult = {
         id: 'tidal-album-1',
@@ -1304,32 +1074,6 @@ describe('SearchResultsList', () => {
       const emitted = w.emitted('navigate-artist')
       expect(emitted).toHaveLength(1)
       expect(emitted?.[0]).toEqual([{ artistId: null, name: 'Sabrina Carpenter' }])
-    })
-
-    it('regression: local track artist link emits navigate-artist with string artistId', async () => {
-      const localTrack: TrackResult = {
-        id: 'local-track-1',
-        title: 'Some Track',
-        artist: 'Local Artist',
-        artistId: '42',
-        source: 'local',
-        url: 'file:///music/track.flac',
-        album: '',
-      }
-      const w = mount(SearchResultsList, {
-        props: { results: [localTrack], artists: [], albums: [] },
-        global: { plugins: [await createRouter()] },
-      })
-      await nextTick()
-
-      const artistLink = w.find('[data-testid="track-artist-link"]')
-      expect(artistLink.exists()).toBe(true)
-      await artistLink.trigger('click')
-      await nextTick()
-
-      const emitted = w.emitted('navigate-artist')
-      expect(emitted).toHaveLength(1)
-      expect(emitted?.[0]).toEqual([{ artistId: '42', name: 'Local Artist' }])
     })
 
     it('source guard: non-Tidal streaming album with trackUrls does NOT show "Go to Artist" button', async () => {
@@ -1414,37 +1158,6 @@ describe('SearchResultsList', () => {
       const emitted = w.emitted('navigate-artist')
       expect(emitted).toHaveLength(1)
       expect(emitted?.[0]).toEqual([{ artistId: '42', name: 'Pink Floyd' }])
-    })
-
-    it('edge case: local track with artist name but no artistId emits navigate-artist with null artistId', async () => {
-      // Edge case: a local track missing artistId would trigger Tidal lookup via null path.
-      // This documents the behavior so any future change to this path is caught.
-      const localTrackNoArtistId: TrackResult = {
-        id: 'local-no-artistid',
-        title: 'Orphan Track',
-        artist: 'Unknown Artist',
-        // artistId intentionally absent — unusual but theoretically possible
-        source: 'local',
-        url: 'file:///music/orphan.flac',
-        album: '',
-      }
-      const w = mount(SearchResultsList, {
-        props: { results: [localTrackNoArtistId], artists: [], albums: [] },
-        global: { plugins: [await createRouter()] },
-      })
-      await nextTick()
-
-      // Artist link renders because result.artist is truthy
-      const artistLink = w.find('[data-testid="track-artist-link"]')
-      expect(artistLink.exists()).toBe(true)
-
-      await artistLink.trigger('click')
-      await nextTick()
-
-      // artistId ?? null → null: falls back to Tidal artist name lookup in SearchPanel
-      const emitted = w.emitted('navigate-artist')
-      expect(emitted).toHaveLength(1)
-      expect(emitted?.[0]).toEqual([{ artistId: null, name: 'Unknown Artist' }])
     })
   })
 

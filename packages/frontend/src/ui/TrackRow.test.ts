@@ -25,14 +25,19 @@ const rowButton = (wrapper: Wrapper): DOMWrapper<Element> => byTestid(wrapper, '
 const queueButton = (wrapper: Wrapper): DOMWrapper<Element> =>
   byTestid(wrapper, 'track-row-add-to-queue')
 
-const describedTexts = (wrapper: Wrapper): readonly string[] =>
-  (rowButton(wrapper).attributes('aria-describedby') ?? '')
-    .split(' ')
-    .filter((id) => id !== '')
-    .map((id) => {
-      const element = wrapper.find(`[id="${id}"]`)
-      return element.attributes('aria-label') ?? element.text()
-    })
+const spokenParts = (wrapper: Wrapper): readonly string[] =>
+  [
+    'track-row-action',
+    'track-row-number',
+    'track-row-title',
+    'track-row-subline',
+    'quality-badge',
+    'track-row-note',
+    'track-row-duration',
+  ]
+    .map((testid) => rowButton(wrapper).find(`[data-testid="${testid}"]`))
+    .filter((part) => part.exists())
+    .map((part) => part.attributes('aria-label') ?? part.text())
 
 describe('TrackRow', () => {
   let i18nStore: ReturnType<typeof setupTestEnv>
@@ -247,7 +252,6 @@ describe('TrackRow', () => {
       expect(byTestid(wrapper, 'quality-badge').exists()).toBe(false)
       expect(byTestid(wrapper, 'track-row-note').exists()).toBe(false)
       expect(byTestid(wrapper, 'track-row-duration').exists()).toBe(false)
-      expect(rowButton(wrapper).attributes('aria-describedby')).toBeUndefined()
     })
 
     it('renders no duration for the 0 that LMS reports for an unknown length', () => {
@@ -300,29 +304,43 @@ describe('TrackRow', () => {
 
   describe('accessible names', () => {
     it.each([
-      ['en', undefined, 'Play Breathe by Pink Floyd'],
-      ['en', 'paused', 'Play Breathe by Pink Floyd'],
-      ['en', 'playing', 'Pause Breathe by Pink Floyd'],
-      ['de', undefined, 'Breathe von Pink Floyd abspielen'],
-      ['de', 'paused', 'Breathe von Pink Floyd abspielen'],
-      ['de', 'playing', 'Breathe von Pink Floyd pausieren'],
-    ] as const)('names the row in %s while %s', (language, currentState, expected) => {
+      ['en', undefined, 'Play'],
+      ['en', 'paused', 'Play'],
+      ['en', 'playing', 'Pause'],
+      ['de', undefined, 'Abspielen'],
+      ['de', 'paused', 'Abspielen'],
+      ['de', 'playing', 'Pause'],
+    ] as const)('starts the row name with the action in %s while %s', (language, state, action) => {
       i18nStore.setLanguage(language)
+      const row = rowButton(mountRow({ currentState: state }))
 
-      expect(rowButton(mountRow({ currentState })).attributes('aria-label')).toBe(expected)
+      expect(row.element.firstElementChild?.textContent).toBe(action)
+      expect(row.element.firstElementChild?.classList.contains('sr-only')).toBe(true)
     })
 
-    it.each([
-      ['en', undefined, 'Play Breathe'],
-      ['en', 'playing', 'Pause Breathe'],
-      ['de', undefined, 'Breathe abspielen'],
-      ['de', 'playing', 'Breathe pausieren'],
-    ] as const)('names a row without an artist in %s while %s', (language, currentState, name) => {
-      i18nStore.setLanguage(language)
+    it('names the row by its content, with nothing overriding or hiding it', () => {
+      const wrapper = mountRow({
+        trackNumber: 7,
+        album: 'Meddle',
+        quality: losslessFlac,
+        note: 'Also available on: Tidal',
+        durationSeconds: 163,
+      })
 
       expect(
-        rowButton(mountRow({ artist: undefined, currentState })).attributes('aria-label'),
-      ).toBe(name)
+        ['aria-label', 'aria-labelledby', 'aria-describedby'].filter((name) =>
+          rowButton(wrapper).element.hasAttribute(name),
+        ),
+      ).toEqual([])
+      expect(spokenParts(wrapper)).toEqual([
+        'Play',
+        '7',
+        'Breathe',
+        'Pink Floyd · Meddle',
+        'Quality: FLAC 24/96 (lossless)',
+        'Also available on: Tidal',
+        '2:43',
+      ])
     })
 
     it.each([
@@ -340,7 +358,7 @@ describe('TrackRow', () => {
       i18nStore.setLanguage('de')
       await nextTick()
 
-      expect(rowButton(wrapper).attributes('aria-label')).toBe('Breathe von Pink Floyd abspielen')
+      expect(byTestid(wrapper, 'track-row-action').text()).toBe('Abspielen')
       expect(queueButton(wrapper).attributes('aria-label')).toBe(
         'Breathe zur Warteschlange hinzufügen',
       )
@@ -349,37 +367,39 @@ describe('TrackRow', () => {
     it('keeps dollar signs in names intact', () => {
       const wrapper = mountRow({ title: 'Ca$$h', artist: "A$'AP" })
 
-      expect(rowButton(wrapper).attributes('aria-label')).toBe("Play Ca$$h by A$'AP")
+      expect(spokenParts(wrapper)).toEqual(['Play', 'Ca$$h', "A$'AP"])
       expect(queueButton(wrapper).attributes('aria-label')).toBe('Add Ca$$h to queue')
     })
+  })
 
-    it('describes the row with the details its name leaves out', () => {
-      const wrapper = mountRow({
-        album: 'Meddle',
-        quality: losslessFlac,
-        note: 'Also available on: Tidal',
-        durationSeconds: 163,
-      })
+  describe('pending', () => {
+    it.each([163, undefined])('shows a silent spinner and busy row (duration %s)', (duration) => {
+      const wrapper = mountRow({ pending: true, durationSeconds: duration })
 
-      expect(describedTexts(wrapper)).toEqual([
-        'Meddle',
-        'Quality: FLAC 24/96 (lossless)',
-        'Also available on: Tidal',
-        '2:43',
-      ])
+      expect(rowButton(wrapper).attributes('aria-busy')).toBe('true')
+      expect(rowButton(wrapper).attributes('disabled')).toBeUndefined()
+      expect(byTestid(wrapper, 'track-row-pending').attributes('role')).toBeUndefined()
+      expect(byTestid(wrapper, 'track-row-pending').text()).toBe('')
+      expect(rowButton(wrapper).findAll('div')).toHaveLength(0)
     })
 
-    it('gives two rows in one app different description ids', () => {
-      const wrapper = mount({
-        components: { TrackRow },
-        template: '<div><TrackRow title="A" album="X" /><TrackRow title="B" album="Y" /></div>',
-      })
-      const ids = wrapper
-        .findAll('[data-testid="track-row-play"]')
-        .map((button) => button.attributes('aria-describedby'))
+    it('keeps the duration in place, invisible, so nothing shifts', async () => {
+      const wrapper = mountRow({ pending: true, durationSeconds: 163 })
 
-      expect(new Set(ids).size).toBe(2)
-      expect(ids).not.toContain(undefined)
+      expect(byTestid(wrapper, 'track-row-duration').text()).toBe('2:43')
+      expect(byTestid(wrapper, 'track-row-duration').classes()).toContain('opacity-0')
+      expect(byTestid(wrapper, 'track-row-pending').classes()).toContain('absolute')
+
+      await wrapper.setProps({ pending: false })
+      expect(byTestid(wrapper, 'track-row-duration').classes()).not.toContain('opacity-0')
+      expect(byTestid(wrapper, 'track-row-pending').exists()).toBe(false)
+    })
+
+    it('is neither busy nor spinning by default', () => {
+      const wrapper = mountRow()
+
+      expect(rowButton(wrapper).attributes('aria-busy')).toBeUndefined()
+      expect(byTestid(wrapper, 'track-row-pending').exists()).toBe(false)
     })
   })
 })
