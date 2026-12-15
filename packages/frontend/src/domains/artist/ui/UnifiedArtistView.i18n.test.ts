@@ -194,7 +194,7 @@ const tidalAlbum = {
   trackUrls: ['tidal://1.flc'],
 }
 
-describe('UnifiedArtistView – Tidal section heading', () => {
+describe('UnifiedArtistView – album section headings', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     clearArtistImageCache()
@@ -220,16 +220,24 @@ describe('UnifiedArtistView – Tidal section heading', () => {
     vi.mocked(resolveAlbum).mockResolvedValue({ ok: true, value: { albumId: null } })
   })
 
-  const headingOf = (wrapper: VueWrapper): string =>
-    wrapper.find('[data-testid="tidal-section"] h2').text()
+  const headingOf = (wrapper: VueWrapper, testId: string): string =>
+    wrapper.find(`[data-testid="${testId}"] h2`).text()
 
-  it('heads the section in English', async () => {
-    expect(headingOf(await mountView('en'))).toBe('On Tidal')
+  it('heads the Tidal section in English', async () => {
+    expect(headingOf(await mountView('en'), 'tidal-section')).toBe('On Tidal')
   })
 
   // "Tidal" is the product name and survives; only the preposition is translated.
-  it('heads the section in German while keeping the product name', async () => {
-    expect(headingOf(await mountView('de'))).toBe('Bei Tidal')
+  it('heads the Tidal section in German while keeping the product name', async () => {
+    expect(headingOf(await mountView('de'), 'tidal-section')).toBe('Bei Tidal')
+  })
+
+  it('heads the local section in English', async () => {
+    expect(headingOf(await mountView('en'), 'local-section')).toBe('In your library')
+  })
+
+  it('heads the local section in German', async () => {
+    expect(headingOf(await mountView('de'), 'local-section')).toBe('In deiner Bibliothek')
   })
 })
 

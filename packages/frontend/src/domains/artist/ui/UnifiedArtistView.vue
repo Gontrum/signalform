@@ -358,13 +358,7 @@ const playsLabel = (count: number): string =>
 
       <!-- In your library section -->
       <section v-if="data.localAlbums.length > 0" class="mb-10" data-testid="local-section">
-        <h2 class="mb-4 text-xl font-semibold text-neutral-800">
-          {{
-            t(
-              'queue.backToNowPlaying',
-            ) /* reuse: "Back to now playing" is not ideal; consider new key */
-          }}
-        </h2>
+        <h2 class="mb-4 text-xl font-semibold text-neutral-800">{{ t('artist.localHeading') }}</h2>
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           <button
             v-for="album in sortedLocalAlbums"

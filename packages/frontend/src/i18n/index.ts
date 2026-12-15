@@ -64,7 +64,6 @@ export type MessageKey =
   | 'queue.menu'
   | 'queue.empty'
   | 'queue.clear'
-  | 'queue.backToNowPlaying'
   | 'queue.jumpFailed'
   | 'library.emptyLocal'
   | 'library.emptyTidal'
@@ -313,6 +312,7 @@ export type MessageKey =
   | 'playlists.import.errorDiscoveryUnavailable'
   | 'library.sourceLocal'
   | 'library.sourceTidal'
+  | 'artist.localHeading'
   | 'artist.tidalHeading'
   | 'album.titleFallback'
   | 'nowPlaying.dismissError'
@@ -470,7 +470,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.menu': 'Queue options',
     'queue.empty': 'Your queue is currently empty.',
     'queue.clear': 'Clear queue',
-    'queue.backToNowPlaying': 'Back to now playing',
     'queue.jumpFailed': 'Failed to jump to track',
     'queue.loading': 'Loading queue…',
     'library.emptyLocal': 'No albums found in your library',
@@ -727,6 +726,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
       'Suggestions could not be loaded. Please try again.',
     'library.sourceLocal': 'Local',
     'library.sourceTidal': 'Tidal',
+    'artist.localHeading': 'In your library',
     'artist.tidalHeading': 'On Tidal',
     'album.titleFallback': 'Album',
     'nowPlaying.dismissError': 'Dismiss',
@@ -887,7 +887,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.menu': 'Optionen',
     'queue.empty': 'Deine Warteschlange ist aktuell leer.',
     'queue.clear': 'Warteschlange leeren',
-    'queue.backToNowPlaying': 'Zur aktuellen Wiedergabe',
     'queue.jumpFailed': 'Wechsel zum Titel fehlgeschlagen',
     'queue.loading': 'Warteschlange wird geladen…',
     'library.emptyLocal': 'Keine Alben in deiner Bibliothek gefunden',
@@ -1148,6 +1147,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
       'Vorschläge konnten nicht geladen werden. Bitte erneut versuchen.',
     'library.sourceLocal': 'Lokal',
     'library.sourceTidal': 'Tidal',
+    'artist.localHeading': 'In deiner Bibliothek',
     'artist.tidalHeading': 'Bei Tidal',
     'album.titleFallback': 'Album',
     'nowPlaying.dismissError': 'Ausblenden',
