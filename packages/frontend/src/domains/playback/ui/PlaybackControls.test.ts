@@ -12,6 +12,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import PlaybackControls from '@/domains/playback/ui/PlaybackControls.vue'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 import { getPlaybackStatus } from '@/platform/api/playbackApi'
+import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
 import { ok } from '@signalform/shared'
 
 // Mock the playback API
@@ -70,6 +71,27 @@ describe('PlaybackControls', () => {
 
       await thenButtonsHaveCorrectSpacing(context.wrapper)
     })
+  })
+
+  describe('Button Colours', () => {
+    it('fills the play/pause button with the action colour', async () => {
+      const { wrapper } = await whenPlaybackControlsIsMounted()
+
+      const classes = wrapper.get('[data-testid="play-pause-button"]').classes()
+      expect(classes).toContain('bg-accent-600')
+      expect(classes).not.toContain('bg-accent-500')
+    })
+
+    it.each(['previous-button', 'next-button'])(
+      'styles %s as a shared icon button whose icon inherits its colour',
+      async (testId) => {
+        const { wrapper } = await whenPlaybackControlsIsMounted()
+
+        const button = wrapper.get(`[data-testid="${testId}"]`)
+        expect(button.classes()).toEqual(ICON_BUTTON_CLASS.split(' '))
+        expect(button.get('svg').classes()).toEqual(['h-6', 'w-6'])
+      },
+    )
   })
 
   describe('Previous Track Button', () => {

@@ -73,6 +73,14 @@ describe('PageHeader', () => {
     expect(backSpy).toHaveBeenCalled()
   })
 
+  it('colours the back button as an action', async () => {
+    const { wrapper } = await mountHeader({ title: 'Queue', showBack: true })
+
+    const classes = wrapper.get('[data-testid="page-header-back"]').classes()
+    expect(classes).toContain('text-accent-600')
+    expect(classes).not.toContain('text-accent-500')
+  })
+
   it('renders the left-chevron path by default', async () => {
     const { wrapper } = await mountHeader({ title: 'Queue', showBack: true })
 

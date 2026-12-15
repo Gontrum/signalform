@@ -62,7 +62,7 @@ const navigateToQueue = (): void => {
     >
       <svg
         v-if="playbackStore.isCurrentlyPlaying"
-        class="h-6 w-6 text-accent-500"
+        class="h-6 w-6 text-accent-600"
         fill="currentColor"
         viewBox="0 0 24 24"
         aria-hidden="true"
@@ -72,7 +72,7 @@ const navigateToQueue = (): void => {
       </svg>
       <svg
         v-else
-        class="h-6 w-6 text-accent-500"
+        class="h-6 w-6 text-accent-600"
         fill="currentColor"
         viewBox="0 0 24 24"
         aria-hidden="true"
@@ -91,7 +91,7 @@ const navigateToQueue = (): void => {
       @click="navigateToQueue"
     >
       <svg
-        class="h-6 w-6 text-accent-500"
+        class="h-6 w-6 text-accent-600"
         fill="currentColor"
         viewBox="0 0 24 24"
         aria-hidden="true"

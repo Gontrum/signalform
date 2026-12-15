@@ -167,6 +167,20 @@ describe('MiniPlayer', () => {
     expect(wrapper.find('[data-testid="mini-player-artist"]').text()).toBe('View Full Queue')
   })
 
+  it.each([
+    { icon: 'pause', testId: 'mini-player-playpause', isPlaying: true, path: 'M6 19h4V5H6' },
+    { icon: 'play', testId: 'mini-player-playpause', isPlaying: false, path: 'M8 5v14l11-7z' },
+    { icon: 'queue', testId: 'mini-player-queue', isPlaying: true, path: 'M15 6H3v2h12V6z' },
+  ])('colours the $icon icon as an action', async ({ testId, isPlaying, path }) => {
+    stubPhonePlaybackShortcut({ title: 'Test Track', artist: 'Test Artist', isPlaying })
+    const { wrapper } = await mountMiniPlayer()
+
+    const icon = wrapper.get(`[data-testid="${testId}"] svg`)
+    expect(icon.get('path').attributes('d')).toContain(path)
+    expect(icon.classes()).toContain('text-accent-600')
+    expect(icon.classes()).not.toContain('text-accent-500')
+  })
+
   const nameParts = (wrapper: VueWrapper): readonly string[] =>
     wrapper.findAll('[data-testid="mini-player"] :is(span, p)').map((part) => part.text())
 

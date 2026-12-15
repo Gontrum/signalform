@@ -122,6 +122,18 @@ describe('PlaybackControls shuffle/repeat buttons', () => {
     expect(context.wrapper.find('[data-testid="repeat-active-dot"]').exists()).toBe(true)
   })
 
+  it('fills an active mode button with the selected colour', async () => {
+    const context = await whenControlsAreMounted()
+    await givenModes('songs', 'playlist')
+
+    expect(context.wrapper.get('[data-testid="shuffle-button"]').classes()).toContain(
+      'bg-neutral-900',
+    )
+    expect(context.wrapper.get('[data-testid="repeat-button"]').classes()).toContain(
+      'bg-neutral-900',
+    )
+  })
+
   it('draws repeat track with a different icon than repeat playlist', async () => {
     const context = await whenControlsAreMounted()
 

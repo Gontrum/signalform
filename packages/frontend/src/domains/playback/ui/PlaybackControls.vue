@@ -2,6 +2,7 @@
 import { useI18nStore } from '@/app/i18nStore'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import { usePlaybackControls } from '@/domains/playback/shell/usePlaybackControls'
+import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
 
 const {
   playbackStore,
@@ -88,14 +89,14 @@ const modeButtonClass = (isActive: boolean): readonly string[] => [
     <button
       type="button"
       data-testid="previous-button"
-      class="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+      :class="ICON_BUTTON_CLASS"
       :disabled="!canSkipPrevious"
       :aria-label="t('nowPlaying.skipPrevious')"
       @click="handlePrevious"
     >
       <!-- Previous/Skip-Back Icon (⏮) -->
       <svg
-        class="h-6 w-6 text-neutral-700"
+        class="h-6 w-6"
         fill="currentColor"
         viewBox="0 0 24 24"
         xmlns="http://www.w3.org/2000/svg"
@@ -108,7 +109,7 @@ const modeButtonClass = (isActive: boolean): readonly string[] => [
     <button
       type="button"
       data-testid="play-pause-button"
-      class="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-accent-500 hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50 transition-colors shadow-md"
+      class="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-accent-600 hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50 transition-colors shadow-md"
       :disabled="playbackStore.isLoading"
       :aria-label="
         playbackStore.isPlaying && !playbackStore.isPaused
@@ -154,14 +155,14 @@ const modeButtonClass = (isActive: boolean): readonly string[] => [
     <button
       type="button"
       data-testid="next-button"
-      class="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+      :class="ICON_BUTTON_CLASS"
       :disabled="!canSkipNext"
       :aria-label="t('nowPlaying.skipNext')"
       @click="handleNext"
     >
       <!-- Next/Skip-Forward Icon (⏭) -->
       <svg
-        class="h-6 w-6 text-neutral-700"
+        class="h-6 w-6"
         fill="currentColor"
         viewBox="0 0 24 24"
         xmlns="http://www.w3.org/2000/svg"
