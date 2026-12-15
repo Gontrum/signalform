@@ -215,7 +215,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="track-play-button"
-              class="rounded-full p-2 text-accent-600 hover:bg-accent-50 hover:text-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              class="rounded-full p-2 text-accent-600 hover:bg-accent-50 hover:text-accent-700 disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="!track.url"
               :aria-label="playTrackAriaLabel(track.title)"
               @click="handlePlayTrack(track.url)"
@@ -234,7 +234,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="track-add-to-queue-button"
-              class="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              class="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="!track.url"
               :aria-label="addTrackToQueueAriaLabel(track.title)"
               @click="handleAddTrackToQueue(track.url)"

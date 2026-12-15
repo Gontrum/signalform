@@ -332,23 +332,22 @@ describe('LibraryView — artist mode', () => {
     expect(wrapper.find('[data-testid="view-toggle"]').exists()).toBe(true)
   })
 
-  // 44px minimum touch target (WCAG 2.5.5) plus the visible keyboard focus ring.
-  const REQUIRED_CLASSES = [
-    'min-h-11',
-    'focus:outline-none',
-    'focus:ring-2',
-    'focus:ring-accent-500',
-    'focus:ring-offset-2',
-  ] as const
+  // 44px minimum touch target (WCAG 2.5.5). The focus outline comes from the
+  // global :focus-visible rule, which any focus:outline-none would defeat.
 
   it.each([
     ['browse switch', '[data-testid="browse-mode-artists"]'],
     ['artist row', '[data-testid="artist-row"]'],
-  ])('gives the %s a 44px target and a visible focus ring', async (_label, selector) => {
+  ])('gives the %s a 44px target and leaves the focus outline alone', async (_label, selector) => {
     const { wrapper } = await mountView()
     await switchToArtists(wrapper)
 
-    expect(wrapper.find(selector).classes()).toEqual(expect.arrayContaining([...REQUIRED_CLASSES]))
+    const classes = wrapper.find(selector).classes()
+
+    expect(classes).toContain('min-h-11')
+    expect(
+      classes.filter((name) => /(^|:)outline-(none|hidden)$|^focus(-visible)?:ring/.test(name)),
+    ).toEqual([])
   })
 
   it('renders no image inside an artist row', async () => {

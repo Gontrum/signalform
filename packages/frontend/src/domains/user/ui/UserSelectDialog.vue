@@ -64,7 +64,7 @@ const trapFocus = (event: KeyboardEvent): void => {
           :ref="index === 0 ? setFirstOptionRef : undefined"
           type="button"
           data-testid="user-select-option"
-          class="w-full rounded-lg border border-neutral-200 px-4 py-3 text-left text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+          class="w-full rounded-lg border border-neutral-200 px-4 py-3 text-left text-sm font-medium text-neutral-900 -outline-offset-2 hover:bg-neutral-50"
           @click="userStore.selectUser(user.id)"
         >
           {{ user.name }}

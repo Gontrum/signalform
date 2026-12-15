@@ -23,7 +23,7 @@
           :style="{ width: progressPercent + '%' }"
         />
         <div
-          class="progress-thumb absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-white bg-accent-600 shadow transition-transform duration-100 ease-out hover:scale-125 active:cursor-grabbing active:bg-accent-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:outline-offset-2 motion-reduce:transition-none [@media(hover:none)]:h-5 [@media(hover:none)]:w-5"
+          class="progress-thumb absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-white bg-accent-600 shadow transition-transform duration-100 ease-out hover:scale-125 active:cursor-grabbing active:bg-accent-700 motion-reduce:transition-none [@media(hover:none)]:h-5 [@media(hover:none)]:w-5"
           :style="{ left: progressPercent + '%' }"
           role="slider"
           tabindex="0"

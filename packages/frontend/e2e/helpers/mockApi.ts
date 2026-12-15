@@ -58,6 +58,7 @@ export interface ApiMocks {
   readonly artistEnrichment?: JsonObject
   readonly similarArtists?: JsonArray
   readonly artistImages?: JsonObject
+  readonly tagAlbums?: JsonObject
 }
 
 const emptyPlaylistsResponse: JsonObject = { playlists: [] }
@@ -213,6 +214,11 @@ export const setupApiMocks = async (page: Page, mocks: ApiMocks = {}): Promise<v
 
       if (pathname === '/api/enrichment/artist/images' && method === 'GET' && mocks.artistImages) {
         await fulfill200(route, mocks.artistImages)
+        return
+      }
+
+      if (pathname === '/api/tags/discogs/albums' && method === 'GET' && mocks.tagAlbums) {
+        await fulfill200(route, mocks.tagAlbums)
         return
       }
 

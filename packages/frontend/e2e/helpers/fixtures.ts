@@ -415,6 +415,19 @@ export const similarArtistsResponse = [
 
 export const artistImagesResponse = { imageUrl: null }
 
+export const tagAlbumsResponse = {
+  albums: Array.from({ length: 4 }, (_, index) => ({
+    artist: 'Nova Vale',
+    title: `Tagged Album ${index + 1}`,
+    year: 2001,
+    coverArtUrl: 'http://localhost:3000/music/1/cover.jpg',
+    source: 'local' as const,
+    albumId: String(index + 1),
+  })),
+  hasMore: true,
+  totalCandidates: 40,
+}
+
 export type LiveQueueTrackSnapshot = {
   readonly id: string
   readonly title: string

@@ -40,7 +40,7 @@ defineExpose({ focusTitle })
       v-if="showBack"
       type="button"
       data-testid="page-header-back"
-      class="flex min-h-11 min-w-11 items-center justify-center text-accent-500 hover:opacity-70 active:opacity-50"
+      class="flex min-h-11 min-w-11 items-center justify-center text-accent-500 -outline-offset-2 hover:opacity-70 active:opacity-50"
       :aria-label="t('nav.back')"
       @click="goBack"
     >

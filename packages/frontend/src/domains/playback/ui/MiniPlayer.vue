@@ -29,7 +29,7 @@ const navigateToQueue = (): void => {
     <button
       data-testid="mini-player"
       type="button"
-      class="flex min-w-0 flex-1 items-center gap-3 bg-transparent px-4 py-3 text-left hover:bg-neutral-50"
+      class="flex min-w-0 flex-1 items-center gap-3 bg-transparent px-4 py-3 text-left -outline-offset-2 hover:bg-neutral-50"
       @click="navigateToNowPlaying"
       @keydown.space.prevent="navigateToNowPlaying"
     >
@@ -56,7 +56,7 @@ const navigateToQueue = (): void => {
     <button
       data-testid="mini-player-playpause"
       type="button"
-      class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center bg-transparent px-2 hover:bg-neutral-50"
+      class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center bg-transparent px-2 -outline-offset-2 hover:bg-neutral-50"
       :aria-label="playbackStore.isCurrentlyPlaying ? t('nowPlaying.pause') : t('nowPlaying.play')"
       @click="handlePlayPause"
     >
@@ -86,7 +86,7 @@ const navigateToQueue = (): void => {
     <button
       data-testid="mini-player-queue"
       type="button"
-      class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center bg-transparent pl-2 pr-4 hover:bg-neutral-50"
+      class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center bg-transparent pl-2 pr-4 -outline-offset-2 hover:bg-neutral-50"
       :aria-label="t('nowPlaying.viewFullQueue')"
       @click="navigateToQueue"
     >

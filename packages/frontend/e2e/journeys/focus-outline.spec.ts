@@ -1,0 +1,500 @@
+import { test, expect, type Page } from '@playwright/test'
+import {
+  BOTTOM_CHROME_TEST_IDS,
+  appScreens,
+  mockAppScreen,
+  type AppScreen,
+} from '../helpers/appScreens.ts'
+import { readFocus, walkFocusByTab, type FocusedElement } from '../helpers/focusWalk.ts'
+import {
+  pagedLibraryAlbumsResponse,
+  tagAlbumsResponse,
+  twoUsersResponse,
+} from '../helpers/fixtures.ts'
+import { setupApiMocks } from '../helpers/mockApi.ts'
+
+const ACCENT_600 = 'rgb(37, 99, 235)'
+const WHITE = 'rgb(255, 255, 255)'
+const SEARCH_INPUT_RING = 'rgb(59, 130, 246) 0px 0px 0px 2px inset'
+const HERO_BUTTON_TEST_IDS = ['artist-radio-button', 'genre-tag-radio-button'] as const
+// Dark fill: the accent colour would drop to about 2:1 on its hover shade.
+const WHITE_WITHOUT_PHOTO_TEST_IDS = ['artist-radio-button'] as const
+const HERO_IMAGE_URL =
+  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/%3E'
+
+const VIEWPORTS = [
+  { name: 'phone', width: 375, height: 812 },
+  { name: 'desktop', width: 1280, height: 800 },
+] as const
+
+type ViewportName = (typeof VIEWPORTS)[number]['name']
+
+interface KeyTestIds {
+  readonly both: readonly string[]
+  readonly phone?: readonly string[]
+  readonly desktop?: readonly string[]
+}
+
+const VOLUME_SLIDER = 'now-playing-panel > range'
+const PROGRESS_THUMB = 'now-playing-panel > slider'
+const NAV_LINKS = ['nav-search', 'nav-library', 'nav-queue', 'nav-settings'] as const
+
+const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
+  '/': { both: ['search-input', 'tag-chip-sacd', 'personal-radio-button', 'loved-radio-button'] },
+  'search results': {
+    both: [
+      'back-button',
+      'genre-radio-from-search-button',
+      'tag-chip-sacd',
+      'search-input',
+      'artist-result-item > button',
+      'tag-result-item > button',
+      'results-list > listbox',
+      'track-artist-link',
+      'add-to-queue-button',
+      'play-button-track-local-1',
+      'play-button-track-tidal-1',
+      'album-result-item-album-local-1',
+      'play-album-button-album-local-1',
+      'add-album-to-queue-button-album-local-1',
+    ],
+    desktop: ['go-to-artist-button-album-local-1'],
+  },
+  'tag results': {
+    both: [
+      'back-button',
+      'tag-chip-sacd',
+      'search-input',
+      'tag-album-card',
+      'tag-albums-load-more',
+    ],
+  },
+  '/library grid': {
+    both: [
+      'rescan-library-button',
+      'source-local',
+      'browse-mode-artists',
+      'list-view-button',
+      'library-search-input',
+      'album-navigate-button',
+      'play-album-button',
+      'add-album-to-queue-button',
+      'load-more-button',
+    ],
+    phone: ['filter-summary'],
+    desktop: ['sort-chip-artist-az', 'decade-chip-all', 'genre-filter-input'],
+  },
+  '/library list': {
+    both: [
+      'grid-view-button',
+      'album-list-row',
+      'list-row-play-button',
+      'list-row-add-to-queue-button',
+      'load-more-button',
+    ],
+  },
+  '/album/42': {
+    both: [
+      'page-header-back',
+      'artist-link-button',
+      'play-album-button',
+      'add-album-to-queue-button',
+      'track-play-button',
+      'track-add-to-queue-button',
+    ],
+  },
+  '/artist/unified': {
+    both: [
+      'page-header-back',
+      'artist-radio-button',
+      'genre-tag-radio-button',
+      'top-tracks-add-all-button',
+      'top-track-add-to-queue-button',
+      'top-track-play-button',
+      'artist-sort-year',
+      'local-album-item',
+      'tidal-album-item',
+      'similar-artist-card',
+    ],
+  },
+  '/queue': {
+    both: [
+      'radio-mode-toggle',
+      'queue-menu',
+      'queue-track-jump',
+      'queue-track-reorder',
+      'queue-track-remove',
+    ],
+  },
+  '/playlists': {
+    both: [
+      'page-header-back',
+      'playlist-name-input',
+      'playlist-save-button',
+      'playlist-tracks-toggle',
+      'playlist-rename-button',
+      'playlist-load-button',
+      'playlist-delete-button',
+      'tidal-playlist-tracks-toggle',
+      'tidal-playlist-play',
+      'playlist-import-toggle',
+    ],
+  },
+  '/settings': {
+    both: [
+      'lms-host-input',
+      'discover-button',
+      'list-players-button',
+      'language-select',
+      'personal-radio-toggle',
+      'discovery-slider',
+      'scrobbling-toggle',
+      'save-button',
+      'run-setup-button',
+      'user-name-input',
+      'user-save-button',
+      'user-delete-button',
+      'new-user-input',
+      'add-user-button',
+    ],
+  },
+  '/now-playing': {
+    both: [
+      'page-header-back',
+      'track-artist',
+      'track-album',
+      'love-button',
+      'sleep-timer-button',
+      'shuffle-button',
+      'play-pause-button',
+      'repeat-button',
+      VOLUME_SLIDER,
+      PROGRESS_THUMB,
+      'view-full-queue',
+    ],
+    phone: ['now-playing-queue-shortcut'],
+  },
+}
+
+const tagResultsScreen: AppScreen = {
+  name: 'tag results',
+  path: '/?tag=sacd',
+  mocks: { tagAlbums: tagAlbumsResponse },
+  expectedTestIds: ['tag-album-card', 'tag-albums-load-more', ...BOTTOM_CHROME_TEST_IDS],
+}
+
+const shortLibraryResponse = {
+  ...pagedLibraryAlbumsResponse,
+  albums: pagedLibraryAlbumsResponse.albums.slice(0, 6),
+}
+
+const focusScreens: readonly AppScreen[] = [...appScreens, tagResultsScreen].map((screen) =>
+  screen.path === '/library'
+    ? { ...screen, mocks: { ...screen.mocks, libraryAlbums: shortLibraryResponse } }
+    : screen,
+)
+
+const PHONE_ONLY_TEST_IDS: readonly string[] = [
+  ...BOTTOM_CHROME_TEST_IDS,
+  'filter-summary',
+  'now-playing-queue-shortcut',
+]
+
+const expectedKeys = (screen: AppScreen, viewport: ViewportName): readonly string[] => {
+  const keys = keyTestIds[screen.name]
+  if (keys === undefined) {
+    throw new Error(`No key testids for ${screen.name}`)
+  }
+  const isImmersive = screen.name === '/now-playing'
+  const phoneChrome = isImmersive ? [] : BOTTOM_CHROME_TEST_IDS
+  const desktopChrome = isImmersive ? [] : [...NAV_LINKS, VOLUME_SLIDER, PROGRESS_THUMB]
+  return viewport === 'phone'
+    ? [...keys.both, ...(keys.phone ?? []), ...phoneChrome]
+    : [...keys.both, ...(keys.desktop ?? []), ...desktopChrome]
+}
+
+const openFocusScreen = async (
+  page: Page,
+  screen: AppScreen,
+  viewport: ViewportName,
+): Promise<void> => {
+  await mockAppScreen(page, screen)
+  // Auto-loading would disable load-more just when Tab should reach it.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'IntersectionObserver')
+  })
+  await page.goto(screen.path)
+  await screen.open?.(page)
+
+  const testIds =
+    viewport === 'phone'
+      ? screen.expectedTestIds
+      : screen.expectedTestIds.filter((testid) => !PHONE_ONLY_TEST_IDS.includes(testid))
+  for (const testid of testIds) {
+    await expect(page.getByTestId(testid).first()).toBeVisible()
+  }
+  if (screen.name === '/playlists') {
+    await page.getByTestId('playlist-name-input').fill('Focus walk')
+  }
+}
+
+const styleProblems = (
+  focused: FocusedElement,
+  whiteLabels: readonly string[],
+): readonly string[] => {
+  if (focused.label === 'search-input') {
+    return [
+      ...(focused.outlineStyle === 'none' ? [] : [`outline-style ${focused.outlineStyle}`]),
+      ...(focused.boxShadow.includes(SEARCH_INPUT_RING) ? [] : [`ring ${focused.boxShadow}`]),
+    ]
+  }
+  const color = whiteLabels.includes(focused.label) ? WHITE : ACCENT_600
+  return [
+    ...(focused.outlineStyle === 'solid' ? [] : [`outline-style ${focused.outlineStyle}`]),
+    ...(focused.outlineWidth === '2px' ? [] : [`outline-width ${focused.outlineWidth}`]),
+    ...(focused.outlineColor === color ? [] : [`outline-color ${focused.outlineColor}`]),
+    ...(focused.boxShadow.includes('0px 0px 0px 2px') ? [`ring ${focused.boxShadow}`] : []),
+  ]
+}
+
+const describeProblems = (
+  walk: readonly FocusedElement[],
+  whiteLabels: readonly string[] = [],
+): readonly string[] => [
+  ...new Set(
+    walk.flatMap((focused) =>
+      [
+        ...styleProblems(focused, whiteLabels),
+        ...(focused.label === 'search-input' ? [] : [...focused.clippedBy, ...focused.coveredBy]),
+      ].map((problem) => `${focused.label}: ${problem}`),
+    ),
+  ),
+]
+
+const labelsOf = (walk: readonly FocusedElement[]): readonly string[] =>
+  walk.map(({ label }) => label)
+
+const screenNamed = (name: string): AppScreen => {
+  const screen = focusScreens.find((candidate) => candidate.name === name)
+  if (screen === undefined) {
+    throw new Error(`Unknown screen ${name}`)
+  }
+  return screen
+}
+
+const outlineStyleOf = async (page: Page, testid: string): Promise<string> =>
+  await page.getByTestId(testid).evaluate((element) => getComputedStyle(element).outlineStyle)
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`Keyboard focus outline (${viewport.name} ${viewport.width}px)`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } })
+
+    for (const screen of focusScreens) {
+      test(`every Tab stop on ${screen.name} shows the whole outline`, async ({ page }) => {
+        await openFocusScreen(page, screen, viewport.name)
+
+        const walk = await walkFocusByTab(page)
+
+        expect(describeProblems(walk, WHITE_WITHOUT_PHOTO_TEST_IDS)).toEqual([])
+        expect(labelsOf(walk)).toEqual(
+          expect.arrayContaining([...expectedKeys(screen, viewport.name)]),
+        )
+      })
+    }
+
+    test('without a photo only the dark artist radio button is white, and inside', async ({
+      page,
+    }) => {
+      await openFocusScreen(page, screenNamed('/artist/unified'), viewport.name)
+
+      const walk = await walkFocusByTab(page)
+      const heroButtons = walk
+        .filter(({ label }) => HERO_BUTTON_TEST_IDS.some((testid) => testid === label))
+        .map(({ label, outlineColor, isOutlineInside }) => ({
+          label,
+          outlineColor,
+          isOutlineInside,
+        }))
+
+      const genreTag = {
+        label: 'genre-tag-radio-button',
+        outlineColor: ACCENT_600,
+        isOutlineInside: true,
+      }
+      expect(heroButtons).toEqual([
+        { label: 'artist-radio-button', outlineColor: WHITE, isOutlineInside: true },
+        genreTag,
+        genreTag,
+        genreTag,
+      ])
+      await page.getByTestId('artist-radio-button').focus()
+      await expect(page.getByTestId('artist-radio-button')).toHaveCSS('outline-offset', '-4px')
+    })
+
+    test('the artist hero buttons show a white outline on a photo', async ({ page }) => {
+      const screen = screenNamed('/artist/unified')
+      await openFocusScreen(
+        page,
+        { ...screen, mocks: { ...screen.mocks, artistImages: { imageUrl: HERO_IMAGE_URL } } },
+        viewport.name,
+      )
+      await expect(page.getByTestId('artist-name')).toHaveCSS('color', WHITE)
+
+      const walk = await walkFocusByTab(page)
+
+      expect(describeProblems(walk, HERO_BUTTON_TEST_IDS)).toEqual([])
+      expect(labelsOf(walk)).toEqual(expect.arrayContaining([...HERO_BUTTON_TEST_IDS]))
+    })
+
+    test('a mouse click leaves no outline', async ({ page }) => {
+      await openFocusScreen(page, screenNamed('/library grid'), viewport.name)
+
+      for (const testid of ['browse-mode-albums', 'grid-view-button']) {
+        await page.getByTestId(testid).click()
+        await expect(page.getByTestId(testid)).toBeFocused()
+        expect(await outlineStyleOf(page, testid), testid).toBe('none')
+      }
+    })
+
+    for (const menu of [
+      {
+        screenName: '/now-playing',
+        trigger: 'sleep-timer-button',
+        panel: 'sleep-timer-menu',
+        items: ['sleep-timer-preset-15', 'sleep-timer-preset-30'],
+      },
+      {
+        screenName: '/queue',
+        trigger: 'queue-menu',
+        panel: 'queue-menu-panel',
+        items: ['playlists-toggle', 'queue-select-mode-toggle', 'queue-clear-button'],
+      },
+    ] as const) {
+      test(`${menu.panel} outlines its items, never the panel`, async ({ page }) => {
+        await openFocusScreen(page, screenNamed(menu.screenName), viewport.name)
+        await page.getByTestId(menu.trigger).focus()
+        await page.keyboard.press('Enter')
+        await expect(page.getByTestId(menu.panel)).toBeVisible()
+        const itemCount = await page.getByTestId(menu.panel).getByRole('menuitem').count()
+
+        const items: FocusedElement[] = []
+        for (let index = 0; index < itemCount; index += 1) {
+          expect(await outlineStyleOf(page, menu.panel)).toBe('none')
+          await page.keyboard.press('Tab')
+          items.push(await readFocus(page))
+        }
+
+        expect(await outlineStyleOf(page, menu.panel)).toBe('none')
+        expect(describeProblems(items)).toEqual([])
+        expect(labelsOf(items)).toEqual(expect.arrayContaining([...menu.items]))
+      })
+    }
+
+    test('a focused album card overlay button is outlined inside', async ({ page }) => {
+      await openFocusScreen(page, screenNamed('/library grid'), viewport.name)
+
+      const overlayButtons = (await walkFocusByTab(page)).filter(({ label }) =>
+        ['play-album-button', 'add-album-to-queue-button'].includes(label),
+      )
+
+      expect(overlayButtons).toHaveLength(12)
+      expect(overlayButtons.every(({ isOutlineInside }) => isOutlineInside)).toBe(true)
+    })
+
+    test('the queue select mode controls show the whole outline', async ({ page }) => {
+      await openFocusScreen(page, screenNamed('/queue'), viewport.name)
+      await page.getByTestId('queue-menu').click()
+      await page.getByTestId('queue-select-mode-toggle').click()
+      await page.getByTestId('queue-select-all').getByRole('checkbox').check()
+
+      const walk = await walkFocusByTab(page)
+
+      expect(describeProblems(walk)).toEqual([])
+      expect(labelsOf(walk)).toEqual(
+        expect.arrayContaining([
+          'queue-select-all > checkbox',
+          'queue-track > checkbox',
+          'queue-select-action-bar > button',
+          'queue-remove-selected-button',
+        ]),
+      )
+    })
+
+    test('the playlist import form outlines its fields and source labels', async ({ page }) => {
+      await openFocusScreen(page, screenNamed('/playlists'), viewport.name)
+      await page.getByTestId('playlist-import-toggle').click()
+      await page.getByTestId('playlist-import-text').fill('Nova Vale - Afterglow')
+      await page.getByTestId('playlist-import-save-toggle').check()
+      await page.getByTestId('playlist-import-save-name').fill('Imported')
+
+      const walk = await walkFocusByTab(page)
+
+      expect(describeProblems(walk)).toEqual([])
+      expect(labelsOf(walk)).toEqual(
+        expect.arrayContaining([
+          'playlist-import-source-paste',
+          'playlist-import-text',
+          'playlist-import-save-toggle',
+          'playlist-import-save-name',
+          'playlist-import-submit',
+        ]),
+      )
+    })
+
+    test('the user select dialog options show the whole outline', async ({ page }) => {
+      await setupApiMocks(page, { users: twoUsersResponse })
+      await page.goto('/')
+      await expect(page.getByTestId('user-select-dialog')).toBeVisible()
+
+      const walk = await walkFocusByTab(page)
+
+      expect(describeProblems(walk)).toEqual([])
+      expect(labelsOf(walk)).toEqual(['user-select-option', 'user-select-option'])
+    })
+
+    test('the setup wizard shows the whole outline', async ({ page }) => {
+      await setupApiMocks(page)
+      await page.goto('/setup')
+      await page.getByTestId('manual-host-input').fill('127.0.0.1')
+
+      const walk = await walkFocusByTab(page)
+
+      expect(describeProblems(walk)).toEqual([])
+      expect(labelsOf(walk)).toEqual(
+        expect.arrayContaining([
+          'scan-button',
+          'manual-host-input',
+          'manual-port-input',
+          'proceed-to-player-button',
+        ]),
+      )
+    })
+  })
+}
+
+test.describe('Keyboard focus outline in the library filter sheet', () => {
+  test.use({ viewport: { width: 375, height: 812 } })
+
+  test('outlines the controls, never the sheet panel', async ({ page }) => {
+    await openFocusScreen(page, screenNamed('/library grid'), 'phone')
+    await page.getByTestId('filter-summary').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('bottom-sheet')).toBeFocused()
+    expect(await outlineStyleOf(page, 'bottom-sheet')).toBe('none')
+
+    const walk = await walkFocusByTab(page)
+
+    expect(describeProblems(walk)).toEqual([])
+    expect(labelsOf(walk)).toEqual(
+      expect.arrayContaining([
+        'bottom-sheet-close',
+        'sort-chip-artist-az',
+        'decade-chip-all',
+        'genre-filter-input',
+        'filter-sheet-done',
+      ]),
+    )
+    expect(labelsOf(walk)).not.toContain('bottom-sheet')
+    expect(await outlineStyleOf(page, 'bottom-sheet')).toBe('none')
+  })
+})

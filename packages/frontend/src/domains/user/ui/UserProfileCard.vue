@@ -99,7 +99,7 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
           maxlength="64"
           autocomplete="off"
           data-testid="user-name-input"
-          class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
         />
       </div>
 
@@ -118,7 +118,7 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
           autocapitalize="off"
           spellcheck="false"
           data-testid="user-lb-username-input"
-          class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
         />
       </div>
 
@@ -145,7 +145,7 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
               ? t('settings.listenBrainzPlaceholderConfigured')
               : t('settings.listenBrainzPlaceholderEmpty')
           "
-          class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
         />
       </div>
 

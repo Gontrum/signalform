@@ -116,7 +116,7 @@ const connectedMessage = computed(() =>
                 type="text"
                 placeholder="192.168.1.100"
                 data-testid="manual-host-input"
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
+                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
               />
             </div>
             <div class="w-24 shrink-0">
@@ -131,7 +131,7 @@ const connectedMessage = computed(() =>
                 type="number"
                 placeholder="9000"
                 data-testid="manual-port-input"
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
+                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
               />
             </div>
           </div>
@@ -224,7 +224,7 @@ const connectedMessage = computed(() =>
               type="text"
               data-testid="fanart-key-input"
               :placeholder="t('setup.fanartKeyPlaceholder')"
-              class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
+              class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
             />
             <p class="mt-1.5 text-xs text-neutral-500">
               {{ t('setup.hint.fanart') }}
@@ -249,7 +249,7 @@ const connectedMessage = computed(() =>
               type="text"
               data-testid="discogs-token-input"
               :placeholder="t('setup.discogsTokenPlaceholder')"
-              class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:border-neutral-900 focus:outline-none"
+              class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
             />
             <p class="mt-1.5 text-xs text-neutral-500">
               {{ t('setup.hint.discogs') }}

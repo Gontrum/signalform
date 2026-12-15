@@ -85,7 +85,7 @@ const appVersion = __APP_VERSION__
                   type="text"
                   data-testid="lms-host-input"
                   placeholder="192.168.1.100"
-                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
                 />
               </div>
               <div class="w-24">
@@ -98,7 +98,7 @@ const appVersion = __APP_VERSION__
                   type="number"
                   data-testid="lms-port-input"
                   placeholder="9000"
-                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
                 />
               </div>
               <button
@@ -151,7 +151,7 @@ const appVersion = __APP_VERSION__
                 type="text"
                 data-testid="lms-mac-input"
                 placeholder="aa:bb:cc:dd:ee:ff"
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 font-mono text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 font-mono text-base"
               />
               <p class="mt-1 text-xs text-neutral-500">{{ t('settings.lmsMacAddressHint') }}</p>
             </div>
@@ -175,7 +175,7 @@ const appVersion = __APP_VERSION__
                   type="text"
                   data-testid="player-id-input"
                   placeholder="aa:bb:cc:dd:ee:ff"
-                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base font-mono focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base font-mono"
                 />
               </div>
               <button
@@ -236,7 +236,7 @@ const appVersion = __APP_VERSION__
                 id="language-select"
                 v-model="language"
                 data-testid="language-select"
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
               >
                 <option value="en">{{ t('settings.languageEnglish') }}</option>
                 <option value="de">{{ t('settings.languageGerman') }}</option>
@@ -271,7 +271,7 @@ const appVersion = __APP_VERSION__
                     ? t('settings.fanartPlaceholderConfigured')
                     : t('settings.fanartPlaceholderEmpty')
                 "
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
               />
             </div>
 
@@ -295,7 +295,7 @@ const appVersion = __APP_VERSION__
                     ? t('settings.discogsPlaceholderConfigured')
                     : t('settings.discogsPlaceholderEmpty')
                 "
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
               />
               <p class="mt-1 text-xs text-neutral-500">{{ t('settings.discogsTokenHint') }}</p>
             </div>
@@ -315,7 +315,7 @@ const appVersion = __APP_VERSION__
                 autocapitalize="off"
                 spellcheck="false"
                 data-testid="listenbrainz-username-input"
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
               />
               <p data-testid="listenbrainz-global-hint" class="mt-1 text-xs text-neutral-500">
                 {{ t('settings.listenBrainzGlobalHint') }}
@@ -348,7 +348,7 @@ const appVersion = __APP_VERSION__
                     ? t('settings.listenBrainzPlaceholderConfigured')
                     : t('settings.listenBrainzPlaceholderEmpty')
                 "
-                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
               />
               <p class="mt-1 text-xs text-neutral-500">{{ t('settings.listenBrainzTokenHint') }}</p>
             </div>
@@ -375,7 +375,7 @@ const appVersion = __APP_VERSION__
                 :aria-checked="personalRadioEnabled"
                 :aria-label="t('settings.personalRadio')"
                 data-testid="personal-radio-toggle"
-                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors hover:opacity-90 focus:outline-none"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors hover:opacity-90"
                 :class="personalRadioEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"
                 @click="handlePersonalRadioToggle(!personalRadioEnabled)"
               >
@@ -430,7 +430,7 @@ const appVersion = __APP_VERSION__
                 :aria-label="t('settings.scrobbling')"
                 :disabled="!scrobblingAvailable"
                 data-testid="scrobbling-toggle"
-                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors hover:opacity-90 focus:outline-none disabled:cursor-not-allowed"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors hover:opacity-90 disabled:cursor-not-allowed"
                 :class="scrobblingEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"
                 @click="handleScrobblingToggle(!scrobblingEnabled)"
               >

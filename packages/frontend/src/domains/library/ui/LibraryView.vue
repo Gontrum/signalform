@@ -182,7 +182,7 @@ const SEGMENT_GROUP_CLASS =
   'flex flex-shrink-0 gap-1 rounded-lg border border-neutral-200 p-1 sm:gap-2'
 
 const SEGMENT_BUTTON_CLASS =
-  'min-h-11 whitespace-nowrap rounded px-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 sm:px-3'
+  'min-h-11 whitespace-nowrap rounded px-2 text-sm font-medium transition-colors sm:px-3'
 
 const segmentClass = (isActive: boolean): readonly string[] => [
   SEGMENT_BUTTON_CLASS,
@@ -229,7 +229,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           type="button"
           data-testid="rescan-library-button"
           :disabled="isRescanning"
-          class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-600 transition-colors -outline-offset-2 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
           :aria-label="isRescanning ? t('library.rescanAriaScanning') : t('library.rescanAriaIdle')"
           @click="handleRescan"
         >
@@ -363,7 +363,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
             type="button"
             data-testid="grid-view-button"
             :class="[
-              'flex h-11 w-8 items-center justify-center rounded transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 sm:h-8',
+              'flex h-11 w-8 items-center justify-center rounded transition-colors sm:h-8',
               viewMode === 'grid'
                 ? 'bg-neutral-900 text-white'
                 : 'text-neutral-500 hover:text-neutral-900',
@@ -380,7 +380,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
             type="button"
             data-testid="list-view-button"
             :class="[
-              'flex h-11 w-8 items-center justify-center rounded transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 sm:h-8',
+              'flex h-11 w-8 items-center justify-center rounded transition-colors sm:h-8',
               viewMode === 'list'
                 ? 'bg-neutral-900 text-white'
                 : 'text-neutral-500 hover:text-neutral-900',
@@ -443,7 +443,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           :placeholder="searchPlaceholder"
           :aria-label="t('library.searchLabel')"
           autocomplete="off"
-          class="min-h-11 w-full max-w-md rounded-lg border border-neutral-300 bg-white px-4 text-base text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          class="min-h-11 w-full max-w-md rounded-lg border border-neutral-300 bg-white px-4 text-base text-neutral-900 placeholder:text-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
           @input="handleSearchInput"
         />
       </div>
@@ -464,7 +464,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           :aria-label="filterSummaryLabel"
           aria-haspopup="dialog"
           :aria-expanded="isFilterSheetOpen ? 'true' : 'false'"
-          class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-left text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-left text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
           @click="isFilterSheetOpen = true"
         >
           <svg
@@ -489,7 +489,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           type="button"
           data-testid="filter-summary-clear"
           :aria-label="t('library.clearFilters')"
-          class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-900"
           @click="clearAllFilters"
         >
           <svg
@@ -522,7 +522,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <button
           type="button"
           data-testid="filter-sheet-done"
-          class="min-h-11 w-full rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          class="min-h-11 w-full rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-700"
           @click="isFilterSheetOpen = false"
         >
           {{ t('library.filterSheetDone') }}
@@ -564,7 +564,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
             <button
               type="button"
               data-testid="artist-row"
-              class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-neutral-900 transition-colors hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+              class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-neutral-900 transition-colors hover:bg-neutral-50"
               @click="handleNavigateArtist(artist.name)"
             >
               <span class="truncate">{{ artist.name }}</span>

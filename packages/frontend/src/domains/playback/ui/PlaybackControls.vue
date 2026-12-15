@@ -24,7 +24,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
 // pill, plus the dot below the icon so "on" survives greyscale and colour
 // blindness. The repeat icon additionally swaps glyph for 'track'.
 const MODE_BUTTON_CLASS =
-  'relative flex min-h-11 min-w-11 items-center justify-center rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2'
+  'relative flex min-h-11 min-w-11 items-center justify-center rounded-full border transition-colors'
 
 const MODE_ACTIVE_CLASS = 'border-neutral-900 bg-neutral-900 text-white'
 

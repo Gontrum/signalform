@@ -91,12 +91,13 @@ const sourceBadge = (album: TagAlbum): string =>
             data-testid="tag-album-card"
             :aria-busy="resolvingKey === albumKey(album, index)"
             :disabled="resolvingKey === albumKey(album, index)"
-            class="block w-full rounded-lg text-left cursor-pointer hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:cursor-wait"
+            class="block w-full rounded-lg text-left cursor-pointer -outline-offset-2 hover:bg-neutral-50 disabled:cursor-wait"
             @click="emit('album-click', album, albumKey(album, index))"
           >
             <div
               data-testid="tag-album-cover"
-              class="relative mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-neutral-100"
+              class="mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-neutral-100"
+              :class="resolvingKey === albumKey(album, index) ? 'relative' : ''"
             >
               <img
                 :src="album.coverArtUrl"
@@ -146,7 +147,7 @@ const sourceBadge = (album: TagAlbum): string =>
           type="button"
           data-testid="tag-albums-load-more"
           :disabled="isLoadingMore"
-          class="min-h-11 rounded-lg border border-neutral-200 px-6 text-sm font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+          class="min-h-11 rounded-lg border border-neutral-200 px-6 text-sm font-medium text-neutral-600 transition-colors -outline-offset-2 hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
           @click="emit('load-more')"
         >
           {{ isLoadingMore ? t('home.loading') : t('tags.loadMore') }}

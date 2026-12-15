@@ -167,16 +167,10 @@ describe('LibraryView — the merged controls row', () => {
     expect(tidal.attributes('data-source')).toBe('tidal')
   })
 
-  // 44px minimum touch target (WCAG 2.5.5) plus a visible keyboard focus ring:
-  // the source tabs were 33px tall and ringless while they had a row to
-  // themselves, and the shared row is 44px tall anyway.
-  const FOCUS_RING_CLASSES = [
-    'focus:outline-none',
-    'focus:ring-2',
-    'focus:ring-accent-500',
-    'focus:ring-offset-2',
-  ] as const
-
+  // 44px minimum touch target (WCAG 2.5.5) plus a visible keyboard focus
+  // outline: the source tabs were 33px tall while they had a row to themselves,
+  // and the shared row is 44px tall anyway. The outline is the global
+  // :focus-visible rule, which any focus:outline-none would defeat.
   it.each([
     ['source tab', 'source-local', 'min-h-11'],
     ['source tab', 'source-tidal', 'min-h-11'],
@@ -185,13 +179,16 @@ describe('LibraryView — the merged controls row', () => {
     ['grid button', 'grid-view-button', 'h-11'],
     ['list button', 'list-view-button', 'h-11'],
   ])(
-    'gives the %s (%s) a 44px target and a visible focus ring',
+    'gives the %s (%s) a 44px target and leaves the focus outline alone',
     async (_l, testId, heightClass) => {
       const wrapper = await mountView()
 
-      expect(wrapper.find(`[data-testid="${testId}"]`).classes()).toEqual(
-        expect.arrayContaining([heightClass, ...FOCUS_RING_CLASSES]),
-      )
+      const classes = wrapper.find(`[data-testid="${testId}"]`).classes()
+
+      expect(classes).toContain(heightClass)
+      expect(
+        classes.filter((name) => /(^|:)outline-(none|hidden)$|^focus(-visible)?:ring/.test(name)),
+      ).toEqual([])
     },
   )
 

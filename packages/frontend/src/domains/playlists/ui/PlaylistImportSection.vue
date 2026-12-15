@@ -133,12 +133,12 @@ const errorKey = computed<MessageKey>(() => {
 })
 
 const segmentClass = (active: boolean): readonly string[] => [
-  'flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-accent-500',
+  'flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-accent-600',
   active ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-100',
 ]
 
 const fieldClass =
-  'min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base text-neutral-900 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:opacity-50'
+  'min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base text-neutral-900 disabled:opacity-50'
 
 const labelClass = 'text-xs font-medium text-neutral-700'
 </script>
@@ -150,7 +150,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
       data-testid="playlist-import-toggle"
       :aria-expanded="isOpen"
       aria-controls="playlist-import-body"
-      class="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-base font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500"
+      class="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-base font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 -outline-offset-2"
       @click="isOpen = !isOpen"
     >
       <span>{{ t('playlists.import.heading') }}</span>
@@ -216,7 +216,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
           :disabled="isImporting"
           :placeholder="t('playlists.import.placeholder')"
           :aria-label="t('playlists.import.textAria')"
-          class="mt-3 min-h-11 w-full resize-y rounded-lg border border-neutral-300 px-3 py-2 font-mono text-base text-neutral-900 placeholder:text-neutral-500 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:opacity-50"
+          class="mt-3 min-h-11 w-full resize-y rounded-lg border border-neutral-300 px-3 py-2 font-mono text-base text-neutral-900 placeholder:text-neutral-500 disabled:opacity-50"
         />
         <p class="mt-1 text-xs text-neutral-500">{{ t('playlists.import.hint') }}</p>
         <p
@@ -334,7 +334,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
           type="checkbox"
           data-testid="playlist-import-save-toggle"
           :disabled="isImporting"
-          class="h-5 w-5 shrink-0 rounded border-neutral-300 text-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:opacity-50"
+          class="h-5 w-5 shrink-0 rounded border-neutral-300 text-accent-600 disabled:opacity-50"
         />
         <label
           class="min-h-11 min-w-0 flex-1 py-3 text-sm text-neutral-700"
@@ -364,7 +364,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
         data-testid="playlist-import-submit"
         :disabled="isSubmitDisabled"
         :aria-label="submitAriaLabel"
-        class="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        class="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50"
         @click="handleSubmit"
       >
         <LoadingSpinner
@@ -430,7 +430,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
             data-testid="playlist-import-missing-toggle"
             :aria-expanded="isMissingOpen"
             aria-controls="playlist-import-missing"
-            class="min-h-11 text-xs font-medium text-accent-700 underline focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+            class="min-h-11 text-xs font-medium text-accent-700 underline"
             @click="isMissingOpen = !isMissingOpen"
           >
             {{ missingToggleLabel }}

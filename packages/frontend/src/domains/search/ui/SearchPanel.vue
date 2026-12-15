@@ -107,7 +107,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
           <div class="flex items-center gap-3">
             <button
               type="button"
-              class="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+              class="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
               data-testid="back-button"
               @click="backToSearch"
             >
@@ -297,7 +297,7 @@ const columnClass = computed(() => (showFullResults.value ? 'w-full' : 'w-full m
                 </p>
                 <button
                   type="button"
-                  class="mt-4 rounded-lg bg-accent-500 px-4 py-2 text-sm font-medium text-white hover:bg-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+                  class="mt-4 rounded-lg bg-accent-500 px-4 py-2 text-sm font-medium text-white hover:bg-accent-600"
                   @click="handleEnterKey"
                 >
                   {{ t('common.tryAgain') }}

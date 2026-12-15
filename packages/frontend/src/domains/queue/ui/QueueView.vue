@@ -281,7 +281,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
           type="button"
           role="switch"
           data-testid="radio-mode-toggle"
-          class="flex h-9 w-9 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500 disabled:cursor-not-allowed disabled:opacity-60"
+          class="flex h-9 w-9 items-center justify-center rounded-full transition-colors -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           :class="
             isRadioMode
               ? 'bg-accent-100 text-accent-600 hover:bg-accent-200'
@@ -337,7 +337,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
               type="button"
               role="menuitem"
               data-testid="playlists-toggle"
-              class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none"
+              class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
               @click="handleOpenPlaylists"
             >
               <span>{{ t('playlists.title') }}</span>
@@ -348,7 +348,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                 type="button"
                 role="menuitem"
                 data-testid="queue-select-mode-toggle"
-                class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="isLoading || isMutatingQueue"
                 @click="handleToggleSelectModeFromMenu"
               >
@@ -360,7 +360,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                 type="button"
                 role="menuitem"
                 data-testid="queue-clear-button"
-                class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-error hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-error hover:bg-neutral-100 focus:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="isLoading || isMutatingQueue || isJumping || isClearingQueue"
                 @click="handleClearQueueFromMenu"
               >
@@ -446,7 +446,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
           <input
             type="checkbox"
             :checked="allTracksSelected"
-            class="h-4 w-4 cursor-pointer rounded border-neutral-300 text-accent-500 accent-accent-500 focus:ring-accent-500"
+            class="h-4 w-4 cursor-pointer rounded border-neutral-300 text-accent-500 accent-accent-500"
             :aria-label="t('queue.selectAll')"
             @change="handleSelectAll"
           />
@@ -522,7 +522,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                     type="checkbox"
                     :checked="selectedTrackIds.has(track.id)"
                     :aria-label="selectTrackAriaLabel(track.title)"
-                    class="h-4 w-4 cursor-pointer rounded border-neutral-300 accent-accent-500 focus:ring-accent-500"
+                    class="h-4 w-4 cursor-pointer rounded border-neutral-300 accent-accent-500"
                     @change="handleToggleTrackSelection(track.id)"
                     @click.stop
                   />
@@ -532,7 +532,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                   type="button"
                   data-testid="queue-track-jump"
                   :class="[
-                    'min-h-10 min-w-0 rounded-lg px-2 py-1.5 text-left focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500',
+                    'min-h-10 min-w-0 rounded-lg px-2 py-1.5 text-left -outline-offset-2',
                     isRowBusy(getTrackKey(track)) || isMutatingQueue
                       ? 'cursor-not-allowed opacity-70'
                       : 'hover:bg-neutral-50',
@@ -587,7 +587,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                     type="button"
                     data-testid="queue-track-reorder"
                     :class="mutedTextClass(track, index)"
-                    class="min-h-9 min-w-9 touch-none select-none rounded-lg px-2 py-2 text-xs hover:text-neutral-700 active:opacity-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="min-h-9 min-w-9 touch-none select-none rounded-lg px-2 py-2 text-xs hover:text-neutral-700 active:opacity-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     :disabled="isMutatingQueue || isJumping"
                     :aria-label="reorderTrackAriaLabel(track.title)"
                     @mousedown="startMouseDrag($event, getTrackKey(track), index)"
@@ -598,7 +598,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                   <button
                     type="button"
                     data-testid="queue-track-remove"
-                    class="min-h-9 min-w-9 rounded-lg px-2 py-2 text-xs text-error hover:text-error active:opacity-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-error disabled:cursor-not-allowed disabled:opacity-50"
+                    class="min-h-9 min-w-9 rounded-lg px-2 py-2 text-xs text-error hover:text-error active:opacity-50 -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     :disabled="isMutatingQueue || isJumping"
                     :aria-label="removeTrackAriaLabel(track.title)"
                     @click="handleRemoveTrack(getTrackKey(track), track.position - 1)"
@@ -676,7 +676,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
       <div class="flex items-center justify-between gap-3">
         <button
           type="button"
-          class="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500"
+          class="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 -outline-offset-2"
           @click="handleToggleSelectMode"
         >
           {{ t('queue.cancelSelect') }}
@@ -685,7 +685,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
           type="button"
           data-testid="queue-remove-selected-button"
           :class="[
-            'rounded-lg border px-4 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-error disabled:cursor-not-allowed disabled:opacity-50',
+            'rounded-lg border px-4 py-2 text-sm transition-colors -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
             hasSelectedTracks
               ? 'border-error/30 bg-error/10 text-error-content hover:bg-error/10'
               : 'border-neutral-200 bg-white text-neutral-500',

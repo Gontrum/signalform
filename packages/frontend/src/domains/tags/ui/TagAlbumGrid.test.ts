@@ -110,6 +110,23 @@ describe('TagAlbumGrid', () => {
     expect(wrapper.findAll('[data-testid="tag-album-resolving"]')).toHaveLength(1)
   })
 
+  it('positions the cover only while resolving, so it never paints over the focus outline', () => {
+    const wrapper = mountGrid({ resolvingKey: 'Sting::The Soul Cages::1' })
+
+    const covers = wrapper.findAll('[data-testid="tag-album-cover"]')
+
+    expect(covers.map((cover) => cover.classes().includes('relative'))).toEqual([false, true])
+  })
+
+  it('draws the global focus outline inside the card', () => {
+    const classes = mountGrid().get('[data-testid="tag-album-card"]').classes()
+
+    expect(classes).toContain('-outline-offset-2')
+    expect(
+      classes.filter((name) => /(^|:)outline-(none|hidden)$|^focus(-visible)?:ring/.test(name)),
+    ).toEqual([])
+  })
+
   it('shows the load-more button only while more candidates remain', async () => {
     expect(mountGrid().find('[data-testid="tag-albums-load-more"]').exists()).toBe(false)
 

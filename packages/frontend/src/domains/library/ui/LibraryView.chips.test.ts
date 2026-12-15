@@ -1,7 +1,7 @@
 /**
  * LibraryView — the filter chips are one visual row of equivalent controls, so
  * sort, decade and genre chips must share the same touch target and the same
- * visible focus ring. Split out of LibraryView.test.ts (38 KB).
+ * visible focus outline. Split out of LibraryView.test.ts (38 KB).
  */
 
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
@@ -84,14 +84,9 @@ const setupChipEnv = (): void => {
   })
 }
 
-// 44px minimum touch target (WCAG 2.5.5) plus the visible keyboard focus ring.
-const REQUIRED_CHIP_CLASSES = [
-  'min-h-11',
-  'focus:outline-none',
-  'focus:ring-2',
-  'focus:ring-accent-500',
-  'focus:ring-offset-2',
-] as const
+// 44px minimum touch target (WCAG 2.5.5) plus the global focus outline, drawn
+// inside the chip because the scrolling row clips anything outside it.
+const REQUIRED_CHIP_CLASSES = ['min-h-11', '-outline-offset-2'] as const
 
 describe('LibraryView — filter chip sizing and focus', () => {
   beforeEach(setupChipEnv)
@@ -100,13 +95,16 @@ describe('LibraryView — filter chip sizing and focus', () => {
     ['sort', '[data-testid="sort-chip-artist-az"]'],
     ['decade', '[data-testid="decade-chip-1990s"]'],
     ['genre', '[data-testid="genre-chip-153"]'],
-  ])('gives the %s chip a 44px target and a visible focus ring', async (_label, selector) => {
+  ])('gives the %s chip a 44px target and an inside focus outline', async (_label, selector) => {
     const wrapper = await mountView()
 
     const classes = wrapper.find(selector).classes()
 
     expect(classes).toEqual(expect.arrayContaining([...REQUIRED_CHIP_CLASSES]))
     expect(classes).not.toContain('min-h-9')
+    expect(
+      classes.filter((name) => /(^|:)outline-(none|hidden)$|^focus(-visible)?:ring/.test(name)),
+    ).toEqual([])
   })
 
   it('keeps the active chip styling independent of the shared base classes', async () => {
@@ -135,8 +133,8 @@ const CHIP_ROWS = [
 // has always been. `flex-wrap` without the sm: prefix is what put seven rows of
 // genre chips above the album grid on a phone — assert its absence, not just the
 // presence of the scroll classes.
-const NARROW_SCROLL_CLASSES = ['flex', 'overflow-x-auto', 'py-1'] as const
-const WIDE_WRAP_CLASSES = ['sm:flex-wrap', 'sm:overflow-x-visible', 'sm:py-0'] as const
+const NARROW_SCROLL_CLASSES = ['flex', 'overflow-x-auto'] as const
+const WIDE_WRAP_CLASSES = ['sm:flex-wrap', 'sm:overflow-x-visible'] as const
 
 describe('LibraryView — chip rows scroll on narrow viewports', () => {
   beforeEach(setupChipEnv)

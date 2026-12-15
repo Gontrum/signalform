@@ -106,8 +106,8 @@ const playsLabel = (count: number): string =>
               :disabled="radioLoading"
               :class="
                 hasImage
-                  ? 'rounded-full bg-white/20 border border-white/40 px-4 py-2 text-sm font-medium text-white hover:bg-white/30 disabled:opacity-50'
-                  : 'rounded-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50'
+                  ? 'rounded-full bg-white/20 outline-white border border-white/40 px-4 py-2 text-sm font-medium text-white hover:bg-white/30 disabled:opacity-50'
+                  : 'rounded-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white outline-white -outline-offset-4 hover:bg-neutral-700 disabled:opacity-50'
               "
               @click="handleStartArtistRadio"
             >
@@ -192,8 +192,8 @@ const playsLabel = (count: number): string =>
                 :disabled="genreRadioLoading"
                 :class="[
                   hasImage
-                    ? 'text-xs border rounded-full px-2 py-0.5 cursor-pointer transition'
-                    : 'text-xs border rounded-full px-2 py-0.5 cursor-pointer transition',
+                    ? 'text-xs border rounded-full px-2 py-0.5 cursor-pointer transition outline-white'
+                    : 'text-xs border rounded-full px-2 py-0.5 cursor-pointer transition -outline-offset-2',
                   genreRadioError && genreRadioActiveTag === tag
                     ? 'border-error text-error'
                     : hasImage

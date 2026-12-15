@@ -776,7 +776,7 @@ describe('SearchResultsList', () => {
       expect(emitted[0]).toEqual({ artistId: '42', name: 'Pink Floyd' })
     })
 
-    it('all artist buttons (local and streaming) have visible focus ring classes', async () => {
+    it('all artist buttons (local and streaming) draw the global focus outline inside the row', async () => {
       const streamingArtist: ArtistResult = { name: 'Die Toten Hosen', artistId: null }
       const w1 = mount(SearchResultsList, {
         props: { results: [], artists: [streamingArtist], albums: [] },
@@ -784,8 +784,12 @@ describe('SearchResultsList', () => {
       })
       await nextTick()
       const streamingBtn = w1.find('[data-testid="artist-result-item"] button')
-      expect(streamingBtn.classes()).toContain('focus:ring-2')
-      expect(streamingBtn.classes()).toContain('focus:outline-none')
+      expect(streamingBtn.classes()).toContain('-outline-offset-2')
+      expect(
+        streamingBtn
+          .classes()
+          .filter((name) => /(^|:)outline-(none|hidden)$|^focus(-visible)?:ring/.test(name)),
+      ).toEqual([])
 
       const localArtist: ArtistResult = { name: 'Pink Floyd', artistId: '42' }
       const w2 = mount(SearchResultsList, {
@@ -794,8 +798,12 @@ describe('SearchResultsList', () => {
       })
       await nextTick()
       const localBtn = w2.find('[data-testid="artist-result-item"] button')
-      expect(localBtn.classes()).toContain('focus:ring-2')
-      expect(localBtn.classes()).toContain('focus:outline-none')
+      expect(localBtn.classes()).toContain('-outline-offset-2')
+      expect(
+        localBtn
+          .classes()
+          .filter((name) => /(^|:)outline-(none|hidden)$|^focus(-visible)?:ring/.test(name)),
+      ).toEqual([])
     })
   })
 

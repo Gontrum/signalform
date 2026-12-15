@@ -117,7 +117,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
           type="button"
           data-testid="bottom-sheet-close"
           :aria-label="closeLabel"
-          class="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          class="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:text-neutral-900"
           @click="close"
         >
           <svg

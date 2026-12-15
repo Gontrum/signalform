@@ -124,7 +124,7 @@ const addToQueueAriaLabel = computed(() =>
       <button
         type="button"
         data-testid="play-album-button"
-        class="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-lg hover:bg-white hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2"
+        class="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-lg hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
         :aria-label="playAriaLabel"
         @click.stop="emit('click:play', album.id)"
       >
@@ -136,7 +136,7 @@ const addToQueueAriaLabel = computed(() =>
       <button
         type="button"
         data-testid="add-album-to-queue-button"
-        class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-neutral-900 shadow hover:bg-white hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2"
+        class="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-neutral-900 shadow hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
         :aria-label="addToQueueAriaLabel"
         @click.stop="emit('click:add-to-queue', album.id)"
       >

@@ -105,7 +105,7 @@ const albumPageAriaLabel = computed((): string =>
           type="button"
           data-testid="track-artist"
           :aria-label="artistPageAriaLabel"
-          class="min-h-11 px-2 text-base text-neutral-600 truncate hover:underline hover:text-neutral-900 focus:underline focus:text-neutral-900 focus:outline-none"
+          class="min-h-11 px-2 text-base text-neutral-600 truncate hover:underline hover:text-neutral-900 focus:underline focus:text-neutral-900"
           @click="navigateToArtist"
         >
           {{ playbackStore.currentTrack?.artist }}
@@ -118,7 +118,7 @@ const albumPageAriaLabel = computed((): string =>
           type="button"
           data-testid="track-album"
           :aria-label="albumPageAriaLabel"
-          class="min-h-11 px-2 text-sm text-neutral-500 truncate hover:underline hover:text-neutral-700 focus:underline focus:text-neutral-700 focus:outline-none"
+          class="min-h-11 px-2 text-sm text-neutral-500 truncate hover:underline hover:text-neutral-700 focus:underline focus:text-neutral-700"
           @click="navigateToAlbum"
         >
           {{ playbackStore.currentTrack?.album }}
@@ -133,7 +133,7 @@ const albumPageAriaLabel = computed((): string =>
             :aria-label="isLoved ? t('nowPlaying.unloveTrack') : t('nowPlaying.loveTrack')"
             :disabled="isLoving"
             data-testid="love-button"
-            class="min-h-11 min-w-11 flex items-center justify-center rounded-full text-neutral-500 hover:text-error focus:outline-none focus:text-error disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class="min-h-11 min-w-11 flex items-center justify-center rounded-full text-neutral-500 hover:text-error focus:text-error disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             :class="{ 'text-error': isLoved }"
             @click="toggleLove"
           >
@@ -210,7 +210,7 @@ const albumPageAriaLabel = computed((): string =>
           data-testid="sleep-timer-button"
           :aria-expanded="isSleepMenuOpen"
           aria-haspopup="menu"
-          class="flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus:text-neutral-900 focus:outline-none transition-colors"
+          class="flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus:text-neutral-900 transition-colors"
           :class="
             isSleepTimerActive
               ? 'bg-accent-100 text-accent-700'
@@ -251,7 +251,7 @@ const albumPageAriaLabel = computed((): string =>
             type="button"
             role="menuitem"
             :data-testid="`sleep-timer-preset-${preset.minutes}`"
-            class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none"
+            class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
             @click="selectSleepPreset(preset.minutes)"
           >
             {{ t(preset.key) }}
@@ -261,7 +261,7 @@ const albumPageAriaLabel = computed((): string =>
             type="button"
             role="menuitem"
             data-testid="sleep-timer-off"
-            class="mt-1 flex min-h-11 items-center rounded-lg border-t border-neutral-100 px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none"
+            class="mt-1 flex min-h-11 items-center rounded-lg border-t border-neutral-100 px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
             @click="selectSleepOff"
           >
             {{ t('sleepTimer.off') }}
@@ -311,7 +311,7 @@ const albumPageAriaLabel = computed((): string =>
         <button
           type="button"
           data-testid="view-full-queue"
-          class="mt-2 min-h-11 px-2 text-xs text-neutral-700 underline hover:text-neutral-900 focus:outline-none focus:text-neutral-900"
+          class="mt-2 min-h-11 px-2 text-xs text-neutral-700 underline hover:text-neutral-900 focus:text-neutral-900"
           @click="navigateToQueue"
         >
           {{ t('nowPlaying.viewFullQueue') }}
@@ -370,7 +370,7 @@ const albumPageAriaLabel = computed((): string =>
         <button
           type="button"
           data-testid="view-full-queue-empty-state"
-          class="mt-2 min-h-11 px-2 text-xs text-neutral-700 underline hover:text-neutral-900 focus:outline-none focus:text-neutral-900"
+          class="mt-2 min-h-11 px-2 text-xs text-neutral-700 underline hover:text-neutral-900 focus:text-neutral-900"
           @click="navigateToQueue"
         >
           {{ t('nowPlaying.viewFullQueue') }}

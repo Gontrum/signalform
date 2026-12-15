@@ -65,7 +65,7 @@ const {
             maxlength="64"
             autocomplete="off"
             data-testid="new-user-input"
-            class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+            class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
           />
         </div>
         <button

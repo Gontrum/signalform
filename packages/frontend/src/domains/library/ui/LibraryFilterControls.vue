@@ -186,7 +186,7 @@ watch(genreRow, revealActiveChip, { flush: 'post' })
         :placeholder="t('library.genrePlaceholder')"
         :aria-label="t('library.genreFilterLabel')"
         autocomplete="off"
-        class="min-h-11 w-full max-w-xs rounded-lg border border-neutral-300 bg-white px-4 text-base text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        class="min-h-11 w-full max-w-xs rounded-lg border border-neutral-300 bg-white px-4 text-base text-neutral-900 placeholder:text-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
         @input="handleGenreInput"
       />
       <datalist id="library-genre-options">

@@ -220,7 +220,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
         <li v-for="artist in artists" :key="artist.name" data-testid="artist-result-item">
           <button
             type="button"
-            class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-left transition-all duration-200 hover:border-accent-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-accent-500"
+            class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-left transition-all duration-200 -outline-offset-2 hover:border-accent-300 hover:shadow-md"
             :aria-label="viewArtistAriaLabel(artist)"
             @click="handleArtistClick(artist)"
           >
@@ -252,7 +252,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
         <li v-for="tag in tags" :key="tag.query" data-testid="tag-result-item">
           <button
             type="button"
-            class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-left transition-all duration-200 hover:border-accent-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-accent-500"
+            class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-left transition-all duration-200 -outline-offset-2 hover:border-accent-300 hover:shadow-md"
             @click="handleTagClick(tag)"
           >
             <span data-testid="tag-result-name" class="text-base font-medium text-neutral-900">
@@ -276,7 +276,11 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
     </h2>
     <Listbox v-model="selectedTrack" @update:model-value="handleSelect">
       <div data-testid="results-list" class="space-y-2 overflow-x-hidden">
-        <ListboxOptions static class="space-y-2" :aria-label="t('home.resultsListLabel')">
+        <ListboxOptions
+          static
+          class="space-y-2 -outline-offset-2"
+          :aria-label="t('home.resultsListLabel')"
+        >
           <ListboxOption
             v-for="result in results"
             :key="result.id"
@@ -340,7 +344,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
                 type="button"
                 :aria-label="addToQueueAriaLabel(result)"
                 data-testid="add-to-queue-button"
-                class="ml-2 rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 focus:outline-none focus:ring-2 focus:ring-accent-500"
+                class="ml-2 rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
                 @click.stop="handleAddToQueue(result)"
               >
                 <!-- Success checkmark — shown only after confirmed API success -->
@@ -398,7 +402,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
                 v-if="!isTrackPlaying(result)"
                 :data-testid="`play-button-${result.id}`"
                 type="button"
-                class="ml-4 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 active:bg-accent-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                class="ml-4 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-700 active:bg-accent-800 disabled:opacity-50 disabled:cursor-not-allowed"
                 :aria-label="playbackStore.isLoading ? undefined : playAriaLabel(result)"
                 :disabled="playbackStore.isLoading"
                 @click.stop="handlePlay(result)"
@@ -428,7 +432,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
                 v-else
                 :data-testid="`pause-button-${result.id}`"
                 type="button"
-                class="ml-4 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 active:bg-accent-900"
+                class="ml-4 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-800 active:bg-accent-900"
                 :aria-label="pauseAriaLabel(result)"
                 @click.stop="handlePause"
               >
@@ -470,7 +474,7 @@ const durationLabels = computed((): Readonly<Record<string, string>> =>
           :class="[
             'flex items-center gap-4 justify-between rounded-lg border border-neutral-200 bg-white p-4',
             isAlbumActionable(album)
-              ? 'transition-all duration-200 hover:border-accent-300 hover:shadow-md cursor-pointer'
+              ? 'transition-all duration-200 -outline-offset-2 hover:border-accent-300 hover:shadow-md cursor-pointer'
               : 'cursor-default',
           ]"
         >

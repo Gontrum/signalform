@@ -76,8 +76,8 @@ const wrapperClasses = computed(() => (isLarge.value ? 'flex gap-2' : 'ml-4 flex
 
 const playButtonClasses = computed(() =>
   isLarge.value
-    ? 'mt-2 inline-flex items-center gap-2 rounded-lg bg-accent-600 px-6 py-3 font-semibold text-white transition-all duration-200 ease-out hover:bg-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 active:bg-accent-800'
-    : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 active:bg-accent-800 sm:px-6',
+    ? 'mt-2 inline-flex items-center gap-2 rounded-lg bg-accent-600 px-6 py-3 font-semibold text-white transition-all duration-200 ease-out hover:bg-accent-700 active:bg-accent-800'
+    : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white transition-all duration-200 ease-out hover:bg-accent-700 active:bg-accent-800 sm:px-6',
 )
 
 const playIconClasses = computed(() => (isLarge.value ? 'h-5 w-5' : 'h-5 w-5 sm:mr-2'))
@@ -86,8 +86,8 @@ const playLabelClasses = computed(() => (isLarge.value ? '' : 'hidden sm:inline'
 
 const queueButtonClasses = computed(() =>
   isLarge.value
-    ? 'mt-2 inline-flex items-center gap-2 rounded-lg border border-accent-600 px-4 py-3 font-semibold text-accent-600 transition-all duration-200 ease-out hover:bg-accent-50 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2'
-    : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-accent-600 px-3 py-2 text-sm font-medium text-accent-600 transition-all duration-200 ease-out hover:bg-accent-50 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2',
+    ? 'mt-2 inline-flex items-center gap-2 rounded-lg border border-accent-600 px-4 py-3 font-semibold text-accent-600 transition-all duration-200 ease-out hover:bg-accent-50'
+    : 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-accent-600 px-3 py-2 text-sm font-medium text-accent-600 transition-all duration-200 ease-out hover:bg-accent-50',
 )
 </script>
 
@@ -190,7 +190,7 @@ const queueButtonClasses = computed(() =>
       v-if="props.showGoToArtist && props.albumArtist"
       :data-testid="goToArtistTestId"
       type="button"
-      class="hidden min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-600 transition-all duration-200 ease-out hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 sm:inline-flex"
+      class="hidden min-h-11 items-center justify-center rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-600 transition-all duration-200 ease-out hover:bg-neutral-50 sm:inline-flex"
       :aria-label="goToArtistAriaLabel"
       @click.stop="emit('go-to-artist')"
     >

@@ -41,7 +41,7 @@ const {
           activeIndex >= 0 ? `genre-radio-suggestion-${activeIndex}` : undefined
         "
         aria-controls="genre-radio-suggestions"
-        class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-400 transition-all duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+        class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-400 transition-all duration-200 ease-out"
         data-testid="genre-radio-input"
         autocomplete="off"
         @input="handleQueryInput(($event.target as HTMLInputElement).value)"

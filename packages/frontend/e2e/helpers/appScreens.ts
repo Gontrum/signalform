@@ -1,0 +1,219 @@
+import type { Page } from '@playwright/test'
+import { setupApiMocks, type ApiMocks } from './mockApi.ts'
+import {
+  SELECTED_USER_STORAGE_KEY,
+  albumDetailResponse,
+  artistByNameResponse,
+  artistEnrichmentResponse,
+  artistImagesResponse,
+  artistTopAlbumsResponse,
+  artistTopTracksResponse,
+  listenBrainzConfig,
+  listenBrainzUsersResponse,
+  pagedLibraryAlbumsResponse,
+  playingStatusResponse,
+  populatedSearchResponse,
+  radioQueueResponse,
+  savedPlaylistsResponse,
+  similarArtistsResponse,
+  tidalPlaylistsResponse,
+} from './fixtures.ts'
+
+export interface AppScreen {
+  readonly name: string
+  readonly path: string
+  readonly mocks?: ApiMocks
+  readonly selectedUserId?: string
+  readonly open?: (page: Page) => Promise<void>
+  readonly expectedTestIds: readonly string[]
+}
+
+export const BOTTOM_CHROME_TEST_IDS = [
+  'mini-player',
+  'mini-player-playpause',
+  'mini-player-queue',
+  'bottom-nav-search',
+  'bottom-nav-library',
+  'bottom-nav-queue',
+  'bottom-nav-settings',
+] as const
+
+export const appScreens: readonly AppScreen[] = [
+  {
+    name: '/',
+    path: '/',
+    expectedTestIds: [
+      'tag-chip-sacd',
+      'personal-radio-button',
+      'loved-radio-button',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: 'search results',
+    path: '/?q=nova&full=true',
+    mocks: { search: populatedSearchResponse },
+    expectedTestIds: [
+      'back-button',
+      'genre-radio-from-search-button',
+      'track-artist-link',
+      'add-to-queue-button',
+      'play-button-track-local-1',
+      'play-button-track-tidal-1',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: '/library grid',
+    path: '/library',
+    mocks: { libraryAlbums: pagedLibraryAlbumsResponse },
+    expectedTestIds: [
+      'rescan-library-button',
+      'source-local',
+      'browse-mode-artists',
+      'list-view-button',
+      'filter-summary',
+      'play-album-button',
+      'add-album-to-queue-button',
+      'load-more-button',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: '/library list',
+    path: '/library',
+    mocks: { libraryAlbums: pagedLibraryAlbumsResponse },
+    open: async (page) => {
+      await page.getByTestId('list-view-button').click()
+    },
+    expectedTestIds: [
+      'grid-view-button',
+      'list-row-play-button',
+      'list-row-add-to-queue-button',
+      'load-more-button',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: '/album/42',
+    path: '/album/42',
+    mocks: { albumDetail: albumDetailResponse },
+    expectedTestIds: [
+      'page-header-back',
+      'artist-link-button',
+      'track-play-button',
+      'track-add-to-queue-button',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: '/artist/unified',
+    path: '/artist/unified?name=Mara+Voss',
+    mocks: {
+      artistByName: artistByNameResponse,
+      artistTopTracks: artistTopTracksResponse,
+      artistTopAlbums: artistTopAlbumsResponse,
+      artistEnrichment: artistEnrichmentResponse,
+      similarArtists: similarArtistsResponse,
+      artistImages: artistImagesResponse,
+    },
+    expectedTestIds: [
+      'page-header-back',
+      'artist-radio-button',
+      'genre-tag-radio-button',
+      'top-tracks-add-all-button',
+      'top-track-add-to-queue-button',
+      'top-track-play-button',
+      'artist-sort-year',
+      'local-album-item',
+      'tidal-album-item',
+      'similar-artist-card',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: '/queue',
+    path: '/queue',
+    expectedTestIds: [
+      'radio-mode-toggle',
+      'queue-menu',
+      'queue-track-jump',
+      'queue-track-reorder',
+      'queue-track-remove',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: '/playlists',
+    path: '/playlists',
+    mocks: { playlists: savedPlaylistsResponse, tidalPlaylists: tidalPlaylistsResponse },
+    expectedTestIds: [
+      'page-header-back',
+      'playlist-save-button',
+      'playlist-tracks-toggle',
+      'playlist-rename-button',
+      'playlist-load-button',
+      'playlist-delete-button',
+      'tidal-playlist-tracks-toggle',
+      'tidal-playlist-play',
+      'playlist-import-toggle',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: '/settings',
+    path: '/settings',
+    mocks: { users: listenBrainzUsersResponse },
+    selectedUserId: 'user-ada',
+    expectedTestIds: [
+      'discover-button',
+      'list-players-button',
+      'language-select',
+      'personal-radio-toggle',
+      'scrobbling-toggle',
+      'save-button',
+      'run-setup-button',
+      'user-save-button',
+      'this-is-me-button',
+      'user-lb-token-clear',
+      'user-delete-button',
+      'add-user-button',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: '/now-playing',
+    path: '/now-playing',
+    expectedTestIds: [
+      'page-header-back',
+      'track-artist',
+      'track-album',
+      'love-button',
+      'sleep-timer-button',
+      'shuffle-button',
+      'previous-button',
+      'play-pause-button',
+      'next-button',
+      'repeat-button',
+      'view-full-queue',
+      'now-playing-queue-shortcut',
+    ],
+  },
+]
+
+export const mockAppScreen = async (page: Page, screen: AppScreen): Promise<void> => {
+  if (screen.selectedUserId !== undefined) {
+    await page.addInitScript(
+      ([key, id]) => {
+        window.localStorage.setItem(key, id)
+      },
+      [SELECTED_USER_STORAGE_KEY, screen.selectedUserId] as const,
+    )
+  }
+  await setupApiMocks(page, {
+    config: listenBrainzConfig,
+    playbackStatus: playingStatusResponse,
+    queue: radioQueueResponse,
+    ...screen.mocks,
+  })
+}
