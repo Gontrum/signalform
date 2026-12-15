@@ -5,6 +5,12 @@ import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import ArtistHero from './ArtistHero.vue'
 import SimilarArtistGrid from './SimilarArtistGrid.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
+import {
+  BUTTON_PRIMARY_CLASS,
+  BUTTON_SECONDARY_CLASS,
+  ICON_BUTTON_CLASS,
+} from '@/platform/ui/buttons'
+import { chipClass } from '@/platform/ui/chips'
 import { useUnifiedArtistView } from '../shell/useUnifiedArtistView'
 
 const i18n = useI18nStore()
@@ -106,8 +112,8 @@ const playsLabel = (count: number): string =>
               :disabled="radioLoading"
               :class="
                 hasImage
-                  ? 'rounded-full bg-white/20 outline-white border border-white/40 px-4 py-2 text-sm font-medium text-white hover:bg-white/30 disabled:opacity-50'
-                  : 'rounded-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white outline-white -outline-offset-4 hover:bg-neutral-700 disabled:opacity-50'
+                  ? 'min-h-11 rounded-full bg-white/20 outline-white border border-white/40 px-4 py-2 text-sm font-medium text-white hover:bg-white/30 disabled:cursor-not-allowed disabled:opacity-50'
+                  : [BUTTON_PRIMARY_CLASS, 'outline-white -outline-offset-4']
               "
               @click="handleStartArtistRadio"
             >
@@ -191,15 +197,13 @@ const playsLabel = (count: number): string =>
                 data-testid="genre-tag-radio-button"
                 :disabled="genreRadioLoading"
                 :class="[
-                  hasImage
-                    ? 'text-xs border rounded-full px-2 py-0.5 cursor-pointer transition outline-white'
-                    : 'text-xs border rounded-full px-2 py-0.5 cursor-pointer transition -outline-offset-2',
+                  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm transition disabled:opacity-50',
+                  hasImage ? 'outline-white' : '-outline-offset-2',
                   genreRadioError && genreRadioActiveTag === tag
                     ? 'border-error text-error'
                     : hasImage
                       ? 'border-white/40 text-white/80 hover:bg-white/10'
                       : 'border-neutral-200 text-neutral-600 hover:bg-neutral-100',
-                  'disabled:opacity-50',
                 ]"
                 @click="handleGenreRadioStart(tag)"
               >
@@ -223,7 +227,7 @@ const playsLabel = (count: number): string =>
         data-testid="top-tracks-section"
         class="mb-8"
       >
-        <div class="mb-3 flex items-center justify-between">
+        <div class="mb-3 flex items-center justify-between gap-3">
           <h2 class="text-lg font-semibold text-neutral-900">
             {{ t('artist.topTracksHeading') }}
           </h2>
@@ -231,7 +235,7 @@ const playsLabel = (count: number): string =>
             v-if="topTracks.length > 0 && !topTracksLoading"
             type="button"
             data-testid="top-tracks-add-all-button"
-            class="rounded-full border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
+            :class="[BUTTON_SECONDARY_CLASS, 'shrink-0']"
             @click="handleAllTopTracksAddToQueue()"
           >
             {{ t('artist.addAllTopTracksToQueue') }}
@@ -247,7 +251,7 @@ const playsLabel = (count: number): string =>
             v-for="track in topTracks"
             :key="track.id"
             data-testid="top-track-item"
-            class="flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 hover:bg-neutral-50"
+            class="flex min-h-12 items-center gap-2 rounded-lg px-3 py-2 hover:bg-neutral-50 sm:gap-3"
           >
             <span class="w-6 flex-shrink-0 text-right text-xs font-medium text-neutral-500">
               {{ track.rank }}
@@ -266,7 +270,7 @@ const playsLabel = (count: number): string =>
             <button
               type="button"
               data-testid="top-track-add-to-queue-button"
-              class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-neutral-300 text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40"
+              :class="ICON_BUTTON_CLASS"
               :aria-label="addTopTrackAriaLabel(track.title)"
               :disabled="track.url === ''"
               @click="handleTopTrackAddToQueue(track)"
@@ -289,7 +293,7 @@ const playsLabel = (count: number): string =>
             <button
               type="button"
               data-testid="top-track-play-button"
-              class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white hover:bg-neutral-700"
+              :class="ICON_BUTTON_CLASS"
               :aria-label="playTopTrackAriaLabel(track.title)"
               @click="handleTopTrackPlay(track)"
             >
@@ -318,11 +322,7 @@ const playsLabel = (count: number): string =>
         <button
           type="button"
           data-testid="artist-sort-year"
-          :class="
-            albumSort === 'year'
-              ? 'rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white'
-              : 'rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-200'
-          "
+          :class="chipClass(albumSort === 'year')"
           @click="setAlbumSort('year')"
         >
           {{ t('artist.sort.year') }}
@@ -330,11 +330,7 @@ const playsLabel = (count: number): string =>
         <button
           type="button"
           data-testid="artist-sort-popularity"
-          :class="
-            albumSort === 'popularity'
-              ? 'rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white'
-              : 'rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-200'
-          "
+          :class="chipClass(albumSort === 'popularity')"
           @click="setAlbumSort('popularity')"
         >
           {{ t('artist.sort.popularity') }}
@@ -342,11 +338,7 @@ const playsLabel = (count: number): string =>
         <button
           type="button"
           data-testid="artist-sort-title"
-          :class="
-            albumSort === 'title'
-              ? 'rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white'
-              : 'rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-200'
-          "
+          :class="chipClass(albumSort === 'title')"
           @click="setAlbumSort('title')"
         >
           {{ t('artist.sort.title') }}

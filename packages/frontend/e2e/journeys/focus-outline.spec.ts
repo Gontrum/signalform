@@ -17,7 +17,7 @@ const ACCENT_600 = 'rgb(37, 99, 235)'
 const WHITE = 'rgb(255, 255, 255)'
 const SEARCH_INPUT_RING = 'rgb(59, 130, 246) 0px 0px 0px 2px inset'
 const HERO_BUTTON_TEST_IDS = ['artist-radio-button', 'genre-tag-radio-button'] as const
-// Dark fill: the accent colour would drop to about 2:1 on its hover shade.
+// Accent fill: an accent outline inside it would be invisible.
 const WHITE_WITHOUT_PHOTO_TEST_IDS = ['artist-radio-button'] as const
 const HERO_IMAGE_URL =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/%3E'
@@ -302,7 +302,7 @@ for (const viewport of VIEWPORTS) {
       })
     }
 
-    test('without a photo only the dark artist radio button is white, and inside', async ({
+    test('without a photo only the filled artist radio button is white, and inside', async ({
       page,
     }) => {
       await openFocusScreen(page, screenNamed('/artist/unified'), viewport.name)

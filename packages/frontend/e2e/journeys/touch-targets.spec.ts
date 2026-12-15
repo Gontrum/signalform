@@ -85,6 +85,9 @@ test.describe('Touch Target Sizes (tablet 768px)', () => {
 
 const CONTROL_SELECTOR = 'button, a[href], select, [role="switch"]'
 const SUBPIXEL_TOLERANCE_PX = 0.1
+const WHITE = 'rgb(255, 255, 255)'
+const HERO_IMAGE_URL =
+  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/%3E'
 
 interface MeasuredControl {
   readonly testid: string | undefined
@@ -97,16 +100,6 @@ const KNOWN_VIOLATIONS: Readonly<Record<string, readonly string[]>> = {
   'search results': ['track-artist-link'],
   '/library grid': ['grid-view-button', 'list-view-button', 'add-album-to-queue-button'],
   '/library list': ['grid-view-button', 'list-view-button'],
-  '/artist/unified': [
-    'artist-radio-button',
-    'genre-tag-radio-button',
-    'top-tracks-add-all-button',
-    'top-track-add-to-queue-button',
-    'top-track-play-button',
-    'artist-sort-year',
-    'artist-sort-popularity',
-    'artist-sort-title',
-  ],
   '/queue': ['radio-mode-toggle', 'queue-menu', 'queue-track-reorder', 'queue-track-remove'],
   '/settings': ['personal-radio-toggle', 'scrobbling-toggle', 'save-button'],
 }
@@ -179,4 +172,24 @@ test.describe('Touch Target Sizes (phone 375px)', () => {
       expect(describeViolations(controls)).toEqual([])
     })
   }
+
+  test('buttons, links, selects and switches on /artist/unified with a photo are at least 44x44px', async ({
+    page,
+  }) => {
+    const screen = appScreens.find(({ name }) => name === '/artist/unified')
+    if (screen === undefined) {
+      throw new Error('Unknown screen /artist/unified')
+    }
+    await openPhoneScreen(page, {
+      ...screen,
+      mocks: { ...screen.mocks, artistImages: { imageUrl: HERO_IMAGE_URL } },
+    })
+    await expect(page.getByTestId('artist-name')).toHaveCSS('color', WHITE)
+
+    const controls = await measureControls(page)
+
+    const measuredTestIds = controls.map(({ testid }) => testid)
+    expect(measuredTestIds).toEqual(expect.arrayContaining([...screen.expectedTestIds]))
+    expect(describeViolations(controls)).toEqual([])
+  })
 })
