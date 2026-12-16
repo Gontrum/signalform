@@ -13,7 +13,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import type { LibraryAlbum, LibraryArtist, LibraryArtistsResponse } from '@/platform/api/libraryApi'
 import type { LibraryApiError } from '@/platform/api/libraryApi'
 import type { Result } from '@signalform/shared'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
 
 const isPhone = ref(false)
 
@@ -212,6 +212,7 @@ describe('LibraryView — artist mode', () => {
 
   it('takes the sort, decade and genre chips out of the markup', async () => {
     const { wrapper } = await mountView()
+    await openLibraryFilters(wrapper)
 
     expect(wrapper.find('[data-testid="sort-controls"]').exists()).toBe(true)
 
@@ -322,6 +323,7 @@ describe('LibraryView — artist mode', () => {
       },
     })
     const { wrapper } = await mountView()
+    await openLibraryFilters(wrapper)
 
     expect(wrapper.find('[data-testid="browse-mode-toggle"]').exists()).toBe(true)
 

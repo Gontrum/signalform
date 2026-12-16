@@ -11,7 +11,7 @@ import { ref } from 'vue'
 import LibraryView from './LibraryView.vue'
 import type { VueWrapper } from '@vue/test-utils'
 import type { LibraryAlbum } from '@/platform/api/libraryApi'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
 
 const isPhone = ref(false)
 
@@ -157,6 +157,7 @@ describe('LibraryView — server-driven browsing', () => {
   describe('sort and decade controls', () => {
     it('re-requests the first page with the chosen sort', async () => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="sort-chip-year-newest"]').trigger('click')
       await flushPromises()
@@ -170,6 +171,7 @@ describe('LibraryView — server-driven browsing', () => {
 
     it('re-requests the first page with the chosen decade', async () => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="decade-chip-1990s"]').trigger('click')
       await flushPromises()
@@ -183,6 +185,7 @@ describe('LibraryView — server-driven browsing', () => {
 
     it('explains that recently-added dropped the decade filter', async () => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="decade-chip-2010s"]').trigger('click')
       await flushPromises()
@@ -200,6 +203,7 @@ describe('LibraryView — server-driven browsing', () => {
 
     it('explains that a decade dropped the recently-added sort', async () => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="sort-chip-recently-added"]').trigger('click')
       await flushPromises()
@@ -217,6 +221,7 @@ describe('LibraryView — server-driven browsing', () => {
 
     it('keeps the notice hidden for a combination the server accepts', async () => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="sort-chip-title-az"]').trigger('click')
       await flushPromises()
@@ -252,6 +257,7 @@ describe('LibraryView — server-driven browsing', () => {
       sessionStorage.setItem('library-genre-filter', '153')
       sessionStorage.setItem('library-decade-filter', '1990s')
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="clear-all-filters"]').trigger('click')
       await flushPromises()

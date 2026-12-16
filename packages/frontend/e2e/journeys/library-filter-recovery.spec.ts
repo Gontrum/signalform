@@ -11,6 +11,7 @@
  */
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { openFilterPopover } from '../helpers/libraryFilters.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 
 const albums = {
@@ -93,6 +94,7 @@ test('library loads with a filter pair stored before the server-side browse', as
 
   // The stored sort survives, the decade it cannot be combined with does not —
   // and the corrected value is what the next reload reads back.
+  await openFilterPopover(page)
   await expect(page.getByTestId('sort-chip-recently-added')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('decade-chip-all')).toHaveAttribute('aria-pressed', 'true')
   expect(await page.evaluate(() => sessionStorage.getItem('library-decade-filter'))).toBeNull()
@@ -109,9 +111,10 @@ test('a click leads out of the library error state back into a list', async ({ p
   await expect(page.getByTestId('error-state')).toBeVisible({ timeout: 5000 })
   await expect(page.getByTestId('album-grid')).toHaveCount(0)
 
-  // The way out: the filter chips are still on screen next to the message.
-  await expect(page.getByTestId('decade-chip-all')).toBeVisible()
+  // The way out: the filter button is still on screen above the message.
   await expect(page.getByTestId('library-search-input')).toBeVisible()
+  await openFilterPopover(page)
+  await expect(page.getByTestId('decade-chip-all')).toBeVisible()
   await page.getByTestId('decade-chip-all').click()
 
   await expect(page.getByTestId('album-grid')).toBeVisible({ timeout: 5000 })

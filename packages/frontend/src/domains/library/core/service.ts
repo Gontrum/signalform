@@ -262,18 +262,15 @@ export const showsAlbumContent = (input: {
   !input.tidalFeatured
 
 export type FilterControlPresentation = {
-  readonly chips: boolean
+  readonly popover: boolean
   readonly sheet: boolean
 }
 
-// A phone browses far longer than it filters, so there the three chip rows
-// collapse into one summary line that opens the sheet; anywhere wider the
-// chips are the better control and stay.
 export const filterControlPresentation = (input: {
   readonly isPhone: boolean
   readonly albumControls: boolean
 }): FilterControlPresentation => ({
-  chips: input.albumControls && !input.isPhone,
+  popover: input.albumControls && !input.isPhone,
   sheet: input.albumControls && input.isPhone,
 })
 

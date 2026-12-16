@@ -2,10 +2,10 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import type { LibraryGenre } from '../shell/useLibraryBrowser'
 import { useI18nStore } from '@/app/i18nStore'
+import FilterAdjustedMessage from './FilterAdjustedMessage.vue'
 import { CHIP_ROW_CLASS, chipClass } from '@/platform/ui/chips'
 import {
   chipRevealScrollLeft,
-  filterAdjustedMessageKey,
   findGenreName,
   nextGenreFilter,
   showsGenreChips,
@@ -37,12 +37,6 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
 const allGenres = computed(() => [...props.genreChips, ...props.genreRest])
 
 const showGenreChips = computed(() => showsGenreChips(props.genreChips))
-
-// Carries its own answer for the absent case instead of leaning on the `v-if`
-// that hides it — the guard and the message stay independent that way.
-const adjustedMessage = computed(() =>
-  props.adjustedFilter === null ? '' : t(filterAdjustedMessageKey(props.adjustedFilter)),
-)
 
 const activeGenreName = computed(() => findGenreName(allGenres.value, props.genreFilter))
 
@@ -108,10 +102,7 @@ watch(genreRow, revealActiveChip, { flush: 'post' })
 </script>
 
 <template>
-  <!-- Sort & Filter controls (local albums only) — chip-based for mobile
-       friendliness. In artist mode none of the three has a counterpart in
-       the query, so the block is gone rather than inert. -->
-  <div data-testid="sort-controls" class="mb-3 space-y-2 sm:mb-4 sm:space-y-3">
+  <div data-testid="sort-controls" class="space-y-2 sm:space-y-3">
     <!-- Sort chips -->
     <div
       ref="sortRow"
@@ -171,7 +162,7 @@ watch(genreRow, revealActiveChip, { flush: 'post' })
           type="button"
           :data-testid="`genre-chip-${genre.id}`"
           :aria-pressed="genreFilter === genre.id ? 'true' : 'false'"
-          :class="chipClass(genreFilter === genre.id)"
+          :class="[chipClass(genreFilter === genre.id), 'md:max-w-full md:truncate']"
           @click="toggleGenre(genre.id)"
         >
           {{ genre.name }}
@@ -207,14 +198,6 @@ watch(genreRow, revealActiveChip, { flush: 'post' })
 
     <!-- Why a chip moved on its own. Belongs to the chips, not to the
          album list: the correction happens in the error state too. -->
-    <p
-      v-if="adjustedFilter !== null"
-      data-testid="filter-adjusted-message"
-      class="text-sm text-neutral-500"
-      role="status"
-      aria-live="polite"
-    >
-      {{ adjustedMessage }}
-    </p>
+    <FilterAdjustedMessage v-if="adjustedFilter !== null" :field="adjustedFilter" />
   </div>
 </template>

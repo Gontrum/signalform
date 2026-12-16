@@ -13,7 +13,7 @@ import { ref } from 'vue'
 import LibraryView from './LibraryView.vue'
 import type { VueWrapper } from '@vue/test-utils'
 import type { LibraryAlbum } from '@/platform/api/libraryApi'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
 
 const isPhone = ref(false)
 
@@ -112,7 +112,6 @@ const CONTROLS = [
   ['decade chips', '[data-testid="decade-chip-1990s"]'],
   ['genre chips', '[data-testid="genre-chip-153"]'],
   ['genre autocomplete', '[data-testid="genre-filter-input"]'],
-  ['search field', '[data-testid="library-search-input"]'],
 ] as const
 
 describe('LibraryView — escaping the error state', () => {
@@ -140,6 +139,7 @@ describe('LibraryView — escaping the error state', () => {
       mockGetLibraryAlbums.mockResolvedValue(failure)
 
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
       const control = wrapper.find<HTMLButtonElement | HTMLInputElement>(selector)
 
       expect(wrapper.find('[data-testid="error-state"]').exists()).toBe(true)
@@ -147,10 +147,22 @@ describe('LibraryView — escaping the error state', () => {
       expect(control.element.disabled).toBe(false)
     })
 
+    it('keeps the search field usable', async () => {
+      mockGetLibraryAlbums.mockResolvedValue(failure)
+
+      const wrapper = await mountView()
+      const field = wrapper.find<HTMLInputElement>('[data-testid="library-search-input"]')
+
+      expect(wrapper.find('[data-testid="error-state"]').exists()).toBe(true)
+      expect(field.exists()).toBe(true)
+      expect(field.element.disabled).toBe(false)
+    })
+
     it('replaces only the album list, not the controls', async () => {
       mockGetLibraryAlbums.mockResolvedValue(failure)
 
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       expect(wrapper.find('[data-testid="sort-controls"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="album-grid"]').exists()).toBe(false)
@@ -160,6 +172,7 @@ describe('LibraryView — escaping the error state', () => {
     it('loads a working list again when a decade chip is clicked', async () => {
       mockGetLibraryAlbums.mockResolvedValueOnce(failure)
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
       expect(wrapper.find('[data-testid="error-state"]').exists()).toBe(true)
 
       mockGetLibraryAlbums.mockResolvedValue(page([album('1', 'Kid A')]))
@@ -174,6 +187,7 @@ describe('LibraryView — escaping the error state', () => {
     it('loads a working list again when a sort chip is clicked', async () => {
       mockGetLibraryAlbums.mockResolvedValueOnce(failure)
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       mockGetLibraryAlbums.mockResolvedValue(page([album('2', 'Amnesiac')]))
       await wrapper.find('[data-testid="sort-chip-title-az"]').trigger('click')
@@ -186,6 +200,7 @@ describe('LibraryView — escaping the error state', () => {
     it('still explains a sort the decade click had to give way to', async () => {
       mockGetLibraryAlbums.mockResolvedValue(failure)
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="sort-chip-recently-added"]').trigger('click')
       await flushPromises()
@@ -193,7 +208,7 @@ describe('LibraryView — escaping the error state', () => {
       await flushPromises()
 
       // The chip moved on its own while the album list was a message — without
-      // the notice next to the chips that correction happens unannounced.
+      // the notice, that correction happens unannounced.
       expect(wrapper.find('[data-testid="filter-adjusted-message"]').text()).toBe(
         'Sorted by artist — "Recently added" ignores decades',
       )
@@ -205,6 +220,7 @@ describe('LibraryView — escaping the error state', () => {
     it('loads a working list again when the genre chip is clicked', async () => {
       mockGetLibraryAlbums.mockResolvedValueOnce(failure)
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       mockGetLibraryAlbums.mockResolvedValue(page([album('3', 'Bends')]))
       await wrapper.find('[data-testid="genre-chip-153"]').trigger('click')
@@ -238,6 +254,7 @@ describe('LibraryView — escaping the error state', () => {
       mockGetLibraryAlbums.mockResolvedValue(page([]))
 
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
       const control = wrapper.find<HTMLButtonElement | HTMLInputElement>(selector)
 
       expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(true)
@@ -245,9 +262,21 @@ describe('LibraryView — escaping the error state', () => {
       expect(control.element.disabled).toBe(false)
     })
 
+    it('keeps the search field usable', async () => {
+      mockGetLibraryAlbums.mockResolvedValue(page([]))
+
+      const wrapper = await mountView()
+      const field = wrapper.find<HTMLInputElement>('[data-testid="library-search-input"]')
+
+      expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(true)
+      expect(field.exists()).toBe(true)
+      expect(field.element.disabled).toBe(false)
+    })
+
     it('loads a working list again when a sort chip is clicked', async () => {
       mockGetLibraryAlbums.mockResolvedValueOnce(page([]))
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
       expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(true)
 
       mockGetLibraryAlbums.mockResolvedValue(page([album('1', 'Kid A')]))

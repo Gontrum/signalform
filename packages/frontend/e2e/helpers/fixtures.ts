@@ -168,6 +168,33 @@ export const libraryGenresResponse = {
   ],
 }
 
+/** One name per chip that is long in itself, and one wider than any popover. */
+export const longGenresResponse = {
+  genres: [
+    'Traditionelle Volksmusik aus dem Alpenraum und den angrenzenden Regionen Süddeutschlands, Österreichs und der Schweiz',
+    'Electronic Body Music & Industrial',
+    'Deutschsprachiger Hip-Hop',
+    'Progressive Rock & Art Rock',
+    'Kammermusik und Streichquartette',
+    'Singer-Songwriter & Folk',
+    'Alternative & Indie Rock',
+    'Klassische Moderne',
+    'Filmmusik & Soundtracks',
+    'Psychedelic & Space Rock',
+    'Contemporary Jazz & Fusion',
+    'Liedermacher und Chanson',
+    'Atmospheric Drum & Bass',
+    'Melodic Death Metal',
+    'Minimal Techno & Microhouse',
+    'Ambient & Field Recordings',
+    'Soul, Funk und Rhythm & Blues',
+    'Neue Deutsche Welle',
+    'Weltmusik & Afrobeat',
+    'Hörspiele und Hörbücher',
+    'Post-Rock & Shoegaze',
+  ].map((name, index) => ({ id: 200 + index, name, albumCount: 400 - index })),
+}
+
 /**
  * 1-track queue for Journey 5 (add to queue + jump).
  * Must match QueueResponseSchema:

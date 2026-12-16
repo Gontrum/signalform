@@ -1,7 +1,8 @@
 /**
  * LibraryView — on a phone the three chip rows and the genre field cost 244px
  * above the album grid, so there they collapse into one summary line that
- * opens a bottom sheet. Anywhere wider the chips stay exactly as they were.
+ * opens a bottom sheet. The popover that does the same job anywhere wider is
+ * covered in LibraryView.filter-popover.test.ts.
  *
  * Own file because LibraryView.test.ts is already 38 KB.
  */
@@ -13,7 +14,7 @@ import LibraryView from './LibraryView.vue'
 import LibraryFilterControls from './LibraryFilterControls.vue'
 import type { VueWrapper } from '@vue/test-utils'
 import type { LibraryAlbum } from '@/platform/api/libraryApi'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
 
 const isPhone = ref(true)
 
@@ -97,11 +98,6 @@ const chipMarkup = (wrapper: VueWrapper): readonly string[] =>
 const chipMarkupAll = (present: boolean): readonly string[] =>
   CHIP_MARKUP.map((testId) => `${testId}: ${present}`)
 
-const openSheet = async (wrapper: VueWrapper): Promise<void> => {
-  await wrapper.find('[data-testid="filter-summary"]').trigger('click')
-  await flushPromises()
-}
-
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
@@ -129,39 +125,44 @@ describe('LibraryView — which filter control the viewport gets', () => {
 
   it('gives the genre input a 16px font', async () => {
     const wrapper = await mountView()
-    await openSheet(wrapper)
+    await openLibraryFilters(wrapper)
 
     const classes = wrapper.get('[data-testid="genre-filter-input"]').classes()
     expect(classes).toContain('text-base')
     expect(classes).not.toContain('text-sm')
   })
 
-  it('keeps the chip rows and shows no summary line above phone width', async () => {
+  it('gives the chip rows a popover and no sheet above phone width', async () => {
     isPhone.value = false
 
     const wrapper = await mountView()
+    expect(chipMarkup(wrapper)).toEqual(chipMarkupAll(false))
 
-    expect(has(wrapper, 'filter-summary')).toBe(false)
+    await openLibraryFilters(wrapper)
+
+    expect(has(wrapper, 'filter-popover')).toBe(true)
+    expect(has(wrapper, 'filter-sheet')).toBe(false)
     expect(chipMarkup(wrapper)).toEqual(chipMarkupAll(true))
   })
 
   // Both mount points read one bindings object, so the failure worth catching
   // is one of them losing a prop or a handler while the other keeps it.
-  it('gives the chip row and the sheet the same controls and the same wiring', async () => {
+  it('gives the popover and the sheet the same controls and the same wiring', async () => {
     sessionStorage.setItem('library-decade-filter', '2010s')
 
     isPhone.value = false
     const desktop = await mountView()
-    const desktopControls = desktop.findComponent(LibraryFilterControls)
+    await openLibraryFilters(desktop)
+    const desktopProps = { ...desktop.findComponent(LibraryFilterControls).props() }
 
     isPhone.value = true
     const phone = await mountView()
-    await openSheet(phone)
+    await openLibraryFilters(phone)
 
-    expect(phone.findComponent(LibraryFilterControls).props()).toEqual(desktopControls.props())
-    expect(desktopControls.props('decadeFilter')).toBe('2010s')
-    expect(desktopControls.props('hasActiveFilters')).toBe(true)
-    expect(desktopControls.props('genreChips').map((genre) => genre.name)).toEqual(['Rock', 'Jazz'])
+    expect(phone.findComponent(LibraryFilterControls).props()).toEqual(desktopProps)
+    expect(desktopProps.decadeFilter).toBe('2010s')
+    expect(desktopProps.hasActiveFilters).toBe(true)
+    expect(desktopProps.genreChips.map((genre) => genre.name)).toEqual(['Rock', 'Jazz'])
 
     // The handlers are the other half of that object, and each mount point
     // picks a different sort: a click that never arrived cannot then be
@@ -177,6 +178,7 @@ describe('LibraryView — which filter control the viewport gets', () => {
 
     isPhone.value = false
     await nextTick()
+    await openLibraryFilters(desktop)
     await desktop.find('[data-testid="sort-chip-title-az"]').trigger('click')
     await flushPromises()
 
@@ -205,7 +207,7 @@ describe('LibraryView — the phone filter sheet', () => {
     expect(has(wrapper, 'filter-sheet')).toBe(false)
     expect(wrapper.find('[data-testid="filter-summary"]').attributes('aria-expanded')).toBe('false')
 
-    await openSheet(wrapper)
+    await openLibraryFilters(wrapper)
 
     expect(has(wrapper, 'filter-sheet')).toBe(true)
     expect(chipMarkup(wrapper)).toEqual(chipMarkupAll(true))
@@ -214,7 +216,7 @@ describe('LibraryView — the phone filter sheet', () => {
 
   it('reloads the album list with the decade chosen inside the sheet', async () => {
     const wrapper = await mountView()
-    await openSheet(wrapper)
+    await openLibraryFilters(wrapper)
 
     await wrapper.find('[data-testid="decade-chip-1990s"]').trigger('click')
     await flushPromises()
@@ -229,7 +231,7 @@ describe('LibraryView — the phone filter sheet', () => {
 
   it('reloads the album list with the genre chosen inside the sheet', async () => {
     const wrapper = await mountView()
-    await openSheet(wrapper)
+    await openLibraryFilters(wrapper)
 
     await wrapper.find('[data-testid="genre-chip-42"]').trigger('click')
     await flushPromises()
@@ -244,7 +246,7 @@ describe('LibraryView — the phone filter sheet', () => {
 
   it('reloads the album list with the sort chosen inside the sheet', async () => {
     const wrapper = await mountView()
-    await openSheet(wrapper)
+    await openLibraryFilters(wrapper)
 
     await wrapper.find('[data-testid="sort-chip-year-newest"]').trigger('click')
     await flushPromises()
@@ -262,7 +264,7 @@ describe('LibraryView — the phone filter sheet', () => {
 
     // Clicked, not focused first: on macOS/WebKit a click leaves <body>
     // focused, and the sheet must still know where to return the focus.
-    await openSheet(wrapper)
+    await openLibraryFilters(wrapper)
     const panel = wrapper.find<HTMLElement>('[data-testid="bottom-sheet"]').element
     expect(document.activeElement).toBe(panel)
 
@@ -279,7 +281,7 @@ describe('LibraryView — the phone filter sheet', () => {
 
   it('closes on Escape and gives focus back to the summary line', async () => {
     const wrapper = await mountView(document.body)
-    await openSheet(wrapper)
+    await openLibraryFilters(wrapper)
 
     await wrapper.find('[data-testid="bottom-sheet"]').trigger('keydown', { key: 'Escape' })
     await flushPromises()
@@ -294,7 +296,7 @@ describe('LibraryView — the phone filter sheet', () => {
 
   it('does not come back open once the summary line that opened it is gone', async () => {
     const wrapper = await mountView()
-    await openSheet(wrapper)
+    await openLibraryFilters(wrapper)
     expect(has(wrapper, 'filter-sheet')).toBe(true)
 
     isPhone.value = false
@@ -310,7 +312,7 @@ describe('LibraryView — the phone filter sheet', () => {
 
   it('closes on a click outside the sheet', async () => {
     const wrapper = await mountView()
-    await openSheet(wrapper)
+    await openLibraryFilters(wrapper)
 
     await wrapper.find('[data-testid="bottom-sheet-backdrop"]').trigger('click')
     await nextTick()

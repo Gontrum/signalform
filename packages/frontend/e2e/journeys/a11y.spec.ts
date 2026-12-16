@@ -82,19 +82,18 @@ for (const breakpoint of breakpoints) {
         // that needs its `color-contrast` rule checked. The default chip
         // (`all`) is already active on load and would not exercise the fix.
         // The click also reveals the "Clear all filters" button, whose own
-        // contrast was fixed alongside the decade chip (see LibraryView.vue).
+        // contrast was fixed alongside the decade chip (see LibraryFilterControls.vue).
         // The extra wait lets the chip's `transition-colors` finish before
         // scanning — otherwise axe can sample an in-transition blended
         // color rather than the settled one.
-        // On a phone the chips live inside the filter sheet, so the sheet has
-        // to be opened first — which puts its dialog markup in front of axe
-        // as a bonus.
+        // The chips live inside a sheet on a phone and a popover anywhere
+        // wider, so that has to be opened first — which puts its dialog markup
+        // in front of axe as a bonus.
         if (route.path === '/library') {
-          const summary = page.getByTestId('filter-summary')
-          if ((await summary.count()) > 0) {
-            await summary.click()
-            await page.waitForSelector('[data-testid="bottom-sheet"]')
-          }
+          await page.getByTestId('filter-summary').click()
+          await expect(
+            page.getByTestId(breakpoint.width < 768 ? 'bottom-sheet' : 'filter-popover'),
+          ).toBeVisible()
           await page.getByTestId('decade-chip-2020s').click()
           await page.waitForTimeout(300)
         }

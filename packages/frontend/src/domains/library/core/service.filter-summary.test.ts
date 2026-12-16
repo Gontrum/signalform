@@ -53,37 +53,37 @@ describe('buildFilterSummary', () => {
 })
 
 describe('filterControlPresentation', () => {
-  it('gives a phone the sheet and no chip rows', () => {
+  it('gives a phone the sheet and no popover', () => {
     expect(filterControlPresentation({ isPhone: true, albumControls: true })).toEqual({
-      chips: false,
+      popover: false,
       sheet: true,
     })
   })
 
-  it('gives anything wider the chip rows and no sheet', () => {
+  it('gives anything wider the popover and no sheet', () => {
     expect(filterControlPresentation({ isPhone: false, albumControls: true })).toEqual({
-      chips: true,
+      popover: true,
       sheet: false,
     })
   })
 
-  it('shows neither where the album controls have no counterpart in the query', () => {
+  it('shows no filter control where the album controls have no counterpart in the query', () => {
     expect(filterControlPresentation({ isPhone: true, albumControls: false })).toEqual({
-      chips: false,
+      popover: false,
       sheet: false,
     })
     expect(filterControlPresentation({ isPhone: false, albumControls: false })).toEqual({
-      chips: false,
+      popover: false,
       sheet: false,
     })
   })
 
-  it('never offers both controls for the same viewport', () => {
+  it('never offers popover and sheet for the same viewport', () => {
     const both = [true, false].map((isPhone) =>
       filterControlPresentation({ isPhone, albumControls: true }),
     )
 
-    expect(both.every((presentation) => !(presentation.chips && presentation.sheet))).toBe(true)
+    expect(both.every((presentation) => !(presentation.popover && presentation.sheet))).toBe(true)
   })
 })
 

@@ -12,7 +12,7 @@ import { ref } from 'vue'
 import LibraryView from './LibraryView.vue'
 import type { VueWrapper } from '@vue/test-utils'
 import type { LibraryAlbum } from '@/platform/api/libraryApi'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
 
 const isPhone = ref(false)
 
@@ -153,6 +153,7 @@ describe('LibraryView — notices for capped and reordered results', () => {
     it('stays silent for a full-length list under a different sort', async () => {
       mockGetLibraryAlbums.mockResolvedValueOnce(page(albums(FIRST_PAGE_SIZE, 0), true))
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await loadUpToCap(wrapper)
 
@@ -179,6 +180,7 @@ describe('LibraryView — notices for capped and reordered results', () => {
   describe('decade scope', () => {
     it('says nothing while no decade is selected', async () => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       expect(wrapper.find('[data-testid="decade-chip-all"]').attributes('aria-pressed')).toBe(
         'true',
@@ -188,6 +190,7 @@ describe('LibraryView — notices for capped and reordered results', () => {
 
     it('explains ordering and missing years in a single block', async () => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="decade-chip-1990s"]').trigger('click')
       await flushPromises()
@@ -201,6 +204,7 @@ describe('LibraryView — notices for capped and reordered results', () => {
 
     it('names the sort that is still in effect inside a year', async () => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="decade-chip-2000s"]').trigger('click')
       await flushPromises()
@@ -215,6 +219,7 @@ describe('LibraryView — notices for capped and reordered results', () => {
       const i18nStore = setupTestEnv()
       i18nStore.setLanguage('de')
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="decade-chip-2010s"]').trigger('click')
       await flushPromises()
@@ -227,6 +232,7 @@ describe('LibraryView — notices for capped and reordered results', () => {
     it('disappears again when the decade filter is cleared', async () => {
       sessionStorage.setItem('library-decade-filter', '1990s')
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
       expect(decadeNotice(wrapper).exists()).toBe(true)
 
       await wrapper.find('[data-testid="clear-all-filters"]').trigger('click')
@@ -238,6 +244,7 @@ describe('LibraryView — notices for capped and reordered results', () => {
     it('stays away from an empty result, which has no ordering to explain', async () => {
       mockGetLibraryAlbums.mockResolvedValue(page([], false))
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="decade-chip-2020s"]').trigger('click')
       await flushPromises()

@@ -10,7 +10,7 @@ import { ref } from 'vue'
 import LibraryView from './LibraryView.vue'
 import type { VueWrapper } from '@vue/test-utils'
 import type { LibraryAlbum } from '@/platform/api/libraryApi'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
 
 const isPhone = ref(false)
 
@@ -97,6 +97,7 @@ describe('LibraryView — filter chip sizing and focus', () => {
     ['genre', '[data-testid="genre-chip-153"]'],
   ])('gives the %s chip a 44px target and an inside focus outline', async (_label, selector) => {
     const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
 
     const classes = wrapper.find(selector).classes()
 
@@ -109,6 +110,7 @@ describe('LibraryView — filter chip sizing and focus', () => {
 
   it('keeps the active chip styling independent of the shared base classes', async () => {
     const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
 
     await wrapper.find('[data-testid="decade-chip-1990s"]').trigger('click')
     await flushPromises()
@@ -143,6 +145,7 @@ describe('LibraryView — chip rows scroll on narrow viewports', () => {
     'makes the %s row a single scrollable line below sm and restores wrapping from sm up',
     async (_label, rowTestId) => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       const classes = wrapper.find(`[data-testid="${rowTestId}"]`).classes()
 
@@ -156,6 +159,7 @@ describe('LibraryView — chip rows scroll on narrow viewports', () => {
     'stops the %s chips from being squeezed into the single line',
     async (_label, _rowTestId, chipTestId) => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       const classes = wrapper.find(`[data-testid="${chipTestId}"]`).classes()
 
@@ -170,6 +174,7 @@ describe('LibraryView — chip rows scroll on narrow viewports', () => {
     'keeps the %s row bleeding into the px-4 sheet padding',
     async (_label, rowTestId) => {
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       const classes = wrapper.find(`[data-testid="${rowTestId}"]`).classes()
 
@@ -181,6 +186,7 @@ describe('LibraryView — chip rows scroll on narrow viewports', () => {
     'keeps the %s chips in the tab order inside the scroller',
     async (_label, _rowTestId, chipTestId) => {
       const wrapper = await mountView(document.body)
+      await openLibraryFilters(wrapper)
 
       const chip = wrapper.find<HTMLButtonElement>(`[data-testid="${chipTestId}"]`).element
       expect(chip.getAttribute('tabindex')).toBeNull()
@@ -234,6 +240,7 @@ describe('LibraryView — the active chip is revealed when a row mounts', () => 
     })
 
     const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
 
     // 580 (chip right) − 390 (row right) + 16px gutter.
     expect(wrapper.find('[data-testid="decade-chip-row"]').element.scrollLeft).toBe(206)
@@ -246,6 +253,7 @@ describe('LibraryView — the active chip is revealed when a row mounts', () => 
     })
 
     const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
 
     expect(wrapper.find('[data-testid="decade-chip-row"]').element.scrollLeft).toBe(0)
   })
@@ -260,6 +268,7 @@ describe('LibraryView — the active chip is revealed when a row mounts', () => 
     })
 
     const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
 
     expect(wrapper.find('[data-testid="decade-chip-row"]').element.scrollLeft).toBe(0)
   })
@@ -274,6 +283,7 @@ describe('LibraryView — the active chip is revealed when a row mounts', () => 
     })
 
     const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
 
     // 560 − 390 + 16; the decade row's active chip fits, so it must stay put.
     expect(wrapper.find('[data-testid="sort-chip-row"]').element.scrollLeft).toBe(186)

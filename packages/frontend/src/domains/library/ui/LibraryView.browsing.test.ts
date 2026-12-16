@@ -12,7 +12,7 @@ import { ref } from 'vue'
 import LibraryView from './LibraryView.vue'
 import type { VueWrapper } from '@vue/test-utils'
 import type { LibraryAlbum } from '@/platform/api/libraryApi'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
 
 const isPhone = ref(false)
 
@@ -170,6 +170,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
       mockGetLibraryGenres.mockResolvedValue(rankedGenres)
 
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       expect(
         wrapper.findAll('[data-testid="genre-chips"] button').map((chip) => chip.text()),
@@ -179,6 +180,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
     it('requests the first page of the clicked genre and marks the chip active', async () => {
       mockGetLibraryGenres.mockResolvedValue(rankedGenres)
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="genre-chip-7"]').trigger('click')
       await flushPromises()
@@ -198,6 +200,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
     it('drops the genre filter when the active chip is clicked again', async () => {
       mockGetLibraryGenres.mockResolvedValue(rankedGenres)
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="genre-chip-7"]').trigger('click')
       await flushPromises()
@@ -212,6 +215,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
     it('mirrors the chip selection into the autocomplete field', async () => {
       mockGetLibraryGenres.mockResolvedValue(rankedGenres)
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="genre-chip-91"]').trigger('click')
       await flushPromises()
@@ -232,6 +236,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
       })
 
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       expect(wrapper.find('[data-testid="genre-chips"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="genre-filter-input"]').exists()).toBe(true)
@@ -249,6 +254,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
       })
 
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       expect(wrapper.find('[data-testid="genre-chips"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="genre-filter-input"]').exists()).toBe(false)
@@ -260,6 +266,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
       sessionStorage.setItem('library-genre-filter', '153')
 
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       expect(
         wrapper.find<HTMLInputElement>('[data-testid="genre-filter-input"]').element.value,
@@ -284,6 +291,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
       mockGetLibraryGenres.mockResolvedValue(manyGenres)
 
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       const options = wrapper.findAll('#library-genre-options option')
       expect(options).toHaveLength(21)
@@ -294,6 +302,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
     it('filters by a genre that is not among the chips', async () => {
       mockGetLibraryGenres.mockResolvedValue(manyGenres)
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="genre-filter-input"]').setValue('Zydeco')
       await flushPromises()
@@ -309,6 +318,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
     it('ignores a partial entry that matches no genre', async () => {
       mockGetLibraryGenres.mockResolvedValue(manyGenres)
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
       const callsBefore = mockGetLibraryAlbums.mock.calls.length
 
       await wrapper.find('[data-testid="genre-filter-input"]').setValue('Zyd')
@@ -321,6 +331,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
       mockGetLibraryGenres.mockResolvedValue(manyGenres)
       sessionStorage.setItem('library-genre-filter', '900')
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
       const callsBefore = mockGetLibraryAlbums.mock.calls.length
 
       await wrapper.find('[data-testid="genre-filter-input"]').setValue('zydeco')
@@ -334,6 +345,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
       mockGetLibraryGenres.mockResolvedValue(manyGenres)
       sessionStorage.setItem('library-genre-filter', '900')
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="genre-filter-input"]').setValue('')
       await flushPromises()
@@ -404,6 +416,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
         ),
       )
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="sort-chip-year-newest"]').trigger('click')
       await flushPromises()
@@ -422,6 +435,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
         page([album('1', 'Zebra', 2015), album('2', 'Apple', 2012)], false),
       )
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="decade-chip-2010s"]').trigger('click')
       await flushPromises()
@@ -449,6 +463,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
         page([album('1', 'Dated', 1984), album('2', 'Undated', null)], false),
       )
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="sort-chip-year-newest"]').trigger('click')
       await flushPromises()
@@ -466,6 +481,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
         page([album('1', 'Newest', 2004), album('2', 'Middle', 2003)], true),
       )
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       mockGetLibraryAlbums.mockResolvedValueOnce(
         page([album('1', 'Newest', 2004), album('2', 'Middle', 2003)], true),
@@ -494,6 +510,7 @@ describe('LibraryView — genre chips, search, year headings, scroll loading', (
       mockGetLibraryAlbums.mockResolvedValue(page([album('1', 'Dated', 1984)], false))
       localStorage.setItem('library-view-mode', 'list')
       const wrapper = await mountView()
+      await openLibraryFilters(wrapper)
 
       await wrapper.find('[data-testid="sort-chip-year-newest"]').trigger('click')
       await flushPromises()

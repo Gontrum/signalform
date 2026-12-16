@@ -4,7 +4,7 @@ import { ref } from 'vue'
 import LibraryView from './LibraryView.vue'
 import type { Router } from 'vue-router'
 import type { VueWrapper } from '@vue/test-utils'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
 
 // Module-level ref so individual tests can flip isPhone before mounting; reset
 // to false in beforeEach so phone-mode leaks never bleed into other tests.
@@ -462,6 +462,7 @@ describe('LibraryView', () => {
 
     const context = await mountView()
     await flushPromises()
+    await openLibraryFilters(context.wrapper)
 
     expect(context.wrapper.find('[data-testid="sort-chip-artist-az"]').exists()).toBe(true)
     expect(context.wrapper.find('[data-testid="sort-chip-title-az"]').exists()).toBe(true)
@@ -501,6 +502,7 @@ describe('LibraryView', () => {
 
     const context = await mountView()
     await flushPromises()
+    await openLibraryFilters(context.wrapper)
 
     const clearBtn = context.wrapper.find('[data-testid="clear-all-filters"]')
     expect(clearBtn.exists()).toBe(true)
@@ -521,6 +523,7 @@ describe('LibraryView', () => {
 
     const context = await mountView()
     await flushPromises()
+    await openLibraryFilters(context.wrapper)
 
     expect(context.wrapper.find('[data-testid="clear-all-filters"]').exists()).toBe(false)
   })
@@ -534,6 +537,7 @@ describe('LibraryView', () => {
 
     const context = await mountView()
     await flushPromises()
+    await openLibraryFilters(context.wrapper)
 
     await context.wrapper.find('[data-testid="sort-chip-title-az"]').trigger('click')
 
@@ -553,6 +557,7 @@ describe('LibraryView', () => {
 
     const context = await mountView()
     await flushPromises()
+    await openLibraryFilters(context.wrapper)
 
     expect(getLibraryAlbums).toHaveBeenCalledWith(
       60,
@@ -573,6 +578,7 @@ describe('LibraryView', () => {
     vi.mocked(getLibraryAlbums).mockReturnValue(new Promise(() => {}))
 
     const context = await mountView()
+    await openLibraryFilters(context.wrapper)
 
     expect(context.wrapper.find('[data-testid="sort-controls"]').exists()).toBe(true)
     expect(context.wrapper.find('[data-testid="loading-state"]').exists()).toBe(true)
@@ -587,6 +593,7 @@ describe('LibraryView', () => {
 
     const context = await mountView()
     await flushPromises()
+    await openLibraryFilters(context.wrapper)
 
     expect(context.wrapper.find('[data-testid="sort-controls"]').exists()).toBe(true)
     expect(context.wrapper.find('[data-testid="error-state"]').exists()).toBe(true)
@@ -601,6 +608,7 @@ describe('LibraryView', () => {
 
     const context = await mountView()
     await flushPromises()
+    await openLibraryFilters(context.wrapper)
 
     expect(context.wrapper.find('[data-testid="sort-controls"]').exists()).toBe(true)
     expect(context.wrapper.find('[data-testid="empty-state"]').exists()).toBe(true)
@@ -616,6 +624,7 @@ describe('LibraryView', () => {
 
     const context = await mountView()
     await flushPromises()
+    await openLibraryFilters(context.wrapper)
 
     expect(getLibraryAlbums).toHaveBeenCalledWith(60, 0, expect.objectContaining({ genreId: 153 }))
     expect(context.wrapper.find('[data-testid="clear-all-filters"]').exists()).toBe(true)

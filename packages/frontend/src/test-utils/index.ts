@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from 'vue-router'
 import { err, ok } from '@signalform/shared'
@@ -38,6 +39,12 @@ export const createTestRouter = async (
   await router.push(path)
   await router.isReady()
   return router
+}
+
+/** The library's sort, decade and genre controls only exist while this is open. */
+export const openLibraryFilters = async (wrapper: VueWrapper): Promise<void> => {
+  await wrapper.get('[data-testid="filter-summary"]').trigger('click')
+  await flushPromises()
 }
 
 /**

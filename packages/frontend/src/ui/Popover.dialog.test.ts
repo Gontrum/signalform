@@ -252,11 +252,14 @@ describe('Popover — dialog variant', () => {
     const wrapper = mountHarness()
     await openFrom(wrapper, 'trigger')
     await press('Escape')
+    expect(focusedId()).toBe('trigger')
+    wrapper.get<HTMLElement>('[data-testid="trigger"]').element.blur()
+    expect(document.activeElement).toBe(document.body)
 
     const event = await press('Tab')
 
     expect(event.defaultPrevented).toBe(false)
-    expect(focusedId()).toBe('trigger')
+    expect(document.activeElement).toBe(document.body)
   })
 
   it('leaves the page its Tab key once unmounted while open', async () => {

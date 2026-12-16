@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
 import PageHeader from '@/ui/PageHeader.vue'
@@ -8,7 +8,9 @@ import EmptyState from '@/ui/EmptyState.vue'
 import BottomSheet from '@/ui/BottomSheet.vue'
 import AlbumCard from '@/domains/library/ui/AlbumCard.vue'
 import AlbumListRow from '@/domains/library/ui/AlbumListRow.vue'
+import FilterAdjustedMessage from '@/domains/library/ui/FilterAdjustedMessage.vue'
 import LibraryFilterControls from '@/domains/library/ui/LibraryFilterControls.vue'
+import LibraryFilterPopover from '@/domains/library/ui/LibraryFilterPopover.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import {
@@ -100,30 +102,33 @@ const filterControls = computed(() =>
   filterControlPresentation({ isPhone: isPhone.value, albumControls: showsAlbumControls.value }),
 )
 
-const isFilterSheetOpen = ref(false)
+const isFilterOpen = ref(false)
 
-// A sheet that survives its own trigger comes back open the next time the
-// summary line exists — after a rotation, or a switch to the artist list and
-// back — with no way to tell what opened it.
-watch(
-  () => filterControls.value.sheet,
-  (isAvailable) => {
-    if (!isAvailable) {
-      isFilterSheetOpen.value = false
-    }
-  },
-)
+// A sheet or popover that survives its own trigger comes back open the next
+// time the summary button exists — after a rotation, or a switch to the artist
+// list and back — with no way to tell what opened it.
+watch([() => filterControls.value.sheet, () => filterControls.value.popover], async () => {
+  if (!isFilterOpen.value) {
+    return
+  }
 
-// Passed to the sheet so focus returns here on close: a mouse click on a
-// <button> does not focus it on macOS/WebKit, so the sheet's own
-// `document.activeElement` fallback would find <body> and drop the focus.
+  isFilterOpen.value = false
+  await nextTick()
+  filterSummaryButton.value?.focus()
+})
+
+const filterBar = useTemplateRef<HTMLElement>('filterBar')
+
+// Passed on so focus returns here on close: a mouse click on a <button> does
+// not focus it on macOS/WebKit, so the `document.activeElement` fallback of
+// sheet and popover would find <body> and drop the focus.
 const filterSummaryButton = useTemplateRef<HTMLButtonElement>('filterSummaryButton')
 
 const filterSummaryLabel = computed(() =>
   t('library.filterSummaryAria').replace('{filters}', filterSummary.value),
 )
 
-// The chip row and the sheet mount the same control in two places the template
+// The popover and the sheet mount the same control in two places the template
 // cannot share an element between, so one object carries the props and the
 // handlers to both — two attribute lists would drift apart unnoticed.
 const filterControlBindings = computed(() => ({
@@ -457,99 +462,112 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         >
       </div>
 
-      <!-- Search and filters (local only) — outside the state branches below.
-           A debounced reload must not unmount the field the user is typing in,
-           and an error or an empty result must not take away the very controls
-           that change the query: only the album list is replaced below. -->
-      <div v-if="activeSource === 'local'" class="mb-3 sm:mb-4">
-        <input
-          data-testid="library-search-input"
-          type="search"
-          :value="searchQuery"
-          :placeholder="searchPlaceholder"
-          :aria-label="t('library.searchLabel')"
-          autocomplete="off"
-          class="min-h-11 w-full max-w-md rounded-lg border border-neutral-300 bg-white px-4 text-base text-neutral-900 placeholder:text-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
-          @input="handleSearchInput"
+      <!-- Outside the state branches below: a reload must not unmount the field
+           being typed in, nor an error or empty result the way out of it. -->
+      <div
+        v-if="activeSource === 'local'"
+        ref="filterBar"
+        :class="['relative', filterControls.sheet ? 'mb-2' : 'mb-3 sm:mb-4']"
+      >
+        <div :class="['flex items-center gap-2', isPhone ? 'flex-wrap gap-y-3 sm:gap-y-4' : '']">
+          <div :class="isPhone ? 'w-full' : 'min-w-40 max-w-md flex-1'">
+            <input
+              data-testid="library-search-input"
+              type="search"
+              :value="searchQuery"
+              :placeholder="searchPlaceholder"
+              :aria-label="t('library.searchLabel')"
+              autocomplete="off"
+              class="min-h-11 w-full max-w-md rounded-lg border border-neutral-300 bg-white px-4 text-base text-neutral-900 placeholder:text-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
+              @input="handleSearchInput"
+            />
+          </div>
+
+          <button
+            v-if="showsAlbumControls"
+            ref="filterSummaryButton"
+            type="button"
+            data-testid="filter-summary"
+            :aria-label="filterSummaryLabel"
+            aria-haspopup="dialog"
+            :aria-expanded="isFilterOpen ? 'true' : 'false'"
+            class="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-left text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
+            :class="isPhone ? 'flex-1' : ''"
+            @click="isFilterOpen = true"
+          >
+            <svg
+              class="h-4 w-4 flex-shrink-0 text-neutral-500"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 4h18M6 12h12M10 20h4"
+              />
+            </svg>
+            <span data-testid="filter-summary-text" class="truncate">{{ filterSummary }}</span>
+          </button>
+
+          <button
+            v-if="showsAlbumControls && hasActiveFilters"
+            type="button"
+            data-testid="filter-summary-clear"
+            :aria-label="t('library.clearFilters')"
+            :class="[ICON_BUTTON_CLASS, 'flex-shrink-0']"
+            @click="clearAllFilters"
+          >
+            <svg
+              class="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <FilterAdjustedMessage
+          v-if="filterControls.popover && adjustedFilter !== null"
+          :field="adjustedFilter"
+          class="mt-2"
         />
-      </div>
 
-      <!-- Sort & Filter controls (local albums only). In artist mode none of
-           the three has a counterpart in the query, so the block is gone
-           rather than inert. -->
-      <LibraryFilterControls v-if="filterControls.chips" v-bind="filterControlBindings" />
-
-      <!-- Phone: three chip rows plus the genre field cost 244px above the
-           grid, for a choice made once and then browsed past for minutes.
-           One line names the state and opens the sheet that holds the rows. -->
-      <div v-if="filterControls.sheet" class="mb-2 flex items-center gap-2">
-        <button
-          ref="filterSummaryButton"
-          type="button"
-          data-testid="filter-summary"
-          :aria-label="filterSummaryLabel"
-          aria-haspopup="dialog"
-          :aria-expanded="isFilterSheetOpen ? 'true' : 'false'"
-          class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-left text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
-          @click="isFilterSheetOpen = true"
+        <LibraryFilterPopover
+          v-if="filterControls.popover"
+          v-model:open="isFilterOpen"
+          :anchor="filterBar"
+          :return-focus-to="filterSummaryButton"
         >
-          <svg
-            class="h-4 w-4 flex-shrink-0 text-neutral-500"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M3 4h18M6 12h12M10 20h4"
-            />
-          </svg>
-          <span data-testid="filter-summary-text" class="truncate">{{ filterSummary }}</span>
-        </button>
-
-        <button
-          v-if="hasActiveFilters"
-          type="button"
-          data-testid="filter-summary-clear"
-          :aria-label="t('library.clearFilters')"
-          :class="[ICON_BUTTON_CLASS, 'flex-shrink-0']"
-          @click="clearAllFilters"
-        >
-          <svg
-            class="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
+          <LibraryFilterControls v-bind="filterControlBindings" :adjusted-filter="null" />
+        </LibraryFilterPopover>
       </div>
 
       <BottomSheet
         v-if="filterControls.sheet"
-        v-model:open="isFilterSheetOpen"
+        v-model:open="isFilterOpen"
         data-testid="filter-sheet"
         :title="t('library.filterSheetTitle')"
         :close-label="t('library.filterSheetClose')"
         :return-focus-to="filterSummaryButton"
       >
-        <LibraryFilterControls v-bind="filterControlBindings" />
+        <LibraryFilterControls v-bind="filterControlBindings" class="mb-3 sm:mb-4" />
 
         <button
           type="button"
           data-testid="filter-sheet-done"
           :class="[BUTTON_PRIMARY_CLASS, 'w-full']"
-          @click="isFilterSheetOpen = false"
+          @click="isFilterOpen = false"
         >
           {{ t('library.filterSheetDone') }}
         </button>

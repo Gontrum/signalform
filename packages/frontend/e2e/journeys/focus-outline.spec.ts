@@ -73,13 +73,12 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'browse-mode-artists',
       'list-view-button',
       'library-search-input',
+      'filter-summary',
       'album-navigate-button',
       'play-album-button',
       'add-album-to-queue-button',
       'load-more-button',
     ],
-    phone: ['filter-summary'],
-    desktop: ['sort-chip-artist-az', 'decade-chip-all', 'genre-filter-input'],
   },
   '/library list': {
     both: [
@@ -190,7 +189,7 @@ const focusScreens: readonly AppScreen[] = [...appScreens, tagResultsScreen].map
     : screen,
 )
 
-const PHONE_ONLY_TEST_IDS: readonly string[] = [...BOTTOM_CHROME_TEST_IDS, 'filter-summary']
+const PHONE_ONLY_TEST_IDS: readonly string[] = BOTTOM_CHROME_TEST_IDS
 
 const expectedKeys = (screen: AppScreen, viewport: ViewportName): readonly string[] => {
   const keys = keyTestIds[screen.name]
@@ -536,3 +535,38 @@ test.describe('Keyboard focus outline in the library filter sheet', () => {
     expect(await outlineStyleOf(page, 'bottom-sheet')).toBe('none')
   })
 })
+
+for (const { width, height } of [
+  { width: 1280, height: 800 },
+  { width: 768, height: 1024 },
+]) {
+  test.describe(`Keyboard focus outline in the library filter popover (${width}px)`, () => {
+    test.use({ viewport: { width, height } })
+
+    test('outlines the controls, never the popover panel', async ({ page }) => {
+      await page.addInitScript(() => {
+        sessionStorage.setItem('library-decade-filter', '2010s')
+      })
+      await openFocusScreen(page, screenNamed('/library grid'), 'desktop')
+      await page.getByTestId('filter-summary').focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByTestId('filter-popover')).toBeFocused()
+      expect(await outlineStyleOf(page, 'filter-popover')).toBe('none')
+
+      const walk = await walkFocusByTab(page)
+
+      expect(describeProblems(walk)).toEqual([])
+      expect(labelsOf(walk)).toEqual(
+        expect.arrayContaining([
+          'sort-chip-artist-az',
+          'decade-chip-all',
+          'genre-chip-101',
+          'genre-filter-input',
+          'clear-all-filters',
+        ]),
+      )
+      expect(labelsOf(walk)).not.toContain('filter-popover')
+      expect(labelsOf(walk)).not.toContain('filter-summary')
+    })
+  })
+}

@@ -9,6 +9,7 @@
  */
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { openFilterPopover } from '../helpers/libraryFilters.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import {
   albumDetailResponse,
@@ -461,6 +462,26 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     await expect(page.getByTestId('list-row-year')).toBeVisible()
 
     await expectSufficientContrast(page, ['data-testid="list-row-year"'])
+  })
+
+  test('library filter popover with an active and an adjusted filter', async ({ page }) => {
+    await setupApiMocks(page, {})
+    await page.goto('/library')
+    await openFilterPopover(page)
+    await page.getByTestId('sort-chip-recently-added').click()
+    await page.getByTestId('decade-chip-2010s').click()
+    await expect(page.getByTestId('filter-adjusted-message')).toBeVisible()
+    await expect(page.getByTestId('clear-all-filters')).toBeVisible()
+
+    await expectSufficientContrast(page, [
+      'data-testid="filter-summary-text"',
+      'data-testid="filter-adjusted-message"',
+      'data-testid="sort-chip-artist-az"',
+      'data-testid="sort-chip-title-az"',
+      'data-testid="decade-chip-2010s"',
+      'data-testid="genre-chip-101"',
+      'data-testid="clear-all-filters"',
+    ])
   })
 
   test('settings that failed to load', async ({ page }) => {

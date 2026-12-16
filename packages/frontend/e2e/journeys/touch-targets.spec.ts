@@ -8,6 +8,7 @@
  * WCAG 2.5.5 / Apple HIG: minimum 44x44px for touch targets.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
+import { openFilterPopover } from '../helpers/libraryFilters.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import { listenBrainzConfig, playingStatusResponse } from '../helpers/fixtures.ts'
 import { appScreens, mockAppScreen, type AppScreen } from '../helpers/appScreens.ts'
@@ -67,7 +68,7 @@ test.describe('Touch Target Sizes (tablet 768px)', () => {
   test('library filter chips meet 44px minimum height', async ({ page }) => {
     await setupApiMocks(page, {})
     await page.goto('/library')
-    await page.waitForSelector('[data-testid="sort-controls"]')
+    await openFilterPopover(page)
 
     const chips = page.locator('[data-testid="sort-controls"] button')
     const count = await chips.count()
@@ -81,6 +82,34 @@ test.describe('Touch Target Sizes (tablet 768px)', () => {
         expect(box.height, `Chip ${testid ?? i} height`).toBeGreaterThanOrEqual(MIN_TARGET_PX)
       }
     }
+  })
+
+  test('the filter row and the open filter popover are at least 44x44px', async ({ page }) => {
+    await page.addInitScript(() => {
+      sessionStorage.setItem('library-decade-filter', '2010s')
+    })
+    await setupApiMocks(page, {})
+    await page.goto('/library')
+    await openFilterPopover(page)
+
+    const controls = await measureControls(page)
+    const filterControls = controls.filter(({ testid }) =>
+      /^(filter-|library-search|sort-chip|decade-chip|genre-|clear-all)/.test(testid ?? ''),
+    )
+
+    expect(filterControls.map(({ testid }) => testid)).toEqual(
+      expect.arrayContaining([
+        'library-search-input',
+        'filter-summary',
+        'filter-summary-clear',
+        'sort-chip-artist-az',
+        'decade-chip-2010s',
+        'genre-chip-101',
+        'genre-filter-input',
+        'clear-all-filters',
+      ]),
+    )
+    expect(describeViolations(filterControls)).toEqual([])
   })
 })
 

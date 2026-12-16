@@ -20,7 +20,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import type { LibraryAlbum } from '@/platform/api/libraryApi'
 import type { Language } from '@/types/i18n'
 import { useI18nStore } from '@/app/i18nStore'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
 
 const isPhone = ref(false)
 
@@ -167,7 +167,10 @@ describe('LibraryView — accessible names of the browsing controls', () => {
   })
 
   it('names the tab list, both chip rows and both view toggles in English', async () => {
-    expect(controlLabels(await mountView())).toEqual([
+    const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
+
+    expect(controlLabels(wrapper)).toEqual([
       'Music source',
       'Sort order',
       'Filter by decade',
@@ -178,6 +181,7 @@ describe('LibraryView — accessible names of the browsing controls', () => {
 
   it('names them in German', async () => {
     const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
 
     await switchTo('de')
 
@@ -195,6 +199,7 @@ describe('LibraryView — accessible names of the browsing controls', () => {
   // view was mounted in and never reach the one the server sent.
   it('relabels every sort chip once the language arrives', async () => {
     const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
     expect(chipLabels(wrapper, 'sort-chip-row')).toEqual([
       'Artist A–Z',
       'Album A–Z',
@@ -214,6 +219,7 @@ describe('LibraryView — accessible names of the browsing controls', () => {
 
   it('relabels every decade chip once the language arrives', async () => {
     const wrapper = await mountView()
+    await openLibraryFilters(wrapper)
     expect(chipLabels(wrapper, 'decade-chip-row')).toEqual([
       'All years',
       '2020s',
@@ -286,7 +292,7 @@ describe('LibraryView — accessible names of the browsing controls', () => {
 const summaryOf = (wrapper: VueWrapper): string =>
   wrapper.find('[data-testid="filter-summary-text"]').text()
 
-// The phone summary line is the only place the filter state is spelled out in
+// The summary line is the only place the filter state is spelled out in
 // prose, so a hard-coded English word here is invisible to every other test.
 describe('LibraryView — the phone filter summary in both languages', () => {
   beforeEach(() => {
