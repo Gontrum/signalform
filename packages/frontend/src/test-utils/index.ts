@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from 'vue-router'
+import { err, ok } from '@signalform/shared'
 import { useI18nStore } from '@/app/i18nStore'
 
 /**
@@ -109,3 +110,22 @@ export const createDeferred = <T>(): {
     },
   }
 }
+
+const queueFailure = err({ type: 'SERVER_ERROR', status: 503, message: 'LMS unreachable' } as const)
+
+export const addToQueueOutcomes = [
+  { language: 'en', result: ok(undefined), message: 'Added to queue', variant: 'info' },
+  { language: 'en', result: queueFailure, message: 'Could not add to queue', variant: 'error' },
+  {
+    language: 'de',
+    result: ok(undefined),
+    message: 'Zur Warteschlange hinzugefügt',
+    variant: 'info',
+  },
+  {
+    language: 'de',
+    result: queueFailure,
+    message: 'Nicht zur Warteschlange hinzugefügt',
+    variant: 'error',
+  },
+] as const

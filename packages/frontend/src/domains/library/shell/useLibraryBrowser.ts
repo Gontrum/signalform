@@ -8,6 +8,7 @@ import {
   getTidalFeaturedAlbums,
   type TidalAlbum,
 } from '@/platform/api/tidalAlbumsApi'
+import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
 import { addAlbumToQueue } from '@/platform/api/queueApi'
 import {
   getLibraryAlbums,
@@ -164,6 +165,7 @@ const restoreFilters = (): ReconciledFilters => {
 
 export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
   const router = useRouter()
+  const showAddToQueueToast = useAddToQueueToast()
 
   const activeSource = ref<Source>('local')
   const status = ref<LoadingStatus>('loading')
@@ -638,9 +640,7 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
 
   const handleAddToQueue = async (albumId: string): Promise<void> => {
     const result = await addAlbumToQueue(albumId)
-    if (!result.ok) {
-      return
-    }
+    showAddToQueueToast(result.ok)
   }
 
   const setViewMode = (mode: ViewMode): void => {

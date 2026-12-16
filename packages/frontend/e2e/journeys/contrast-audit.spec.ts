@@ -417,6 +417,23 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     ])
   })
 
+  for (const { variant, fails, text } of [
+    { variant: 'info', fails: false, text: 'Added to queue' },
+    { variant: 'error', fails: true, text: 'Could not add to queue' },
+  ] as const) {
+    test(`album detail with an ${variant} toast`, async ({ page }) => {
+      await setupApiMocks(page, { albumDetail })
+      if (fails) {
+        await failRequest(page, '/api/queue/add')
+      }
+      await page.goto('/album/42')
+      await page.getByTestId('track-row-add-to-queue').first().click()
+      await expect(page.getByTestId('toast-message')).toHaveText(text)
+
+      await expectSufficientContrast(page, ['data-testid="toast-message"'])
+    })
+  }
+
   test('artist top tracks', async ({ page }) => {
     // axe skips single-character text, so the ranks need two digits.
     const tracks = artistTopTracksResponse.tracks.map((track) => ({

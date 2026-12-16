@@ -8,6 +8,7 @@ import { playAlbum, playTidalSearchAlbum } from '@/platform/api/playbackApi'
 import { getTidalAlbumDetail } from '@/platform/api/tidalAlbumsApi'
 import { useTransientSet } from '@/app/useTransientSet'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
+import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
 import { addAlbumToQueue, addTidalSearchAlbumToQueue, addToQueue } from '@/platform/api/queueApi'
 import { getAlbumDetail } from '@/platform/api/albumApi'
 import { getHistoryStateValue } from '@/utils/historyState'
@@ -68,6 +69,7 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
   const albumEnrichmentLoading = ref(false)
   const albumEnrichmentError = ref<EnrichmentErrorState>({ kind: 'none' })
 
+  const showAddToQueueToast = useAddToQueueToast()
   const queueSuccessUrls = useTransientSet<string>(1500)
   const queueErrorUrls = useTransientSet<string>(2000)
   const albumQueueSuccessFlag = useTransientSet<string>(1500)
@@ -210,6 +212,7 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
       return
     }
     const queueResult = await addToQueue(url)
+    showAddToQueueToast(queueResult.ok)
     if (queueResult.ok) {
       queueSuccessUrls.add(url)
     } else {
@@ -225,6 +228,7 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
         tidalSearchArtist,
         trackUrls,
       )
+      showAddToQueueToast(queueResult.ok)
       if (queueResult.ok) {
         albumQueueSuccessFlag.add(albumQueueKey)
       } else {
@@ -234,6 +238,7 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
     }
 
     const queueResult = await addAlbumToQueue(albumId)
+    showAddToQueueToast(queueResult.ok)
     if (queueResult.ok) {
       albumQueueSuccessFlag.add(albumQueueKey)
     } else {

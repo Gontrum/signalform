@@ -10,6 +10,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { VNode } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import type { Result } from '@signalform/shared'
 import type {
   LibraryAlbum,
@@ -119,6 +120,7 @@ const mountInArtistMode = async (): Promise<ReturnType<typeof useLibraryBrowser>
 
 describe('useLibraryBrowser — artist mode', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     vi.clearAllMocks()
     sessionStorage.clear()
     localStorage.clear()

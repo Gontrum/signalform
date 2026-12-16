@@ -11,6 +11,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { VNode } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import type { Result } from '@signalform/shared'
 import type {
   LibraryAlbum,
@@ -89,6 +90,7 @@ const mountBrowser = async (): Promise<ReturnType<typeof useLibraryBrowser>> => 
 
 describe('useLibraryBrowser — the next page the server announced', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     vi.clearAllMocks()
     sessionStorage.clear()
     localStorage.clear()

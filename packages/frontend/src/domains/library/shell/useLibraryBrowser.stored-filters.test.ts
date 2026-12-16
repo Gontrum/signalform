@@ -14,6 +14,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { VNode } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import type { DecadeFilter, SortOption } from '@signalform/shared'
 import type { LibraryAlbum } from '@/platform/api/libraryApi'
 
@@ -82,6 +83,7 @@ const expectedPair = (
 
 describe('useLibraryBrowser — filters restored from sessionStorage', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     vi.clearAllMocks()
     sessionStorage.clear()
     localStorage.clear()

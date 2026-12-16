@@ -8,6 +8,7 @@ import { useLmsHealth } from '@/domains/lms/shell/useLmsHealth'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import { getTransitionName } from '@/app/pageTransition'
+import { useToastStore } from '@/app/toastStore'
 import { useUserStore } from '@/domains/user/shell/useUserStore'
 import UserSelectDialog from '@/domains/user/ui/UserSelectDialog.vue'
 import LmsDownBanner from '@/domains/lms/ui/LmsDownBanner.vue'
@@ -16,6 +17,7 @@ import MiniPlayer from '@/domains/playback/ui/MiniPlayer.vue'
 import MainNavBar from '@/app/MainNavBar.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import NowPlayingPanel from '@/domains/playback/ui/NowPlayingPanel.vue'
+import Toast from '@/ui/Toast.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -35,6 +37,7 @@ router.afterEach((to, from) => {
 const isImmersiveRoute = computed(() => route.name === 'now-playing' || route.name === 'setup')
 const i18nStore = useI18nStore()
 const userStore = useUserStore()
+const toastStore = useToastStore()
 
 const { isLmsDown } = useLmsHealth()
 const { isPhone } = useResponsiveLayout()
@@ -167,6 +170,23 @@ onBeforeUnmount(() => {
           <component :is="Component" v-else :key="route.path" />
         </Transition>
       </RouterView>
+      <div
+        data-testid="toast-region"
+        role="status"
+        class="pointer-events-none absolute inset-x-0 bottom-0 z-sticky flex justify-center px-4 pb-4"
+        :class="{ 'md:right-[40%]': !isImmersiveRoute }"
+      >
+        <Toast
+          v-if="toastStore.current"
+          :key="toastStore.current.id"
+          :message="toastStore.current.message"
+          :variant="toastStore.current.variant"
+          :action-label="toastStore.current.action?.label"
+          @action="toastStore.runAction"
+          @hold="toastStore.pause"
+          @release="toastStore.resume"
+        />
+      </div>
     </div>
     <MiniPlayer v-if="!isImmersiveRoute" />
     <BottomNavBar v-if="isPhone && !isImmersiveRoute" />

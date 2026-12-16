@@ -63,6 +63,8 @@ export type MessageKey =
   | 'queue.empty'
   | 'queue.clear'
   | 'queue.jumpFailed'
+  | 'queue.added'
+  | 'queue.addFailed'
   | 'library.emptyLocal'
   | 'library.emptyTidal'
   | 'library.featuredTidal'
@@ -479,6 +481,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.empty': 'Your queue is currently empty.',
     'queue.clear': 'Clear queue',
     'queue.jumpFailed': 'Failed to jump to track',
+    'queue.added': 'Added to queue',
+    'queue.addFailed': 'Could not add to queue',
     'queue.loading': 'Loading queue…',
     'library.emptyLocal': 'No albums found in your library',
     'library.emptyTidal': 'No albums found in your Tidal library',
@@ -907,6 +911,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.empty': 'Deine Warteschlange ist aktuell leer.',
     'queue.clear': 'Warteschlange leeren',
     'queue.jumpFailed': 'Wechsel zum Titel fehlgeschlagen',
+    'queue.added': 'Zur Warteschlange hinzugefügt',
+    'queue.addFailed': 'Nicht zur Warteschlange hinzugefügt',
     'queue.loading': 'Warteschlange wird geladen…',
     'library.emptyLocal': 'Keine Alben in deiner Bibliothek gefunden',
     'library.emptyTidal': 'Keine Alben in deiner Tidal-Bibliothek gefunden',

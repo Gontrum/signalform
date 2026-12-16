@@ -1,6 +1,7 @@
 import { ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
+import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
 import { useQueueStore } from '@/domains/queue/shell/useQueueStore'
 import { useTransientSet } from '@/app/useTransientSet'
 import { playTrackList, playTidalSearchAlbum } from '@/platform/api/playbackApi'
@@ -63,6 +64,7 @@ export const useSearchResultsActions = ({
 }: UseSearchResultsActionsArgs): UseSearchResultsActionsResult => {
   const playbackStore = usePlaybackStore()
   const queueStore = useQueueStore()
+  const showAddToQueueToast = useAddToQueueToast()
   const coverErrors = ref<Record<string, boolean>>({})
   const tidalFallbackCovers = ref<Record<string, string>>({})
   const tidalArtistSearchCache = ref<Record<string, string>>({})
@@ -148,6 +150,7 @@ export const useSearchResultsActions = ({
 
   const handleAddToQueue = async (result: TrackResult): Promise<void> => {
     const response = await addToQueue(result.url)
+    showAddToQueueToast(response.ok)
     if (response.ok) {
       trackQueueSuccess.add(result.id)
       await syncQueueSnapshot()
@@ -158,6 +161,7 @@ export const useSearchResultsActions = ({
 
   const handleAddAlbumToQueue = async (albumId: string, resultId: string): Promise<void> => {
     const response = await addAlbumToQueue(albumId)
+    showAddToQueueToast(response.ok)
     if (response.ok) {
       albumQueueSuccess.add(resultId)
       await syncQueueSnapshot()
@@ -209,6 +213,7 @@ export const useSearchResultsActions = ({
     }
 
     const response = await addTrackListToQueue(trackUrls)
+    showAddToQueueToast(response.ok)
     if (response.ok) {
       addTrackListQueueSuccess.add(albumId)
       await syncQueueSnapshot()
@@ -228,6 +233,7 @@ export const useSearchResultsActions = ({
     }
 
     const response = await addTidalSearchAlbumToQueue(albumTitle, artist, trackUrls)
+    showAddToQueueToast(response.ok)
     if (response.ok) {
       addTrackListQueueSuccess.add(albumId)
       await syncQueueSnapshot()
