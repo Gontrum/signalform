@@ -14,7 +14,7 @@
  * initialization — this covers the same rendering path that WebSocket events trigger.
  */
 import { test, expect, type Page } from '@playwright/test'
-import { setupApiMocks } from '../helpers/mockApi.ts'
+import { captureRequest, setupApiMocks } from '../helpers/mockApi.ts'
 
 const playingTrack = {
   id: 'track-money-1',
@@ -136,4 +136,78 @@ test('Journey H.2e: Now Playing Panel is still rendered when status is stopped (
 
   // Track-specific elements should not be present
   await expect(page.getByTestId('track-title')).not.toBeVisible()
+})
+
+const MIN_SLIDER_PX = 80
+
+const openAtFullVolume = async (page: Page): Promise<void> => {
+  await setupApiMocks(page, {
+    config: { language: 'de' },
+    playbackStatus: playingStatusResponse,
+  })
+  await page.route(
+    (url: URL) => url.pathname === '/api/playback/volume',
+    async (route) => {
+      if (route.request().method() === 'GET') {
+        await route.fulfill({ json: { level: 100 } })
+        return
+      }
+      await route.fallback()
+    },
+  )
+  await page.goto('/')
+  await expect(page.locator('.volume-display')).toHaveText('100%')
+}
+
+for (const { width, height } of [
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`Volume control at ${String(width)}x${String(height)}`, () => {
+    test.use({ viewport: { width, height } })
+
+    test('keeps mute button, slider and percentage inside its padding', async ({ page }) => {
+      await openAtFullVolume(page)
+
+      const edges = await page.locator('.volume-control').evaluate((control) => {
+        const { left, right } = control.getBoundingClientRect()
+        const { paddingLeft, paddingRight } = getComputedStyle(control)
+        const text = document.createRange()
+        text.selectNodeContents(control.querySelector('.volume-display')!)
+        return {
+          contentLeft: left + parseFloat(paddingLeft),
+          contentRight: right - parseFloat(paddingRight),
+          muteLeft: control.querySelector('.mute-button')!.getBoundingClientRect().left,
+          sliderWidth: control.querySelector('.volume-slider')!.getBoundingClientRect().width,
+          textRight: text.getBoundingClientRect().right,
+        }
+      })
+
+      expect(edges.muteLeft).toBeGreaterThanOrEqual(edges.contentLeft - 0.5)
+      expect(edges.textRight).toBeLessThanOrEqual(edges.contentRight + 0.5)
+      expect(edges.sliderWidth).toBeGreaterThanOrEqual(MIN_SLIDER_PX)
+    })
+  })
+}
+
+test.describe('Volume slider on a tablet', () => {
+  test.use({ viewport: { width: 768, height: 1024 } })
+
+  test('a click at a quarter of the track sets about a quarter of the volume', async ({ page }) => {
+    await openAtFullVolume(page)
+    const slider = page.locator('.volume-slider')
+    const box = await slider.boundingBox()
+    if (box === null) {
+      throw new Error('Slider has no box')
+    }
+
+    const volumeRequest = captureRequest(page, '/api/playback/volume')
+    await slider.click({ position: { x: box.width / 4, y: box.height / 2 } })
+
+    const { level } = (await volumeRequest).postDataJSON() as { readonly level: number }
+    expect(level).toBeGreaterThanOrEqual(15)
+    expect(level).toBeLessThanOrEqual(30)
+    await expect(page.locator('.volume-display')).toHaveText(`${String(level)}%`)
+  })
 })
