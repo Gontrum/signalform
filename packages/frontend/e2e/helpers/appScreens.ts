@@ -31,7 +31,7 @@ export interface AppScreen {
 export const BOTTOM_CHROME_TEST_IDS = [
   'mini-player',
   'mini-player-playpause',
-  'mini-player-queue',
+  'mini-player-next',
   'bottom-nav-search',
   'bottom-nav-library',
   'bottom-nav-queue',
