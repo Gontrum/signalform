@@ -121,13 +121,16 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
     { immediate: true },
   )
 
-  const loadArtistPopularity = async (name: string): Promise<void> => {
+  const loadArtistPopularity = async (name: string, generation: number): Promise<void> => {
     if (name.trim() === '') return
     topTracksLoading.value = true
     const [tracksResult, albumsResult] = await Promise.all([
       getArtistTopTracks(name, 15),
       getArtistTopAlbums(name),
     ])
+    if (generation !== loadGeneration.value) {
+      return
+    }
     if (tracksResult.ok) topTracks.value = tracksResult.value.tracks
     if (albumsResult.ok) albumPopularity.value = albumsResult.value.albums
     topTracksLoading.value = false
@@ -142,6 +145,9 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
     enrichment.value = null
     heroImageUrl.value = null
     similarArtists.value = []
+    topTracks.value = []
+    topTracksLoading.value = false
+    albumPopularity.value = []
     enrichmentLoading.value = false
     enrichmentError.value = { kind: 'none' }
 
@@ -165,7 +171,7 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
     data.value = artistResult.value
     status.value = 'success'
 
-    void loadArtistPopularity(name)
+    void loadArtistPopularity(name, generation)
 
     enrichmentLoading.value = true
     const enrichmentResult = await getArtistEnrichment(name)
