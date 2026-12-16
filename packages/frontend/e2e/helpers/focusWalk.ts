@@ -27,7 +27,13 @@ const readFocusedElement = async (page: Page): Promise<FocusedElement | undefine
       focused instanceof HTMLInputElement && focused.classList.contains('sr-only')
         ? focused.labels?.[0]
         : undefined
-    const element = labelElement ?? focused
+    const sliderFrame =
+      focused instanceof HTMLInputElement &&
+      focused.type === 'range' &&
+      focused.parentElement?.classList.contains('has-focus-visible:outline-2')
+        ? focused.parentElement
+        : undefined
+    const element = labelElement ?? sliderFrame ?? focused
 
     await Promise.allSettled(
       element

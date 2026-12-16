@@ -412,16 +412,22 @@ const appVersion = __APP_VERSION__
               </label>
               <div class="flex items-center gap-2">
                 <span class="text-xs text-text-faint">{{ t('settings.discoveryComfort') }}</span>
-                <input
-                  id="discovery-slider"
-                  type="range"
-                  min="0"
-                  max="100"
-                  :value="personalRadioDiscovery"
-                  data-testid="discovery-slider"
-                  class="-my-3.5 h-11 flex-1"
-                  @change="handleDiscoveryChange(Number(($event.target as HTMLInputElement).value))"
-                />
+                <div
+                  class="flex h-4 flex-1 items-center rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                >
+                  <input
+                    id="discovery-slider"
+                    type="range"
+                    min="0"
+                    max="100"
+                    :value="personalRadioDiscovery"
+                    data-testid="discovery-slider"
+                    class="h-11 w-full outline-none"
+                    @change="
+                      handleDiscoveryChange(Number(($event.target as HTMLInputElement).value))
+                    "
+                  />
+                </div>
                 <span class="text-xs text-text-faint">{{ t('settings.discoveryNew') }}</span>
               </div>
             </div>
