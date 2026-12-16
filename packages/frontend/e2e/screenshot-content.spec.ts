@@ -2,16 +2,16 @@
  * Screenshot-only spec — not part of the CI suite.
  * Run manually after UI changes:
  *
- *   cd packages/frontend
- *   pnpm exec playwright test e2e/screenshot-content.spec.ts --project chromium
+ *   pnpm --filter frontend run screenshots
  *
- * Produces three screenshots in docs/images/readme/.
+ * Produces four screenshots in docs/images/readme/.
  * All data is fictional — no real artists, albums, or cover images.
  * Cover art is rendered as abstract SVG gradients.
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test, type Page, type Route } from '@playwright/test'
+import { acceptSocketConnection } from './helpers/acceptSocket.ts'
 
 const DOCS = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -387,15 +387,20 @@ const DEMO_CONFIG = {
   personalRadioDiscovery: 30,
 }
 
+const ARTIST_IMAGES: Record<string, string> = {
+  'Nova Vale': 'artist-nova-vale',
+  'Kite Harbor': 'artist-kite-harbor',
+  'The Lanterns': 'artist-the-lanterns',
+  'Mira North': 'artist-mira-north',
+  'Static Bloom': 'artist-static-bloom',
+}
+
 const json200 = async (route: Route, body: unknown): Promise<void> => {
   await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
 }
 
 const setupScreenshotMocks = async (page: Page): Promise<void> => {
-  await page.route(
-    (url: URL) => url.pathname.startsWith('/socket.io'),
-    (route: Route) => void route.abort(),
-  )
+  await acceptSocketConnection(page)
 
   // Hero image is used directly as CSS background-image (not proxied through /api/).
   // Intercept http://cover.local/** at the network level so the browser gets the SVG.
@@ -428,7 +433,10 @@ const setupScreenshotMocks = async (page: Page): Promise<void> => {
       if (p === '/api/queue') return json200(route, { tracks: [], radioModeActive: false, radioBoundaryIndex: null })
       if (p === '/api/config') return json200(route, DEMO_CONFIG)
       if (p.startsWith('/api/enrichment/artist/similar')) return json200(route, MARA_VOSS_SIMILAR)
-      if (p.startsWith('/api/enrichment/artist/images')) return json200(route, { imageUrl: cover('hero-mara-voss') })
+      if (p.startsWith('/api/enrichment/artist/images')) {
+        const name = url.searchParams.get('name') ?? ''
+        return json200(route, { imageUrl: cover(ARTIST_IMAGES[name] ?? 'hero-mara-voss') })
+      }
       if (p.startsWith('/api/enrichment/artist')) return json200(route, MARA_VOSS_ENRICHMENT)
       if (p.startsWith('/api/artist/by-name')) return json200(route, MARA_VOSS_ALBUMS)
       if (p.startsWith('/api/artist/top-tracks')) return json200(route, MARA_VOSS_TOP_TRACKS)
