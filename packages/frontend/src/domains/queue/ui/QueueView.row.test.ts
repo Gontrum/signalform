@@ -216,6 +216,31 @@ describe('QueueView – track row', () => {
     ).toEqual([colour])
   })
 
+  it.each([
+    { row: 'current', index: CURRENT_ROW, restingBackground: 'bg-accent-tint' },
+    { row: 'radio', index: RADIO_ROW, restingBackground: 'bg-accent-tint-strong/60' },
+  ])(
+    'gives a $row row one background, also as the drop target',
+    async ({ index, restingBackground }) => {
+      const wrapper = await mountQueue()
+      const row = rowAt(wrapper, index)
+      const backgrounds = (): readonly string[] =>
+        row.classes().filter((name) => name.startsWith('bg-'))
+      const elementFromPoint = vi.spyOn(document, 'elementFromPoint').mockReturnValue(row.element)
+
+      expect(backgrounds()).toEqual([restingBackground])
+
+      await rowAt(wrapper, NORMAL_ROW)
+        .get('[data-testid="queue-track-reorder"]')
+        .trigger('mousedown', { button: 0 })
+      expect(row.attributes('data-drop-target')).toBe('true')
+      expect(backgrounds()).toEqual(['bg-accent-tint'])
+
+      wrapper.unmount()
+      elementFromPoint.mockRestore()
+    },
+  )
+
   it('toggles a track once when the area around its checkbox is tapped', async () => {
     const wrapper = await mountQueue()
     await enterSelectMode(wrapper)

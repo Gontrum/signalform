@@ -11,6 +11,7 @@ export interface SchemeColours {
   readonly errorTintHover: string
   readonly accentStrong: string
   readonly accentTint: string
+  readonly radioTint: string
   readonly accentInsetRing: RegExp
 }
 
@@ -24,6 +25,7 @@ const schemeColours = {
     errorTintHover: 'oklab(0.636841 0.187884 0.0889429 / 0.15)',
     accentStrong: 'rgb(29, 78, 216)',
     accentTint: 'rgb(239, 246, 255)',
+    radioTint: 'oklab(0.93191 -0.00782195 -0.0305777 / 0.6)',
     accentInsetRing: /rgb\(37, 99, 235\) 0px 0px 0px 2px inset/,
   },
   dark: {
@@ -35,6 +37,7 @@ const schemeColours = {
     errorTintHover: 'oklab(0.636841 0.187884 0.0889429 / 0.15)',
     accentStrong: 'rgb(147, 197, 253)',
     accentTint: 'rgb(30, 42, 68)',
+    radioTint: 'oklab(0.35645 -0.00655377 -0.0680091 / 0.6)',
     accentInsetRing: /rgb\(96, 165, 250\) 0px 0px 0px 2px inset/,
   },
 } as const satisfies Record<'light' | 'dark', SchemeColours>

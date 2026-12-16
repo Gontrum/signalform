@@ -9,6 +9,7 @@ const TITLES = ['Airbag', 'Karma Police', 'Lucky', 'No Surprises', 'Let Down'] a
 const NORMAL_INDEX = 0
 const CURRENT_INDEX = 1
 const RADIO_INDEX = 3
+const OTHER_RADIO_INDEX = 4
 
 const queue = {
   tracks: TITLES.map((title, index) => ({
@@ -31,6 +32,14 @@ const rowAt = (page: Page, index: number): Locator => page.getByTestId('queue-tr
 const titleAt = (page: Page, index: number): Locator =>
   rowAt(page, index).getByText(TITLES[index] ?? '', { exact: true })
 
+const moveMouseTo = async (page: Page, target: Locator): Promise<void> => {
+  const box = await target.boundingBox()
+  if (box === null) {
+    throw new Error('Element has no box')
+  }
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 })
+}
+
 describeInBothSchemes('Queue row colours', (colours) => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
@@ -47,5 +56,31 @@ describeInBothSchemes('Queue row colours', (colours) => {
     await expect(titleAt(page, RADIO_INDEX)).toHaveCSS('color', colours.text)
 
     await expectSufficientContrast(page, TITLES)
+  })
+
+  test('a radio row swaps its radio tint for the drop tint while it is the target', async ({
+    page,
+  }) => {
+    const handle = rowAt(page, NORMAL_INDEX).getByTestId('queue-track-reorder')
+    const radioRow = rowAt(page, RADIO_INDEX)
+    const otherRadioRow = rowAt(page, OTHER_RADIO_INDEX)
+    await expect(radioRow).toHaveCSS('background-color', colours.radioTint)
+
+    await moveMouseTo(page, handle)
+    await page.mouse.down()
+    await moveMouseTo(page, radioRow)
+    await expect(radioRow).toHaveAttribute('data-drop-target', 'true')
+    await expect(radioRow).toHaveCSS('background-color', colours.accentTint)
+    await expect(otherRadioRow).toHaveCSS('background-color', colours.radioTint)
+
+    await moveMouseTo(page, otherRadioRow)
+    await expect(otherRadioRow).toHaveAttribute('data-drop-target', 'true')
+    await expect(otherRadioRow).toHaveCSS('background-color', colours.accentTint)
+    await expect(radioRow).toHaveCSS('background-color', colours.radioTint)
+
+    // Dropping a row on itself reorders nothing, so no request outlives the test.
+    await moveMouseTo(page, handle)
+    await page.mouse.up()
+    await expect(page.getByTestId('queue-drag-state')).toHaveCount(0)
   })
 })

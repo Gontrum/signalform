@@ -438,10 +438,13 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
               :class="[
                 'relative scroll-mt-24 px-4 py-2 transition-colors',
                 track.isCurrent
-                  ? 'border-l-4 border-accent-marker bg-accent-tint ring-1 ring-inset ring-accent-marker/10'
+                  ? 'border-l-4 border-accent-marker ring-1 ring-inset ring-accent-marker/10'
                   : '',
-                isRadioTrack(track, index) && !track.isCurrent ? 'bg-accent-tint-strong/60' : '',
-                isDropTarget(index) ? 'bg-accent-tint' : '',
+                track.isCurrent || isDropTarget(index)
+                  ? 'bg-accent-tint'
+                  : isRadioTrack(track, index)
+                    ? 'bg-accent-tint-strong/60'
+                    : '',
                 dragTrackId === getTrackKey(track) ? 'scale-[0.985] opacity-35' : '',
                 isRowBusy(getTrackKey(track)) ? 'opacity-60' : '',
               ]"
