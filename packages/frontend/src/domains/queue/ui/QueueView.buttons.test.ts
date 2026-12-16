@@ -111,7 +111,7 @@ describe('QueueView — button styles', () => {
       state: 'on',
       radioModeActive: true,
       ariaChecked: 'true',
-      colours: ' bg-neutral-900 text-white',
+      colours: ' bg-selected text-on-selected',
     },
   ])(
     'keeps the radio toggle a shared icon button and colours only its indicator while $state',
@@ -148,18 +148,18 @@ describe('QueueView — button styles', () => {
     vi.useFakeTimers()
     const clearButton = wrapper.get('[data-testid="queue-clear-button"]')
 
-    expect(clearButton.classes()).toContain('text-neutral-800')
+    expect(clearButton.classes()).toContain('text-text-body')
     expect(errorClasses(clearButton)).toEqual([])
 
     await clearButton.trigger('click')
     expect(clearButton.classes()).toContain('text-error-content')
-    expect(clearButton.classes()).not.toContain('text-neutral-800')
+    expect(clearButton.classes()).not.toContain('text-text-body')
 
     await vi.advanceTimersByTimeAsync(2999)
     expect(clearButton.classes()).toContain('text-error-content')
 
     await vi.advanceTimersByTimeAsync(1)
-    expect(clearButton.classes()).toContain('text-neutral-800')
+    expect(clearButton.classes()).toContain('text-text-body')
     expect(errorClasses(clearButton)).toEqual([])
   })
 

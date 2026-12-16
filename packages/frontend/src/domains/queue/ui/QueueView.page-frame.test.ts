@@ -182,10 +182,10 @@ describe('QueueView — page frame', () => {
       expect(wrapper.get(absent).get(MENU).attributes('aria-expanded')).toBe('false')
     })
 
-    it('has a white root and exactly one level-1 heading', async () => {
+    it('has a surface root and exactly one level-1 heading', async () => {
       const wrapper = await mountView(phone)
 
-      expect(wrapper.get('[data-testid="queue-view"]').classes()).toContain('bg-white')
+      expect(wrapper.get('[data-testid="queue-view"]').classes()).toContain('bg-surface')
       const headings = wrapper.findAll('h1')
       expect(headings.map((heading) => heading.text())).toEqual(['Queue'])
       expect(headings[0]?.classes().includes('sr-only')).toBe(!phone)

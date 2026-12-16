@@ -222,8 +222,8 @@ const isRadioTrack = (track: (typeof tracks.value)[number], index: number): bool
 
 const mutedTextClass = (track: (typeof tracks.value)[number], index: number): string =>
   track.isCurrent || isRadioTrack(track, index) || isDropTarget(index)
-    ? 'text-neutral-600'
-    : 'text-neutral-500'
+    ? 'text-text-muted'
+    : 'text-text-faint'
 
 const getTrackKey = (track: (typeof tracks.value)[number]): string => getQueueEntryKey(track)
 
@@ -303,7 +303,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
 </script>
 
 <template>
-  <div ref="viewRoot" data-testid="queue-view" class="flex h-full min-h-0 flex-col bg-white">
+  <div ref="viewRoot" data-testid="queue-view" class="flex h-full min-h-0 flex-col bg-surface">
     <PageHeader v-if="isPhone" :title="t('queue.title')">
       <template #trailing>
         <QueueActions v-bind="actionProps" v-on="actionListeners" />
@@ -359,7 +359,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
       <div
         v-if="isDragActive"
         data-testid="queue-drag-state"
-        class="mb-3 rounded border border-accent-200 bg-accent-50 px-4 py-2 text-center text-sm text-accent-700"
+        class="mb-3 rounded border border-accent-border bg-accent-tint px-4 py-2 text-center text-sm text-accent-strong"
       >
         {{ t('queue.dragHint') }}
       </div>
@@ -367,7 +367,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
       <div
         v-if="isLoading"
         data-testid="queue-loading"
-        class="flex items-center justify-center py-12 text-neutral-500"
+        class="flex items-center justify-center py-12 text-text-faint"
       >
         {{ t('queue.loading') }}
       </div>
@@ -379,7 +379,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
       <div
         v-else-if="tracks.length === 0"
         data-testid="queue-empty"
-        class="flex items-center justify-center py-12 text-neutral-500"
+        class="flex items-center justify-center py-12 text-text-faint"
       >
         {{ t('queue.empty') }}
       </div>
@@ -388,17 +388,17 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
         <div
           v-if="isSelectMode"
           data-testid="queue-select-all"
-          class="mb-1 flex items-center gap-3 rounded-lg border border-neutral-100 bg-neutral-50 px-4 py-2"
+          class="mb-1 flex items-center gap-3 rounded-lg border border-border-subtle bg-canvas px-4 py-2"
         >
           <input
             type="checkbox"
             :checked="allTracksSelected"
-            class="h-4 w-4 cursor-pointer rounded border-neutral-300 text-accent-500 accent-accent-500"
+            class="h-4 w-4 cursor-pointer rounded border-border-strong text-accent-marker accent-accent-marker"
             :aria-label="t('queue.selectAll')"
             @change="handleSelectAll"
           />
-          <span class="text-sm text-neutral-700">{{ t('queue.selectAll') }}</span>
-          <span class="ml-auto text-xs text-neutral-500"
+          <span class="text-sm text-text-secondary">{{ t('queue.selectAll') }}</span>
+          <span class="ml-auto text-xs text-text-faint"
             >{{ selectedCount }} / {{ tracks.length }}</span
           >
         </div>
@@ -406,7 +406,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
         <ul
           :ref="setTrackList"
           :class="[
-            'min-h-0 flex-1 overflow-y-auto divide-y divide-neutral-100 overscroll-contain pr-1 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-4',
+            'min-h-0 flex-1 overflow-y-auto divide-y divide-border-subtle overscroll-contain pr-1 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-4',
             isJumping ? 'pointer-events-none opacity-60' : '',
           ]"
           :data-testid="TRACK_LIST_TESTID"
@@ -419,9 +419,9 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
               role="separator"
               :aria-label="t('queue.radioBoundaryLabel')"
               data-testid="radio-boundary"
-              class="flex select-none items-center gap-3 border-t-2 border-dashed border-accent-300 bg-accent-50/20 px-4 py-2"
+              class="flex select-none items-center gap-3 border-t-2 border-dashed border-accent-border-hover bg-accent-tint/20 px-4 py-2"
             >
-              <span class="text-xs font-medium tracking-wide text-accent-600">{{
+              <span class="text-xs font-medium tracking-wide text-accent">{{
                 t('queue.radioModeSeparator')
               }}</span>
             </li>
@@ -438,10 +438,10 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
               :class="[
                 'relative scroll-mt-24 px-4 py-2 transition-colors',
                 track.isCurrent
-                  ? 'border-l-4 border-accent-500 bg-accent-50 ring-1 ring-inset ring-accent-500/10'
+                  ? 'border-l-4 border-accent-marker bg-accent-tint ring-1 ring-inset ring-accent-marker/10'
                   : '',
-                isRadioTrack(track, index) && !track.isCurrent ? 'bg-accent-100/60' : '',
-                isDropTarget(index) ? 'bg-accent-50' : '',
+                isRadioTrack(track, index) && !track.isCurrent ? 'bg-accent-tint-strong/60' : '',
+                isDropTarget(index) ? 'bg-accent-tint' : '',
                 dragTrackId === getTrackKey(track) ? 'scale-[0.985] opacity-35' : '',
                 isRowBusy(getTrackKey(track)) ? 'opacity-60' : '',
               ]"
@@ -449,12 +449,12 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
               <div
                 v-if="getDropPosition(index) === 'before'"
                 data-testid="queue-drop-line-before"
-                class="absolute inset-x-3 top-0 z-raised h-1 rounded-full bg-accent-500 ring-2 ring-accent-100"
+                class="absolute inset-x-3 top-0 z-raised h-1 rounded-full bg-accent-marker ring-2 ring-accent-tint-strong"
               />
               <div
                 v-if="getDropPosition(index) === 'after'"
                 data-testid="queue-drop-line-after"
-                class="absolute inset-x-3 bottom-0 z-raised h-1 rounded-full bg-accent-500 ring-2 ring-accent-100"
+                class="absolute inset-x-3 bottom-0 z-raised h-1 rounded-full bg-accent-marker ring-2 ring-accent-tint-strong"
               />
 
               <div class="flex items-center gap-x-3">
@@ -479,7 +479,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                     type="checkbox"
                     :checked="selectedTrackIds.has(track.id)"
                     :aria-label="selectTrackAriaLabel(track.title)"
-                    class="h-4 w-4 cursor-pointer rounded border-neutral-300 accent-accent-500"
+                    class="h-4 w-4 cursor-pointer rounded border-border-strong accent-accent-marker"
                     @change="handleToggleTrackSelection(track.id)"
                     @click.stop
                   />
@@ -502,7 +502,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                     'min-h-10 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left -outline-offset-2',
                     isRowBusy(getTrackKey(track)) || isMutatingQueue
                       ? 'cursor-not-allowed opacity-70'
-                      : 'hover:bg-neutral-50',
+                      : 'hover:bg-surface-hover',
                   ]"
                   :aria-current="track.isCurrent ? 'true' : undefined"
                   :disabled="isRowBusy(getTrackKey(track)) || isMutatingQueue"
@@ -515,8 +515,8 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                 >
                   <div class="min-w-0">
                     <p
-                      class="truncate text-[15px] font-medium text-neutral-900"
-                      :class="{ 'text-accent-700': track.isCurrent }"
+                      class="truncate text-[15px] font-medium text-text"
+                      :class="{ 'text-accent-strong': track.isCurrent }"
                     >
                       {{ track.title }}
                     </p>
@@ -561,7 +561,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
               <div
                 v-if="isRowBusy(getTrackKey(track))"
                 data-testid="queue-track-busy"
-                class="mt-2 text-xs text-neutral-500"
+                class="mt-2 text-xs text-text-faint"
               >
                 {{ t('queue.updating') }}
               </div>
@@ -570,7 +570,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                   dragTrackId === getTrackKey(track) || (isTouchDragging && isDropTarget(index))
                 "
                 data-testid="queue-track-drag-status"
-                class="mt-2 text-xs text-accent-700"
+                class="mt-2 text-xs text-accent-strong"
               >
                 {{
                   dragTrackId === getTrackKey(track)
@@ -594,20 +594,20 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
     <div
       v-if="dragOverlayStyle && draggedTrack"
       data-testid="queue-drag-overlay"
-      class="pointer-events-none fixed z-overlay hidden max-w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-accent-200 bg-white/95 px-4 py-3 shadow-xl backdrop-blur sm:block"
+      class="pointer-events-none fixed z-overlay hidden max-w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-accent-border bg-surface-raised/95 px-4 py-3 shadow-xl backdrop-blur sm:block"
       :style="dragOverlayStyle"
     >
-      <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-600">
+      <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
         {{ t('queue.dragOverlay') }}
       </p>
-      <p class="truncate text-sm font-semibold text-neutral-900">
+      <p class="truncate text-sm font-semibold text-text">
         {{ draggedTrack.title }}
       </p>
-      <p class="truncate text-xs text-neutral-500">{{ draggedTrack.artist }}</p>
+      <p class="truncate text-xs text-text-faint">{{ draggedTrack.artist }}</p>
       <p
         v-if="dragOverlayLabel"
         data-testid="queue-drag-overlay-label"
-        class="mt-1 truncate text-xs font-medium text-accent-700"
+        class="mt-1 truncate text-xs font-medium text-accent-strong"
       >
         {{ dragOverlayLabel }}
       </p>
@@ -620,7 +620,7 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
     <div
       v-if="isSelectMode"
       data-testid="queue-select-action-bar"
-      class="flex-shrink-0 border-t border-neutral-200 bg-white px-4 py-3 sm:px-6 sm:pb-3"
+      class="flex-shrink-0 border-t border-border bg-surface px-4 py-3 sm:px-6 sm:pb-3"
     >
       <div class="flex items-center justify-between gap-3">
         <button

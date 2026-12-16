@@ -44,7 +44,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
     <span
       data-testid="radio-mode-indicator"
       class="flex h-9 w-9 items-center justify-center rounded-full transition-colors"
-      :class="{ 'bg-neutral-900 text-white': isRadioMode }"
+      :class="{ 'bg-selected text-on-selected': isRadioMode }"
     >
       <svg
         class="h-6 w-6"
@@ -96,7 +96,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
         type="button"
         role="menuitem"
         data-testid="playlists-toggle"
-        class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus-visible:bg-neutral-100"
+        class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm text-text-body hover:bg-surface-sunken focus-visible:bg-surface-sunken"
         @click="emit('open-playlists')"
       >
         <span>{{ t('playlists.title') }}</span>
@@ -107,7 +107,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
           type="button"
           role="menuitem"
           data-testid="queue-select-mode-toggle"
-          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus-visible:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-text-body hover:bg-surface-sunken focus-visible:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="isSelectToggleDisabled"
           @click="emit('toggle-select-mode')"
         >
@@ -119,8 +119,8 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
           type="button"
           role="menuitem"
           data-testid="queue-clear-button"
-          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm hover:bg-neutral-100 focus-visible:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
-          :class="isClearConfirmPending ? 'text-error-content' : 'text-neutral-800'"
+          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm hover:bg-surface-sunken focus-visible:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-50"
+          :class="isClearConfirmPending ? 'text-error-content' : 'text-text-body'"
           :disabled="isClearDisabled"
           @click="emit('clear-queue')"
         >

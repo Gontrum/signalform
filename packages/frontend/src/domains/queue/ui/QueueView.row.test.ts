@@ -180,28 +180,26 @@ describe('QueueView – track row', () => {
 
     expect(wrapper.findAll('[data-testid="queue-current-label"]')).toHaveLength(1)
     expect(rowAt(wrapper, CURRENT_ROW).classes()).toEqual(
-      expect.arrayContaining(['border-l-4', 'border-accent-500', 'bg-accent-50']),
+      expect.arrayContaining(['border-l-4', 'border-accent-marker', 'bg-accent-tint']),
     )
-    expect(rowAt(wrapper, NORMAL_ROW).classes()).not.toContain('bg-accent-50')
-    expect(rowAt(wrapper, RADIO_ROW).classes()).toContain('bg-accent-100/60')
+    expect(rowAt(wrapper, NORMAL_ROW).classes()).not.toContain('bg-accent-tint')
+    expect(rowAt(wrapper, RADIO_ROW).classes()).toContain('bg-accent-tint-strong/60')
   })
 
   it.each([
-    { row: 'normal', index: NORMAL_ROW, colour: 'text-neutral-500' },
-    { row: 'current', index: CURRENT_ROW, colour: 'text-neutral-600' },
-    { row: 'radio', index: RADIO_ROW, colour: 'text-neutral-600' },
+    { row: 'normal', index: NORMAL_ROW, colour: 'text-text-faint' },
+    { row: 'current', index: CURRENT_ROW, colour: 'text-text-muted' },
+    { row: 'radio', index: RADIO_ROW, colour: 'text-text-muted' },
   ])('colours the position and artist line of a $row row $colour', async ({ index, colour }) => {
     const wrapper = await mountQueue()
     const row = rowAt(wrapper, index)
     const artistLine = row.findAll('[data-testid="queue-track-jump"] p')[1]
-    const neutralColours = (classes: readonly string[] | undefined): readonly string[] =>
-      (classes ?? []).filter((name) => name.startsWith('text-neutral-'))
+    const textColours = (classes: readonly string[] | undefined): readonly string[] =>
+      (classes ?? []).filter((name) => /^text-text(-|$)/.test(name))
 
     expect(artistLine?.text()).toContain('Radiohead · 4:21')
-    expect(neutralColours(row.get('[data-testid="queue-track-position"]').classes())).toEqual([
-      colour,
-    ])
-    expect(neutralColours(artistLine?.classes())).toEqual([colour])
+    expect(textColours(row.get('[data-testid="queue-track-position"]').classes())).toEqual([colour])
+    expect(textColours(artistLine?.classes())).toEqual([colour])
   })
 
   it('toggles a track once when the area around its checkbox is tapped', async () => {
