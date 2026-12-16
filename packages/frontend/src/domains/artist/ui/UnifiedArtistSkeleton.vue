@@ -3,7 +3,7 @@ import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
 import ButtonSkeleton from '@/ui/ButtonSkeleton.vue'
 import SkeletonTextLine from '@/ui/SkeletonTextLine.vue'
-import { SKELETON_CLASS } from '@/platform/ui/skeleton'
+import { SKELETON_CLASS, SKELETON_ON_IMAGE_CLASS } from '@/platform/ui/skeleton'
 import ArtistHero from './ArtistHero.vue'
 import EnrichmentSkeleton from './EnrichmentSkeleton.vue'
 import TopTracksSkeleton from './TopTracksSkeleton.vue'
@@ -26,14 +26,23 @@ const SORT_LABELS = ['artist.sort.year', 'artist.sort.popularity', 'artist.sort.
     <ArtistHero :hero-image-url="heroImageUrl" test-id="skeleton-hero">
       <template #default="{ hasImage }">
         <div data-testid="skeleton-artist-name" class="text-3xl font-bold wrap-anywhere">
-          <span :class="[SKELETON_CLASS, 'rounded box-decoration-clone']">
+          <span
+            :class="[
+              hasImage ? SKELETON_ON_IMAGE_CLASS : SKELETON_CLASS,
+              'rounded box-decoration-clone',
+            ]"
+          >
             <span data-testid="skeleton-label" class="invisible">{{ artistName }}</span>
           </span>
         </div>
         <div class="mt-4 flex items-center gap-3">
-          <ButtonSkeleton :label="t('artist.startRadio')" :shape="hasImage ? 'chip' : 'primary'" />
+          <ButtonSkeleton
+            :label="t('artist.startRadio')"
+            :shape="hasImage ? 'chip' : 'primary'"
+            :on-image="hasImage"
+          />
         </div>
-        <EnrichmentSkeleton />
+        <EnrichmentSkeleton :on-image="hasImage" />
       </template>
     </ArtistHero>
 

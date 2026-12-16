@@ -39,4 +39,26 @@ describe('ButtonSkeleton', () => {
 
     expect(wrapper.findAll(ICON)).toHaveLength(count)
   })
+
+  it.each(['primary', 'secondary', 'chip'] as const)(
+    'as %s changes its colour at once, without the transition of the control',
+    (shape) => {
+      const classes = mount(ButtonSkeleton, { props: { label: 'x', shape } }).classes()
+
+      expect(classes).toContain('transition-none!')
+    },
+  )
+
+  it.each(['primary', 'secondary', 'chip'] as const)(
+    'as %s on an image changes only its background',
+    (shape) => {
+      const plain = mount(ButtonSkeleton, { props: { label: 'x', shape } }).classes()
+      const onImage = mount(ButtonSkeleton, { props: { label: 'x', shape, onImage: true } })
+
+      expect(plain).toContain('bg-surface-sunken')
+      expect(onImage.classes()).toEqual(
+        plain.map((name) => (name === 'bg-surface-sunken' ? 'bg-white/20' : name)),
+      )
+    },
+  )
 })

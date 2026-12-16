@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import {
+  enableAutoUnmount,
+  flushPromises,
+  mount,
+  type DOMWrapper,
+  type VueWrapper,
+} from '@vue/test-utils'
 import type { Router } from 'vue-router'
 import { err, ok } from '@signalform/shared'
 import { createDeferred, createTestRouter, setupTestEnv } from '@/test-utils'
@@ -67,6 +73,9 @@ const mountArtist = async (): Promise<{
   await flushPromises()
   return { wrapper, router }
 }
+
+const backgroundsOf = (bars: readonly DOMWrapper<Element>[]): readonly string[] =>
+  bars.flatMap((bar) => bar.classes().filter((name) => name.startsWith('bg-')))
 
 const labelsIn = (wrapper: VueWrapper): readonly string[] =>
   wrapper
@@ -217,6 +226,37 @@ describe('UnifiedArtistView — skeleton', () => {
     expect(hero.get(byId('skeleton-button')).classes().includes('rounded-full')).toBe(hasImage)
     expect(hero.get(byId('skeleton-artist-name')).text()).toBe('Radiohead')
   })
+
+  it.each([
+    ['a known', 'https://images.test/radiohead.jpg', 'bg-white/20'],
+    ['no', null, 'bg-surface-sunken'],
+  ] as const)(
+    'with %s hero image colours only the placeholders inside the hero for it',
+    async (_name, url, background) => {
+      const detail = createDeferred<ArtistResult>()
+      vi.mocked(getArtistByName).mockReturnValue(detail.promise)
+      vi.mocked(getArtistHeroImage).mockResolvedValue(ok(url))
+      const { wrapper } = await mountArtist()
+
+      const hero = wrapper.get(byId('skeleton-hero'))
+      const inHero = hero.findAll('.animate-pulse')
+      const below = wrapper
+        .get(byId('unified-artist-skeleton'))
+        .findAll('.animate-pulse')
+        .filter((bar) => !hero.element.contains(bar.element))
+      expect(backgroundsOf(inHero)).toEqual(Array.from({ length: 5 }, () => background))
+      expect(below.length).toBeGreaterThan(0)
+      expect(backgroundsOf(below)).toEqual(below.map(() => 'bg-surface-sunken'))
+
+      detail.resolve(artist)
+      await flushPromises()
+
+      const bio = wrapper.get(byId('enrichment-skeleton')).findAll('.animate-pulse')
+      const rows = wrapper.get(byId('top-tracks-loading')).findAll('.animate-pulse')
+      expect(backgroundsOf(bio)).toEqual(Array.from({ length: 3 }, () => background))
+      expect(backgroundsOf(rows)).toEqual(Array.from({ length: 45 }, () => 'bg-surface-sunken'))
+    },
+  )
 
   it('draws as many rows as it requests top tracks', async () => {
     vi.mocked(getArtistByName).mockResolvedValue(artist)

@@ -6,7 +6,7 @@ import {
   ICON_BUTTON_CLASS,
 } from './buttons'
 import { chipClass } from './chips'
-import { SKELETON_CLASS } from './skeleton'
+import { SKELETON_CLASS, SKELETON_ON_IMAGE_CLASS } from './skeleton'
 
 const paletteClasses = (classes: string): readonly string[] =>
   classes.split(/\s+/).filter((name) => /(neutral|accent)-\d+/.test(name))
@@ -20,6 +20,7 @@ describe('shared class constants', () => {
     ['active chipClass', chipClass(true).join(' ')],
     ['inactive chipClass', chipClass(false).join(' ')],
     ['SKELETON_CLASS', SKELETON_CLASS],
+    ['SKELETON_ON_IMAGE_CLASS', SKELETON_ON_IMAGE_CLASS],
   ])('%s names no palette stage', (_name, classes) => {
     expect(paletteClasses(classes)).toEqual([])
   })

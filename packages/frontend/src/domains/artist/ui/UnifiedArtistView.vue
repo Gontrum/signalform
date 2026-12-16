@@ -171,7 +171,11 @@ const playsLabel = (count: number): string =>
           </h2>
 
           <!-- Enrichment skeleton -->
-          <EnrichmentSkeleton v-if="enrichmentLoading" data-testid="enrichment-skeleton" />
+          <EnrichmentSkeleton
+            v-if="enrichmentLoading"
+            data-testid="enrichment-skeleton"
+            :on-image="hasImage"
+          />
 
           <!-- Enrichment error message -->
           <p

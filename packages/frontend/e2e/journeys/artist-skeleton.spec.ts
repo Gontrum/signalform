@@ -97,6 +97,18 @@ const showHeldPage = async (page: Page, held: Held): Promise<void> => {
   await expect(page.getByTestId('enrichment-skeleton')).toBeVisible()
 }
 
+const WHITE_AT_20_PERCENT = [255, 255, 255, 51]
+
+const backgroundPixelsOf = (bars: Locator): Promise<readonly (readonly number[])[]> =>
+  bars.evaluateAll((elements) =>
+    elements.map((element) => {
+      const context = document.createElement('canvas').getContext('2d')!
+      context.fillStyle = getComputedStyle(element).backgroundColor
+      context.fillRect(0, 0, 1, 1)
+      return Array.from(context.getImageData(0, 0, 1, 1).data)
+    }),
+  )
+
 const albumCover = (page: Page): Locator =>
   page.getByTestId('local-album-item').first().locator('.aspect-square')
 
@@ -236,6 +248,29 @@ test.describe('Artist skeleton on a phone', () => {
     ).toEqual(['unified-artist-view'])
     await expectNoInnerHorizontalOverflow(page, 'artist while loading')
   })
+})
+
+test('the placeholders on the hero image are translucent white', async ({ page }) => {
+  const held = await openLoading(page)
+  held.image()
+  const hero = page.getByTestId('skeleton-hero')
+  await expect(hero).toHaveAttribute('style', /background-image/)
+
+  const name = hero.getByTestId('skeleton-artist-name').locator('> span')
+  const radio = hero.getByTestId('skeleton-button')
+  const bio = hero.locator('[aria-hidden="true"] > .animate-pulse')
+  expect(await backgroundPixelsOf(name)).toEqual([WHITE_AT_20_PERCENT])
+  expect(await backgroundPixelsOf(radio)).toEqual([WHITE_AT_20_PERCENT])
+  expect(await backgroundPixelsOf(bio)).toEqual(
+    Array.from({ length: 3 }, () => WHITE_AT_20_PERCENT),
+  )
+
+  await showHeldPage(page, held)
+
+  await expect(page.getByTestId('artist-hero')).toHaveAttribute('style', /background-image/)
+  expect(
+    await backgroundPixelsOf(page.getByTestId('enrichment-skeleton').locator('.animate-pulse')),
+  ).toEqual(Array.from({ length: 3 }, () => WHITE_AT_20_PERCENT))
 })
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
