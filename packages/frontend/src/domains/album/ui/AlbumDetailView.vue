@@ -95,7 +95,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
       <div
         v-else-if="status === 'error-not-found'"
         data-testid="error-not-found"
-        class="py-20 text-center text-text-faint"
+        class="py-20 text-center wrap-anywhere text-text-faint"
       >
         <p class="text-lg">
           {{ t('album.errorNotFoundTitle') }}
@@ -112,7 +112,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
       <div
         v-else-if="status === 'error-server'"
         data-testid="error-server"
-        class="py-20 text-center text-text-faint"
+        class="py-20 text-center wrap-anywhere text-text-faint"
       >
         <p class="text-lg">
           {{ t('album.enrichment.error.unavailable') }}

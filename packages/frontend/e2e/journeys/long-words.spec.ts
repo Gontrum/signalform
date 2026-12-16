@@ -182,5 +182,22 @@ for (const { width, height, coverSize } of [
       await expect(pane.getByTestId('error-state')).toHaveText(LONG_WORD)
       await expectInsidePane(page, pane, 'artist with an error')
     })
+
+    for (const { status, testId } of [
+      { status: 404, testId: 'error-not-found' },
+      { status: 503, testId: 'error-server' },
+    ]) {
+      test(`album page with a ${String(status)} error`, async ({ page }) => {
+        await setupApiMocks(page, { config: { language: 'de' } })
+        await page.route(
+          (url: URL) => url.pathname === '/api/album/42',
+          (route) => route.fulfill({ status, json: { message: LONG_WORD } }),
+        )
+        await page.goto('/album/42')
+        const pane = page.getByTestId('album-detail-view')
+        await expect(pane.getByTestId(testId).locator('p').last()).toHaveText(LONG_WORD)
+        await expectInsidePane(page, pane, `album with a ${String(status)} error`)
+      })
+    }
   })
 }
