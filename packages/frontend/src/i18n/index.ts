@@ -198,10 +198,7 @@ export type MessageKey =
   | 'artist.radioStarting'
   | 'artist.radioError'
   | 'artist.genreRadioError'
-  | 'search.genreRadio'
-  | 'search.genreRadioPlaceholder'
   | 'search.clear'
-  | 'search.genreRadioStart'
   | 'search.genreRadioFor'
   | 'search.genreRadioSearching'
   | 'search.tagsSection'
@@ -598,10 +595,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'artist.radioStarting': 'Starting radio…',
     'artist.radioError': 'Could not start radio',
     'artist.genreRadioError': 'Could not start radio',
-    'search.genreRadio': 'Genre Radio',
-    'search.genreRadioPlaceholder': 'Type a genre (e.g. Jazz, Punk)…',
     'search.clear': 'Clear search',
-    'search.genreRadioStart': 'Start Radio',
     'search.genreRadioFor': 'Start "{name}" radio',
     'search.genreRadioSearching': 'Searching…',
     'search.tagsSection': 'Tags',
@@ -1011,10 +1005,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'artist.radioStarting': 'Radio wird gestartet…',
     'artist.radioError': 'Radio konnte nicht gestartet werden',
     'artist.genreRadioError': 'Radio konnte nicht gestartet werden',
-    'search.genreRadio': 'Genre-Radio',
-    'search.genreRadioPlaceholder': 'Genre eingeben (z. B. Jazz, Punk)…',
     'search.clear': 'Suche leeren',
-    'search.genreRadioStart': 'Radio starten',
     'search.genreRadioFor': 'Radio „{name}“ starten',
     'search.genreRadioSearching': 'Suche läuft…',
     'search.tagsSection': 'Tags',
