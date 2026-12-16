@@ -15,6 +15,9 @@
 
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
+export const LONG_WORD =
+  'Donaudampfschifffahrtselektrizitaetenhauptbetriebswerkbauunterbeamtengesellschaft'
+
 export const localTrack = {
   id: 'track-local-1',
   title: 'Local Test Track',

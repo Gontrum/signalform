@@ -2,7 +2,7 @@
  * Journey: the album page keeps its layout while placeholders give way to the data
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { albumDetailResponse, playingStatusResponse } from '../helpers/fixtures.ts'
+import { LONG_WORD, albumDetailResponse, playingStatusResponse } from '../helpers/fixtures.ts'
 import {
   animationNamesIn,
   expectSameBox,
@@ -70,10 +70,15 @@ const openLoading = async (
   {
     language = 'en',
     tidal = false,
-  }: { readonly language?: 'en' | 'de'; readonly tidal?: boolean } = {},
+    artist = album.artist,
+  }: {
+    readonly language?: 'en' | 'de'
+    readonly tidal?: boolean
+    readonly artist?: string
+  } = {},
 ): Promise<() => void> => {
   await setupApiMocks(page, {
-    albumDetail: album,
+    albumDetail: { ...album, artist },
     config: { language },
     playbackStatus: playingStatusResponse,
   })
@@ -185,6 +190,26 @@ test.describe('Album skeleton header on a phone', () => {
     for (const [index, what] of ['cover', 'first row', 'fourth row'].entries()) {
       expectSameBox(after[index]!, before[index]!, `Tidal ${what}`)
     }
+  })
+})
+
+test.describe('Album skeleton beside a long artist name', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('cover, title and rows keep their place', async ({ page }) => {
+    const release = await openLoading(page, { artist: LONG_WORD })
+    const before = await boxesOf(page, 'loading-state', 'skeleton-cover', 'skeleton-row')
+    const title = await settledBox(page.getByTestId('skeleton-album-title'))
+
+    release()
+    await expect(page.getByTestId('artist-link-button')).toHaveText(LONG_WORD)
+
+    const after = await boxesOf(page, 'album-detail-content', 'album-cover', 'track-row')
+    for (const [index, what] of ['cover', 'first row', 'fourth row'].entries()) {
+      expectSameBox(after[index]!, before[index]!, what)
+    }
+    const loadedTitle = await settledBox(page.getByTestId('album-title'))
+    expectSameBox({ ...loadedTitle, width: title.width }, title, 'title position')
   })
 })
 

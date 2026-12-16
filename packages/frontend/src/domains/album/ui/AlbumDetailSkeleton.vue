@@ -23,12 +23,15 @@ const BUTTONS = [
 
 <template>
   <div data-testid="album-detail-skeleton">
-    <div class="mb-8 flex flex-col items-center gap-6 md:flex-row md:items-start">
+    <div class="mb-8 flex flex-col items-center gap-6 @2xl:flex-row @2xl:items-start">
       <div
         data-testid="skeleton-cover"
-        :class="[SKELETON_CLASS, 'h-50 w-50 flex-shrink-0 rounded-xl md:h-75 md:w-75']"
+        :class="[SKELETON_CLASS, 'h-50 w-50 flex-shrink-0 rounded-xl @2xl:h-75 @2xl:w-75']"
       />
-      <div data-testid="skeleton-metadata" class="flex min-w-0 flex-col gap-3 overflow-hidden">
+      <div
+        data-testid="skeleton-metadata"
+        class="flex max-w-full min-w-0 flex-col gap-3 overflow-hidden"
+      >
         <SkeletonTextLine data-testid="skeleton-album-title" size="2xl" bar-class="w-52" />
         <SkeletonTextLine
           data-testid="skeleton-artist"

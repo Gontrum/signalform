@@ -85,7 +85,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
   <div class="h-full min-h-0 overflow-y-auto bg-white" data-testid="album-detail-view">
     <PageHeader ref="header" :title="album?.title ?? t('album.titleFallback')" :show-back="true" />
 
-    <div class="px-4 py-4 sm:px-6">
+    <div class="@container px-4 py-4 sm:px-6">
       <!-- Loading state -->
       <LoadingArea v-if="status === 'loading'" data-testid="loading-state">
         <AlbumDetailSkeleton :has-year="!isTidalAlbumId(albumId)" />
@@ -125,11 +125,11 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
       <!-- Success -->
       <div v-else-if="status === 'success' && album" data-testid="album-detail-content">
         <!-- Header: cover + metadata + play album button -->
-        <div class="mb-8 flex flex-col items-center gap-6 md:flex-row md:items-start">
+        <div class="mb-8 flex flex-col items-center gap-6 @2xl:flex-row @2xl:items-start">
           <!-- Album Cover -->
           <div
             data-testid="album-cover"
-            class="h-50 w-50 flex-shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-accent-400 to-accent-600 shadow-lg md:h-75 md:w-75"
+            class="h-50 w-50 flex-shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-accent-400 to-accent-600 shadow-lg @2xl:h-75 @2xl:w-75"
           >
             <img
               v-if="album.coverArtUrl && !coverError"
@@ -159,8 +159,8 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
           </div>
 
           <!-- Album metadata + Play Album -->
-          <div class="flex flex-col gap-3">
-            <h1 data-testid="album-title" class="text-2xl font-bold text-neutral-900">
+          <div class="flex max-w-full min-w-0 flex-col gap-3">
+            <h1 data-testid="album-title" class="text-2xl font-bold wrap-anywhere text-neutral-900">
               {{ album.title }}
             </h1>
             <!-- Artist always clickable: navigates to unified-artist view by name,
@@ -168,7 +168,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="artist-link-button"
-              class="min-h-11 text-left text-lg text-accent-600 hover:text-accent-700 hover:underline"
+              class="min-h-11 text-left text-lg wrap-anywhere text-accent-600 hover:text-accent-700 hover:underline"
               @click="handleArtistClick"
             >
               {{ album.artist }}
@@ -265,7 +265,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <p
               v-if="enrichment.wiki"
               data-testid="enrichment-wiki"
-              class="text-sm text-neutral-600 leading-relaxed mt-2"
+              class="text-sm text-neutral-600 leading-relaxed wrap-anywhere mt-2"
             >
               {{ enrichment.wiki }}
             </p>
@@ -277,7 +277,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
               <span
                 v-for="tag in enrichment.tags"
                 :key="tag"
-                class="text-xs border border-neutral-200 rounded-full px-2 py-0.5 text-neutral-600"
+                class="text-xs border border-neutral-200 rounded-full px-2 py-0.5 wrap-anywhere text-neutral-600"
               >
                 {{ tag }}
               </span>

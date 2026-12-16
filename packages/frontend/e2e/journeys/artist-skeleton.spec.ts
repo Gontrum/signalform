@@ -3,6 +3,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import {
+  LONG_WORD,
   artistEnrichmentResponse,
   artistTopAlbumsResponse,
   playingStatusResponse,
@@ -187,12 +188,32 @@ test.describe('Artist skeleton on a phone', () => {
     await expectPageKeepsSkeletonLayout(page, await openLoading(page, { language: 'de' }))
   })
 
-  test('a name that wraps keeps its height', async ({ page }) => {
-    const held = await openLoading(page, { name: LONG_NAME })
-    const name = await settledBox(page.getByTestId('skeleton-artist-name'))
-    expect(name.height).toBeGreaterThan(70)
+  for (const [what, longName] of [
+    ['a name that wraps', LONG_NAME],
+    ['a name of one long word', LONG_WORD],
+  ] as const) {
+    test(`${what} keeps its height`, async ({ page }) => {
+      const held = await openLoading(page, { name: longName })
+      const name = await settledBox(page.getByTestId('skeleton-artist-name'))
+      expect(name.height).toBeGreaterThan(70)
 
-    await expectPageKeepsSkeletonLayout(page, held)
+      await expectPageKeepsSkeletonLayout(page, held)
+    })
+  }
+
+  test('the bar of one long word stays inside the hero', async ({ page }) => {
+    await openLoading(page, { name: LONG_WORD })
+    const hero = await settledBox(page.getByTestId('skeleton-hero'))
+    const lines = await page
+      .getByTestId('skeleton-artist-name')
+      .locator('> span')
+      .evaluate((bar) => Array.from(bar.getClientRects(), ({ left, right }) => ({ left, right })))
+
+    expect(lines.length).toBeGreaterThan(1)
+    for (const { left, right } of lines) {
+      expect(left).toBeGreaterThanOrEqual(hero.x - 0.5)
+      expect(right).toBeLessThanOrEqual(hero.x + hero.width + 0.5)
+    }
   })
 
   test('its name and labels take up space without being visible', async ({ page }) => {

@@ -40,6 +40,7 @@ export interface ApiMocks {
   readonly search?: JsonObject
   readonly autocomplete?: JsonObject
   readonly albumDetail?: JsonObject
+  readonly albumEnrichment?: JsonObject
   readonly libraryAlbums?: JsonObject
   readonly libraryGenres?: JsonObject
   readonly queue?: JsonValue
@@ -197,6 +198,11 @@ export const setupApiMocks = async (page: Page, mocks: ApiMocks = {}): Promise<v
 
       if (pathname === '/api/artist/top-albums' && method === 'GET' && mocks.artistTopAlbums) {
         await fulfill200(route, mocks.artistTopAlbums)
+        return
+      }
+
+      if (pathname === '/api/enrichment/album' && method === 'GET' && mocks.albumEnrichment) {
+        await fulfill200(route, mocks.albumEnrichment)
         return
       }
 

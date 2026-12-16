@@ -25,7 +25,7 @@ const SORT_LABELS = ['artist.sort.year', 'artist.sort.popularity', 'artist.sort.
   <div data-testid="unified-artist-skeleton">
     <ArtistHero :hero-image-url="heroImageUrl" test-id="skeleton-hero">
       <template #default="{ hasImage }">
-        <div data-testid="skeleton-artist-name" class="text-3xl font-bold">
+        <div data-testid="skeleton-artist-name" class="text-3xl font-bold wrap-anywhere">
           <span :class="[SKELETON_CLASS, 'rounded box-decoration-clone']">
             <span data-testid="skeleton-label" class="invisible">{{ artistName }}</span>
           </span>

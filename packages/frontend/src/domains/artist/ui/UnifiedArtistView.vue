@@ -113,7 +113,7 @@ const playsLabel = (count: number): string =>
       class="flex h-64 items-center justify-center px-4 py-4 sm:px-6"
       data-testid="error-state"
     >
-      <p class="text-lg font-medium text-error-content">
+      <p class="text-lg font-medium wrap-anywhere text-error-content">
         {{ errorMessage || t('artist.errorServerMessage') }}
       </p>
     </div>
@@ -126,7 +126,9 @@ const playsLabel = (count: number): string =>
           <h1
             data-testid="artist-name"
             :class="
-              hasImage ? 'text-3xl font-bold text-white' : 'text-3xl font-bold text-neutral-900'
+              hasImage
+                ? 'text-3xl font-bold wrap-anywhere text-white'
+                : 'text-3xl font-bold wrap-anywhere text-neutral-900'
             "
           >
             {{ artistName }}
@@ -202,8 +204,8 @@ const playsLabel = (count: number): string =>
               data-testid="enrichment-bio"
               :class="
                 hasImage
-                  ? 'mt-3 text-sm text-white/80 leading-relaxed line-clamp-4'
-                  : 'mt-3 text-sm text-neutral-600 leading-relaxed line-clamp-4'
+                  ? 'mt-3 text-sm text-white/80 leading-relaxed wrap-anywhere line-clamp-4'
+                  : 'mt-3 text-sm text-neutral-600 leading-relaxed wrap-anywhere line-clamp-4'
               "
             >
               {{ enrichment.bio }}
@@ -220,7 +222,7 @@ const playsLabel = (count: number): string =>
                 data-testid="genre-tag-radio-button"
                 :disabled="genreRadioLoading"
                 :class="[
-                  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm transition disabled:opacity-50',
+                  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 py-1 text-sm wrap-anywhere transition disabled:opacity-50',
                   hasImage ? 'outline-white' : '-outline-offset-2',
                   genreRadioError && genreRadioActiveTag === tag
                     ? hasImage
@@ -325,7 +327,7 @@ const playsLabel = (count: number): string =>
         class="flex h-48 items-center justify-center"
         data-testid="no-albums-message"
       >
-        <p class="text-neutral-500">
+        <p class="wrap-anywhere text-neutral-500">
           {{ t('artist.localEmpty').replace('{name}', artistName) }}
         </p>
       </div>
