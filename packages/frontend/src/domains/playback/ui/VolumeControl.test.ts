@@ -227,25 +227,24 @@ describe('VolumeControl', () => {
     expect(volumeDisplay.attributes('aria-live')).toBeUndefined()
   })
 
-  it('applies the muted background class to button when muted', async () => {
+  it('carries exactly one resting background class in each state', async () => {
     const wrapper = mount(VolumeControl)
     const store = usePlaybackStore()
+    const restingBackgrounds = (): readonly string[] =>
+      wrapper
+        .get('button')
+        .classes()
+        .filter((name) => name.startsWith('bg-'))
+
+    expect(restingBackgrounds()).toEqual(['bg-transparent'])
 
     setPlaybackStoreState(store, { isMuted: true })
     await wrapper.vm.$nextTick()
-
-    const button = wrapper.find('button')
-    expect(button.classes()).toContain('bg-error/10')
-  })
-
-  it('removes the muted background class from button when not muted', () => {
-    const wrapper = mount(VolumeControl)
-    const store = usePlaybackStore()
+    expect(restingBackgrounds()).toEqual(['bg-error/10'])
 
     setPlaybackStoreState(store, { isMuted: false })
-
-    const button = wrapper.find('button')
-    expect(button.classes()).not.toContain('bg-error/10')
+    await wrapper.vm.$nextTick()
+    expect(restingBackgrounds()).toEqual(['bg-transparent'])
   })
 
   it('updates volume display reactively', async () => {

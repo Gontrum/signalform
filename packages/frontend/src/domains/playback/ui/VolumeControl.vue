@@ -20,8 +20,8 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
       type="button"
       :disabled="isLoading"
       :aria-label="isMuted ? t('nowPlaying.unmute') : t('nowPlaying.mute')"
-      class="mute-button flex min-h-11 min-w-11 items-center justify-center rounded-lg border-0 bg-transparent transition-all duration-200 hover:bg-accent-tint disabled:cursor-not-allowed disabled:opacity-40"
-      :class="{ 'bg-error/10': isMuted }"
+      class="mute-button flex min-h-11 min-w-11 items-center justify-center rounded-lg border-0 transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40"
+      :class="isMuted ? 'bg-error/10 hover:bg-error/15' : 'bg-transparent hover:bg-accent-tint'"
       @click="handleToggleMute"
     >
       <!-- Muted Speaker Icon 🔇 -->

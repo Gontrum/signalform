@@ -6,6 +6,8 @@ import { describeInBothSchemes, settle } from '../helpers/contrast.ts'
 import { listenBrainzConfig, playingStatusResponse } from '../helpers/fixtures.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 
+const TRANSPARENT = 'rgba(0, 0, 0, 0)'
+
 // Hover, focus and a running transition all mask the resting colour.
 const clickAndLeave = async (page: Page, control: Locator): Promise<void> => {
   await control.click()
@@ -36,5 +38,22 @@ describeInBothSchemes('State colours in the player', (colours) => {
     await clickAndLeave(page, heart)
     await expect(heart).toHaveAccessibleName('Like track')
     await expect(heart).toHaveCSS('color', colours.textFaint)
+  })
+
+  test('the mute button is tinted red only while muted', async ({ page }) => {
+    const mute = page.locator('.mute-button')
+    await expect(mute).toHaveAccessibleName('Mute')
+    await expect(mute).toHaveCSS('background-color', TRANSPARENT)
+
+    await clickAndLeave(page, mute)
+    await expect(mute).toHaveAccessibleName('Unmute')
+    await expect(mute).toHaveCSS('background-color', colours.errorTint)
+
+    await mute.hover()
+    await expect(mute).toHaveCSS('background-color', colours.errorTintHover)
+
+    await clickAndLeave(page, mute)
+    await expect(mute).toHaveAccessibleName('Mute')
+    await expect(mute).toHaveCSS('background-color', TRANSPARENT)
   })
 })
