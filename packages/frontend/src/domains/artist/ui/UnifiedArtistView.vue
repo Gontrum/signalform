@@ -10,6 +10,7 @@ import { buildCountLabel } from '@/domains/enrichment/core/service'
 import { useTrackRowPlayback } from '@/domains/playback/shell/useTrackRowPlayback'
 import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { chipClass } from '@/platform/ui/chips'
+import { SKELETON_CLASS } from '@/platform/ui/skeleton'
 import { useUnifiedArtistView } from '../shell/useUnifiedArtistView'
 import type { ArtistTopTrack } from '../core/types'
 
@@ -159,9 +160,9 @@ const playsLabel = (count: number): string =>
 
           <!-- Enrichment skeleton -->
           <div v-if="enrichmentLoading" data-testid="enrichment-skeleton" class="mt-2 space-y-2">
-            <div class="h-4 w-48 animate-pulse rounded bg-neutral-100" />
-            <div class="h-3 w-full animate-pulse rounded bg-neutral-100" />
-            <div class="h-3 w-3/4 animate-pulse rounded bg-neutral-100" />
+            <div :class="[SKELETON_CLASS, 'h-4 w-48 rounded']" />
+            <div :class="[SKELETON_CLASS, 'h-3 w-full rounded']" />
+            <div :class="[SKELETON_CLASS, 'h-3 w-3/4 rounded']" />
           </div>
 
           <!-- Enrichment error message -->
@@ -260,9 +261,9 @@ const playsLabel = (count: number): string =>
           </button>
         </div>
         <div v-if="topTracksLoading" data-testid="top-tracks-loading" class="space-y-2">
-          <div class="h-12 animate-pulse rounded bg-neutral-100" />
-          <div class="h-12 animate-pulse rounded bg-neutral-100" />
-          <div class="h-12 animate-pulse rounded bg-neutral-100" />
+          <div :class="[SKELETON_CLASS, 'h-12 rounded']" />
+          <div :class="[SKELETON_CLASS, 'h-12 rounded']" />
+          <div :class="[SKELETON_CLASS, 'h-12 rounded']" />
         </div>
         <ol v-else data-testid="top-tracks-list" class="space-y-1">
           <li v-for="track in topTracks" :key="track.rank">

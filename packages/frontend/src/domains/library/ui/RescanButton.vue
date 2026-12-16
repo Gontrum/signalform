@@ -31,7 +31,10 @@ const label = computed(() =>
     @click="emit('rescan')"
   >
     <svg
-      :class="['h-5 w-5', isScanning ? 'animate-spin' : '']"
+      :class="[
+        'h-5 w-5',
+        isScanning ? 'animate-spin motion-reduce:animate-[spin_1.5s_linear_infinite]' : '',
+      ]"
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"

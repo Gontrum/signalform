@@ -132,4 +132,14 @@ describe('RecentlyAddedRow', () => {
     expect(wrapper.find(PLACEHOLDERS).exists()).toBe(false)
     expect(wrapper.findAll(BUTTON)).toHaveLength(3)
   })
+
+  it('gives every placeholder bar the reduced-motion class', () => {
+    const bars = mountRow(true)
+      .get(PLACEHOLDERS)
+      .findAll('span')
+      .filter((span) => span.element.childElementCount === 0)
+
+    expect(bars).toHaveLength(15)
+    expect(bars.filter((bar) => !bar.classes().includes('motion-reduce:animate-none'))).toEqual([])
+  })
 })

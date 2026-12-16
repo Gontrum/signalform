@@ -4,6 +4,7 @@ import { useI18nStore } from '@/app/i18nStore'
 import type { LibraryAlbum } from '@/domains/library/core/types'
 import type { MessageKey } from '@/i18n'
 import { CHIP_ROW_EDGE_BLEED_CLASS } from '@/platform/ui/chips'
+import { SKELETON_CLASS } from '@/platform/ui/skeleton'
 
 defineProps<{
   readonly albums: readonly LibraryAlbum[]
@@ -59,14 +60,14 @@ defineExpose({ scroller })
         v-for="index in PLACEHOLDER_COUNT"
         :key="index"
         data-testid="recently-added-placeholder"
-        :class="[TILE_CLASS, 'animate-pulse']"
+        :class="TILE_CLASS"
       >
-        <span :class="[COVER_CLASS, 'bg-neutral-100']" />
+        <span :class="[COVER_CLASS, SKELETON_CLASS]" />
         <span class="mt-2 flex h-5 items-center">
-          <span class="h-3 w-3/4 rounded bg-neutral-100" />
+          <span :class="[SKELETON_CLASS, 'h-3 w-3/4 rounded']" />
         </span>
         <span class="flex h-4 items-center">
-          <span class="h-2.5 w-1/2 rounded bg-neutral-100" />
+          <span :class="[SKELETON_CLASS, 'h-2.5 w-1/2 rounded']" />
         </span>
       </div>
     </div>

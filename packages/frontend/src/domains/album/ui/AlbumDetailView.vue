@@ -8,6 +8,7 @@ import TrackRow from '@/ui/TrackRow.vue'
 import AlbumActionButtons from '@/domains/search/ui/AlbumActionButtons.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import { useTrackRowPlayback } from '@/domains/playback/shell/useTrackRowPlayback'
+import { SKELETON_CLASS } from '@/platform/ui/skeleton'
 import { useAlbumDetailView } from '../shell/useAlbumDetailView'
 import type { AlbumTrack } from '../core/types'
 
@@ -219,8 +220,8 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
           data-testid="album-enrichment-skeleton"
           class="mt-8 space-y-2"
         >
-          <div class="h-4 w-48 animate-pulse rounded bg-neutral-100" />
-          <div class="h-3 w-full animate-pulse rounded bg-neutral-100" />
+          <div :class="[SKELETON_CLASS, 'h-4 w-48 rounded']" />
+          <div :class="[SKELETON_CLASS, 'h-3 w-full rounded']" />
         </div>
 
         <!-- Album enrichment heading + error / content -->
