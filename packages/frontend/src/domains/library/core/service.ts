@@ -207,7 +207,9 @@ export const showsEmptyLibrary = (
   status: LoadingStatus,
   albumCount: number,
   hasActiveFilters: boolean,
-): boolean => source === 'local' && !hasActiveFilters && isLoadedAndEmpty(status, albumCount)
+  tagBrowser = false,
+): boolean =>
+  source === 'local' && !tagBrowser && !hasActiveFilters && isLoadedAndEmpty(status, albumCount)
 
 // No favourites is Tidal's ordinary state, not an empty library: the featured
 // row replaces the list rather than sitting below it. Loading and error are
@@ -220,6 +222,7 @@ export type LibraryControlVisibility = {
   readonly browseModeToggle: boolean
   readonly artistBrowser: boolean
   readonly emptyArtists: boolean
+  readonly tagBrowser: boolean
 }
 
 // Sort, decade and genre have no counterpart in the artist listing, so the
@@ -232,15 +235,18 @@ export const libraryControlVisibility = (input: {
   readonly mode: BrowseMode
   readonly artistStatus: LoadingStatus
   readonly artistCount: number
+  readonly activeTagId?: string
 }): LibraryControlVisibility => {
   const isLocal = input.source === 'local'
+  const albumControls = isLocal && input.mode === 'albums'
   const artistBrowser = isLocal && input.mode === 'artists'
 
   return {
-    albumControls: isLocal && input.mode === 'albums',
+    albumControls,
     browseModeToggle: isLocal,
     artistBrowser,
     emptyArtists: artistBrowser && isLoadedAndEmpty(input.artistStatus, input.artistCount),
+    tagBrowser: albumControls && input.activeTagId !== undefined,
   }
 }
 
@@ -254,12 +260,14 @@ export const showsAlbumContent = (input: {
   readonly artistBrowser: boolean
   readonly emptyLibrary: boolean
   readonly tidalFeatured: boolean
+  readonly tagBrowser?: boolean
 }): boolean =>
   input.status !== 'loading' &&
   input.status !== 'error' &&
   !input.artistBrowser &&
   !input.emptyLibrary &&
-  !input.tidalFeatured
+  !input.tidalFeatured &&
+  input.tagBrowser !== true
 
 export type FilterControlPresentation = {
   readonly popover: boolean
@@ -283,8 +291,12 @@ export const resolveLocalStatus = (
 ): LoadingStatus => (mode === 'artists' ? artistStatus : albumStatus)
 
 // Tidal favourites arrive in a single request, so only the local library pages.
-export const showsLoadMore = (source: Source, status: LoadingStatus, hasMore: boolean): boolean =>
-  source === 'local' && status === 'success' && hasMore
+export const showsLoadMore = (
+  source: Source,
+  status: LoadingStatus,
+  hasMore: boolean,
+  tagBrowser = false,
+): boolean => source === 'local' && !tagBrowser && status === 'success' && hasMore
 
 // Both notices explain the album list itself, so they stay away from every
 // state that shows something else — and from the empty result, where there is
@@ -293,7 +305,12 @@ const explainsAlbumList = (input: {
   readonly albumControls: boolean
   readonly status: LoadingStatus
   readonly albumCount: number
-}): boolean => input.albumControls && input.status === 'success' && input.albumCount > 0
+  readonly tagBrowser?: boolean
+}): boolean =>
+  input.albumControls &&
+  input.tagBrowser !== true &&
+  input.status === 'success' &&
+  input.albumCount > 0
 
 // `hasMore` cannot carry this: it is false at the cap and false at the true end
 // of the library alike. A list that reached the cap exactly is the signal.
@@ -302,6 +319,7 @@ export const showsRecentlyAddedCapNotice = (input: {
   readonly status: LoadingStatus
   readonly sort: SortOption
   readonly albumCount: number
+  readonly tagBrowser?: boolean
 }): boolean =>
   explainsAlbumList(input) &&
   input.sort === 'recently-added' &&
@@ -312,6 +330,7 @@ export const showsDecadeScopeNotice = (input: {
   readonly status: LoadingStatus
   readonly decade: DecadeFilter
   readonly albumCount: number
+  readonly tagBrowser?: boolean
 }): boolean => explainsAlbumList(input) && input.decade !== 'all'
 
 const SORT_PLACEHOLDER = '{sort}'
@@ -336,13 +355,19 @@ const isPresent = (part: string | undefined): part is string => part !== undefin
 
 // The sort always leads; the caller leaves out every filter that hides nothing,
 // so an empty tail is the summary's own signal to say that nothing is filtered
-// rather than to end after the sort.
+// rather than to end after the sort. A format stands alone: the list behind it
+// ignores sort, decade and genre.
 export const buildFilterSummary = (input: {
   readonly sortLabel: string
   readonly decadeLabel?: string
   readonly genreName?: string
   readonly noFilterLabel: string
+  readonly formatSummary?: string
 }): string => {
+  if (isPresent(input.formatSummary)) {
+    return input.formatSummary
+  }
+
   const active = [input.decadeLabel, input.genreName].filter(isPresent)
   const parts = active.length > 0 ? active : [input.noFilterLabel]
 

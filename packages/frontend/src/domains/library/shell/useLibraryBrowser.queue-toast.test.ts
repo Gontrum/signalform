@@ -7,7 +7,10 @@ import { useLibraryBrowser } from './useLibraryBrowser'
 
 vi.mock('@/platform/api/queueApi', () => ({ addAlbumToQueue: vi.fn() }))
 
-vi.mock('vue-router', () => ({ useRouter: (): unknown => ({ push: vi.fn() }) }))
+vi.mock('vue-router', () => ({
+  useRoute: (): unknown => ({ query: {} }),
+  useRouter: (): unknown => ({ push: vi.fn() }),
+}))
 
 describe('library — toast after adding an album', () => {
   beforeEach(() => {

@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { findTag } from '@signalform/shared'
@@ -135,8 +135,13 @@ export const useTagAlbums = (): UseTagAlbumsResult => {
       return
     }
 
+    const token = requestRef.current
     resolvingKey.value = key
     const result = await resolveAlbum(album.title, album.artist)
+    if (token !== requestRef.current) {
+      return
+    }
+
     resolvingKey.value = null
 
     const resolvedId = result.ok ? result.value.albumId : null
@@ -173,6 +178,11 @@ export const useTagAlbums = (): UseTagAlbumsResult => {
     },
     { immediate: true },
   )
+
+  // A Tidal album still resolving would otherwise open over the next screen.
+  onScopeDispose(() => {
+    requestRef.current += 1
+  })
 
   return {
     status,

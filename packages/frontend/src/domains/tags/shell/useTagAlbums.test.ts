@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi, type MockInstance } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { VNode } from 'vue'
 import { mount, flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
-import type { Router } from 'vue-router'
+import { RouterView, type Router } from 'vue-router'
 import { ok, err } from '@signalform/shared'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 import type { TagAlbum, TagAlbumsPage, TagsApiError } from '@/platform/api/tagsApi'
@@ -309,6 +309,51 @@ describe('useTagAlbums', () => {
 
     expect(firstCard(wrapper).attributes('aria-busy')).toBe('false')
     expect(firstCard(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  it('does not open a Tidal album that resolves after its tag was left', async () => {
+    mockGetTagAlbumsPage.mockResolvedValue(ok(page({ albums: [tidalAlbum] })))
+    const pendingResolve = deferred<unknown>()
+    mockResolveAlbum.mockReturnValue(pendingResolve.promise)
+    const { wrapper, router } = await mountHarness('/?tag=sacd')
+    await firstCard(wrapper).trigger('click')
+
+    await router.push('/?tag=hdcd')
+    await flushPromises()
+    pendingResolve.resolve(ok({ albumId: '7_Sting.2.0.1.50' }))
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/?tag=hdcd')
+    expect(firstCard(wrapper).attributes('aria-busy')).toBe('false')
+  })
+
+  it('does not open a Tidal album that resolves after the screen was left', async () => {
+    mockGetTagAlbumsPage.mockResolvedValue(ok(page({ albums: [tidalAlbum] })))
+    const pendingResolve = deferred<unknown>()
+    mockResolveAlbum.mockReturnValue(pendingResolve.promise)
+    setupTestEnv()
+    const router = await createTestRouter(
+      [
+        { path: '/', name: 'home', component: TagAlbumsHarness },
+        { path: '/queue', name: 'queue', component: { template: '<div />' } },
+        { path: '/album/:albumId', name: 'album-detail', component: { template: '<div />' } },
+      ],
+      '/?tag=sacd',
+    )
+    const wrapper = mount(RouterView, { global: { plugins: [router] } })
+    await flushPromises()
+    await firstCard(wrapper).trigger('click')
+    expect(mockResolveAlbum).toHaveBeenCalledTimes(1)
+
+    await router.push('/queue')
+    await flushPromises()
+    expect(wrapper.findComponent(TagAlbumsHarness).exists()).toBe(false)
+    const pushSpy = vi.spyOn(router, 'push')
+    pendingResolve.resolve(ok({ albumId: '7_Sting.2.0.1.50' }))
+    await flushPromises()
+
+    expect(pushSpy).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.fullPath).toBe('/queue')
   })
 
   describe('retry', () => {

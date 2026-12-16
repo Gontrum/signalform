@@ -171,6 +171,11 @@ test.describe('Library filter popover by keyboard', () => {
     )
 
     const reset = page.getByTestId('clear-all-filters')
+    const formats = popover.getByTestId('tag-chip-row').locator('button')
+    for (const format of await formats.all()) {
+      await page.keyboard.press('Tab')
+      await expect(format).toBeFocused()
+    }
     await page.keyboard.press('Tab')
     await expect(reset).toBeFocused()
     await page.keyboard.press('Enter')

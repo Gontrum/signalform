@@ -38,6 +38,13 @@ describe('TagChipRow — translated accessible name', () => {
     expect(rowLabel(wrapper)).toBe('Nach Tag filtern')
   })
 
+  it('takes the name its container gives it', () => {
+    setupTestEnv()
+    const wrapper = mount(TagChipRow, { props: { label: 'Format' } })
+
+    expect(rowLabel(wrapper)).toBe('Format')
+  })
+
   it('keeps the chip labels untranslated in both languages', async () => {
     const wrapper = mountRow()
     expect(wrapper.get('[data-testid="tag-chip-qsound"]').text()).toBe('QSound')

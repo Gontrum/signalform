@@ -1,6 +1,7 @@
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { findTag } from '@signalform/shared'
 import type { MessageKey } from '@/i18n'
 import { playAlbum } from '@/platform/api/playbackApi'
 import {
@@ -47,6 +48,7 @@ import {
   SORT_KEY,
   VIEW_MODE_KEY,
 } from '../core/service'
+import { buildLibraryRouteQuery, parseLibraryRouteQuery } from '../core/route-query'
 import type {
   BrowseMode,
   DecadeFilter,
@@ -118,6 +120,10 @@ type UseLibraryBrowserResult = {
   readonly genreRest: ComputedRef<readonly LibraryGenre[]>
   readonly searchQuery: Ref<string>
   readonly setSearchQuery: (value: string) => void
+  readonly submitSearch: () => void
+  readonly activeTagId: ComputedRef<string | undefined>
+  readonly selectTag: (tagId: string | undefined) => void
+  readonly showsTagBrowser: ComputedRef<boolean>
   readonly clearAllFilters: () => void
   readonly hasActiveFilters: ComputedRef<boolean>
   readonly filterSummary: ComputedRef<string>
@@ -165,6 +171,15 @@ const restoreFilters = (): ReconciledFilters => {
 
 export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
   const router = useRouter()
+  const route = useRoute()
+  const libraryPath = route.path
+
+  const routeState = computed(() =>
+    parseLibraryRouteQuery({ tag: route.query['tag'], q: route.query['q'] }),
+  )
+  const activeTagId = computed(() => routeState.value.tagId)
+  // Without a tag the URL carries no search, so a stray `q` filters nothing.
+  const routeText = computed(() => (activeTagId.value === undefined ? '' : routeState.value.text))
   const showAddToQueueToast = useAddToQueueToast()
 
   const activeSource = ref<Source>('local')
@@ -200,7 +215,7 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
   // Deliberately not seeded from `restored.adjusted`: announcing a correction
   // the user never triggered explains nothing on arrival.
   const adjustedFilter = ref<FilterField | null>(null)
-  const searchQuery = ref('')
+  const searchQuery = ref(routeText.value)
 
   const genres = ref<readonly LibraryGenre[]>([])
   const genreSplit = computed(() => splitGenres(genres.value, GENRE_CHIP_COUNT))
@@ -233,7 +248,10 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
   )
   const hasActiveFilters = computed(
     () =>
-      genreFilter.value !== null || decadeFilter.value !== 'all' || searchQuery.value.trim() !== '',
+      activeTagId.value !== undefined ||
+      genreFilter.value !== null ||
+      decadeFilter.value !== 'all' ||
+      searchQuery.value.trim() !== '',
   )
 
   const controlVisibility = computed(() =>
@@ -242,7 +260,12 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
       mode: browseMode.value,
       artistStatus: artistsStatus.value,
       artistCount: artists.value.length,
+      activeTagId: activeTagId.value,
     }),
+  )
+  const showsTagBrowser = computed(() => controlVisibility.value.tagBrowser)
+  const activeFormatLabel = computed(() =>
+    showsTagBrowser.value ? findTag(activeTagId.value ?? '')?.label : undefined,
   )
   const showsAlbumControls = computed(() => controlVisibility.value.albumControls)
   const showsBrowseModeToggle = computed(() => controlVisibility.value.browseModeToggle)
@@ -253,6 +276,7 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
       activeSource.value,
       currentStatus.value,
       browseMode.value === 'artists' ? artistsHasMoreState.value : hasMoreState.value,
+      showsTagBrowser.value,
     ),
   )
   const isLoadingMoreCurrent = computed(() =>
@@ -272,13 +296,18 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
   const loadMoreErrorMessage = computed(() =>
     t(browseMode.value === 'artists' ? 'library.loadMoreArtistsError' : 'library.loadMoreError'),
   )
-  const searchPlaceholder = computed(() =>
-    t(
+  const searchPlaceholder = computed(() => {
+    const format = activeFormatLabel.value
+    if (format !== undefined) {
+      return t('library.searchFormatPlaceholder').replace('{format}', format)
+    }
+
+    return t(
       browseMode.value === 'artists'
         ? 'library.searchArtistsPlaceholder'
         : 'library.searchPlaceholder',
-    ),
-  )
+    )
+  })
 
   // Computed, not built once: the language arrives from the server config
   // after this composable has already run, so a plain array would keep every
@@ -306,6 +335,7 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
   const showsRecentlyAddedCapNotice = computed(() =>
     showsRecentlyAddedCapNoticeFor({
       albumControls: controlVisibility.value.albumControls,
+      tagBrowser: showsTagBrowser.value,
       status: status.value,
       sort: sortBy.value,
       albumCount: albums.value.length,
@@ -315,6 +345,7 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
   const showsDecadeScopeNotice = computed(() =>
     showsDecadeScopeNoticeFor({
       albumControls: controlVisibility.value.albumControls,
+      tagBrowser: showsTagBrowser.value,
       status: status.value,
       decade: decadeFilter.value,
       albumCount: albums.value.length,
@@ -343,11 +374,27 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
       decadeLabel: activeDecadeLabel.value,
       genreName: activeGenreName.value,
       noFilterLabel: t('library.filterSummaryNone'),
+      formatSummary:
+        activeFormatLabel.value === undefined
+          ? undefined
+          : t('library.filterSummaryFormat').replace('{format}', activeFormatLabel.value),
     }),
   )
 
+  // The text the search field keeps once the tag is gone; without it the field
+  // follows the URL, which is what back, forward and the library tab need.
+  const keptTextRef = { current: '' }
+
+  const leaveTagForOtherList = (): void => {
+    keptTextRef.current = searchQuery.value
+    void router.replace({ query: {} })
+  }
+
   const setSource = (source: Source): void => {
     activeSource.value = source
+    if (source === 'tidal' && activeTagId.value !== undefined) {
+      leaveTagForOtherList()
+    }
   }
 
   const currentQuery = (): LibraryAlbumsQuery => {
@@ -362,6 +409,11 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
   }
 
   const loadLocalAlbums = async (): Promise<void> => {
+    // The tag list covers the albums, and leaving the tag loads them anew.
+    if (activeTagId.value !== undefined) {
+      return
+    }
+
     requestRef.current += 1
     const token = requestRef.current
 
@@ -493,8 +545,35 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
 
     cancelSearchDebounce()
     browseMode.value = mode
+    if (activeTagId.value !== undefined) {
+      leaveTagForOtherList()
+      return
+    }
+
     reloadCurrentList()
   }
+
+  watch([activeTagId, routeText], ([tagId, text]) => {
+    // Any pushed screen has no tag either, and must not reload the library.
+    if (route.path !== libraryPath) {
+      return
+    }
+
+    cancelSearchDebounce()
+    const keptText = keptTextRef.current
+    keptTextRef.current = ''
+
+    if (tagId === undefined) {
+      searchQuery.value = keptText
+      reloadCurrentList()
+      return
+    }
+
+    activeSource.value = 'local'
+    browseMode.value = 'albums'
+    adjustedFilter.value = null
+    searchQuery.value = text
+  })
 
   const loadMoreCurrent = async (): Promise<void> => {
     await (browseMode.value === 'artists' ? loadMoreArtists() : loadMore())
@@ -688,14 +767,40 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
     searchQuery.value = value
     cancelSearchDebounce()
 
+    const tagId = activeTagId.value
+    if (tagId !== undefined) {
+      if (value.trim() === '') {
+        void router.replace({ query: buildLibraryRouteQuery({ tagId, text: '' }) })
+      }
+      return
+    }
+
     searchTimerRef.current = setTimeout(() => {
       searchTimerRef.current = null
       reloadCurrentList()
     }, SEARCH_DEBOUNCE_MS)
   }
 
+  const submitSearch = (): void => {
+    const tagId = activeTagId.value
+    if (tagId !== undefined) {
+      void router.push({ query: buildLibraryRouteQuery({ tagId, text: searchQuery.value }) })
+    }
+  }
+
+  const selectTag = (tagId: string | undefined): void => {
+    cancelSearchDebounce()
+    keptTextRef.current = searchQuery.value
+    void router.push({ query: buildLibraryRouteQuery({ tagId, text: searchQuery.value }) })
+  }
+
   const clearAllFilters = (): void => {
     cancelSearchDebounce()
+    if (activeTagId.value !== undefined) {
+      void router.push({ query: {} })
+      return
+    }
+
     genreFilter.value = null
     storeGenre(null)
     decadeFilter.value = 'all'
@@ -751,6 +856,10 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
     genreRest,
     searchQuery,
     setSearchQuery,
+    submitSearch,
+    activeTagId,
+    selectTag,
+    showsTagBrowser,
     clearAllFilters,
     hasActiveFilters,
     filterSummary,

@@ -8,8 +8,8 @@ import AutocompleteDropdown from './AutocompleteDropdown.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import SearchResultsList from './SearchResultsList.vue'
-import TagChipRow from './TagChipRow.vue'
 import TagAlbumGrid from '@/domains/tags/ui/TagAlbumGrid.vue'
+import TagChipRow from '@/domains/tags/ui/TagChipRow.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import {
   BUTTON_PRIMARY_CLASS,

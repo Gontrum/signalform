@@ -89,6 +89,17 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'load-more-button',
     ],
   },
+  '/library format tag': {
+    both: [
+      'source-local',
+      'browse-mode-artists',
+      'library-search-input',
+      'filter-summary',
+      'filter-summary-clear',
+      'tag-album-card',
+      'tag-albums-load-more',
+    ],
+  },
   '/album/42': {
     both: [
       'page-header-back',

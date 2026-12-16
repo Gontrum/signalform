@@ -272,6 +272,7 @@ describe('libraryControlVisibility', () => {
       browseModeToggle: true,
       artistBrowser: false,
       emptyArtists: false,
+      tagBrowser: false,
     })
   })
 
@@ -281,6 +282,7 @@ describe('libraryControlVisibility', () => {
       browseModeToggle: true,
       artistBrowser: true,
       emptyArtists: false,
+      tagBrowser: false,
     })
   })
 
@@ -290,12 +292,14 @@ describe('libraryControlVisibility', () => {
       browseModeToggle: false,
       artistBrowser: false,
       emptyArtists: false,
+      tagBrowser: false,
     })
     expect(visibility('tidal', 'artists', 'success', 0)).toEqual({
       albumControls: false,
       browseModeToggle: false,
       artistBrowser: false,
       emptyArtists: false,
+      tagBrowser: false,
     })
   })
 

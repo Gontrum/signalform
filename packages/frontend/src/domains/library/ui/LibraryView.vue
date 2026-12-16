@@ -12,6 +12,7 @@ import FilterAdjustedMessage from '@/domains/library/ui/FilterAdjustedMessage.vu
 import LibraryFilterControls from '@/domains/library/ui/LibraryFilterControls.vue'
 import LibraryFilterPopover from '@/domains/library/ui/LibraryFilterPopover.vue'
 import RescanButton from '@/domains/library/ui/RescanButton.vue'
+import TagAlbumGrid from '@/domains/tags/ui/TagAlbumGrid.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import {
@@ -19,6 +20,7 @@ import {
   BUTTON_SECONDARY_CLASS,
   ICON_BUTTON_CLASS,
 } from '@/platform/ui/buttons'
+import { useTagAlbums } from '@/domains/tags/shell/useTagAlbums'
 import { useLibraryBrowser } from '../shell/useLibraryBrowser'
 import {
   buildAlbumRows,
@@ -81,6 +83,10 @@ const {
   genreRest,
   searchQuery,
   setSearchQuery,
+  submitSearch,
+  activeTagId,
+  selectTag,
+  showsTagBrowser,
   clearAllFilters,
   hasActiveFilters,
   filterSummary,
@@ -89,6 +95,30 @@ const {
   decadeScopeMessage,
 } = useLibraryBrowser(t)
 
+const {
+  status: tagStatus,
+  errorKind: tagErrorKind,
+  albums: tagAlbums,
+  hasMore: tagHasMore,
+  isLoadingMore: tagIsLoadingMore,
+  resolvingKey: tagResolvingKey,
+  loadMore: loadMoreTagAlbums,
+  retry: retryTagAlbums,
+  handleAlbumClick: handleTagAlbumClick,
+} = useTagAlbums()
+
+const pane = useTemplateRef<HTMLElement>('pane')
+
+watch(
+  activeTagId,
+  () => {
+    if (pane.value !== null) {
+      pane.value.scrollTop = 0
+    }
+  },
+  { flush: 'post' },
+)
+
 const inputValue = (event: Event): string | undefined =>
   event.target instanceof HTMLInputElement ? event.target.value : undefined
 
@@ -96,6 +126,13 @@ const handleSearchInput = (event: Event): void => {
   const value = inputValue(event)
   if (value !== undefined) {
     setSearchQuery(value)
+  }
+}
+
+const handleSearchEnter = (event: KeyboardEvent): void => {
+  // This Enter accepts an IME suggestion, not the search.
+  if (!event.isComposing) {
+    submitSearch()
   }
 }
 
@@ -142,9 +179,11 @@ const filterControlBindings = computed(() => ({
   genreRest: genreRest.value,
   hasActiveFilters: hasActiveFilters.value,
   adjustedFilter: adjustedFilter.value,
+  activeTagId: activeTagId.value,
   'onSelect:sort': setSortBy,
   'onSelect:decade': setDecadeFilter,
   'onSelect:genre': setGenreFilter,
+  'onSelect:tag': selectTag,
   onClear: clearAllFilters,
 }))
 
@@ -154,6 +193,7 @@ const showsEmptyLibrary = computed(() =>
     currentStatus.value,
     albums.value.length,
     hasActiveFilters.value,
+    showsTagBrowser.value,
   ),
 )
 
@@ -167,6 +207,7 @@ const showsAlbumContent = computed(() =>
     artistBrowser: showsArtistBrowser.value,
     emptyLibrary: showsEmptyLibrary.value,
     tidalFeatured: showsTidalFeatured.value,
+    tagBrowser: showsTagBrowser.value,
   }),
 )
 
@@ -233,7 +274,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
 </script>
 
 <template>
-  <div data-testid="library-view" class="h-full min-h-0 overflow-y-auto bg-white">
+  <div ref="pane" data-testid="library-view" class="h-full min-h-0 overflow-y-auto bg-white">
     <!-- On a phone the rescan control rides in the app bar instead of holding
          a place in the filter row as on wider viewports: it is a maintenance
          action, run once in a while, and the bar has the space for it. -->
@@ -428,9 +469,11 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
               :value="searchQuery"
               :placeholder="searchPlaceholder"
               :aria-label="t('library.searchLabel')"
+              :enterkeyhint="showsTagBrowser ? 'search' : undefined"
               autocomplete="off"
               class="min-h-11 w-full max-w-md rounded-lg border border-neutral-300 bg-white px-4 text-base text-neutral-900 placeholder:text-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
               @input="handleSearchInput"
+              @keydown.enter="handleSearchEnter"
             />
           </div>
 
@@ -542,8 +585,21 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         </button>
       </BottomSheet>
 
+      <TagAlbumGrid
+        v-if="showsTagBrowser"
+        :status="tagStatus"
+        :error-kind="tagErrorKind"
+        :albums="tagAlbums"
+        :has-more="tagHasMore"
+        :is-loading-more="tagIsLoadingMore"
+        :resolving-key="tagResolvingKey"
+        @load-more="loadMoreTagAlbums"
+        @retry="retryTagAlbums"
+        @album-click="handleTagAlbumClick"
+      />
+
       <div
-        v-if="currentStatus === 'loading'"
+        v-else-if="currentStatus === 'loading'"
         data-testid="loading-state"
         class="flex justify-center py-20"
       >

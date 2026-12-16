@@ -16,6 +16,7 @@ import {
   radioQueueResponse,
   savedPlaylistsResponse,
   similarArtistsResponse,
+  tagAlbumsResponse,
   tidalPlaylistsResponse,
 } from './fixtures.ts'
 
@@ -95,6 +96,21 @@ export const appScreens: readonly AppScreen[] = [
       'list-row-play-button',
       'list-row-add-to-queue-button',
       'load-more-button',
+      ...BOTTOM_CHROME_TEST_IDS,
+    ],
+  },
+  {
+    name: '/library format tag',
+    path: '/library?tag=sacd',
+    mocks: { tagAlbums: tagAlbumsResponse },
+    expectedTestIds: [
+      'source-local',
+      'browse-mode-artists',
+      'library-search-input',
+      'filter-summary',
+      'filter-summary-clear',
+      'tag-album-card',
+      'tag-albums-load-more',
       ...BOTTOM_CHROME_TEST_IDS,
     ],
   },

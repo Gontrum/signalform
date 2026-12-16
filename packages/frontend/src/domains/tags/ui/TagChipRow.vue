@@ -6,6 +6,7 @@ import { CHIP_ROW_FLUSH_CLASS, chipClass } from '@/platform/ui/chips'
 
 const props = defineProps<{
   readonly activeTagId?: string
+  readonly label?: string
 }>()
 
 const emit = defineEmits<{
@@ -25,7 +26,7 @@ const toggleTag = (tagId: string): void => {
     data-testid="tag-chip-row"
     :class="CHIP_ROW_FLUSH_CLASS"
     role="group"
-    :aria-label="t('search.tagFilterLabel')"
+    :aria-label="label ?? t('search.tagFilterLabel')"
   >
     <button
       v-for="tag in TAG_VOCABULARY"

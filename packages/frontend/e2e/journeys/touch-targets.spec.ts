@@ -10,7 +10,11 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { openFilterPopover } from '../helpers/libraryFilters.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
-import { listenBrainzConfig, playingStatusResponse } from '../helpers/fixtures.ts'
+import {
+  listenBrainzConfig,
+  playingStatusResponse,
+  tagAlbumsResponse,
+} from '../helpers/fixtures.ts'
 import { appScreens, mockAppScreen, type AppScreen } from '../helpers/appScreens.ts'
 
 const MIN_TARGET_PX = 44
@@ -107,6 +111,31 @@ test.describe('Touch Target Sizes (tablet 768px)', () => {
         'genre-chip-101',
         'genre-filter-input',
         'clear-all-filters',
+      ]),
+    )
+    expect(describeViolations(filterControls)).toEqual([])
+  })
+
+  test('the open filter popover with a format tag is at least 44x44px', async ({ page }) => {
+    await setupApiMocks(page, { tagAlbums: tagAlbumsResponse })
+    await page.goto('/library?tag=sacd')
+    await openFilterPopover(page)
+
+    const controls = await measureControls(page)
+    const filterControls = controls.filter(({ testid }) =>
+      /^(filter-|library-search|tag-|clear-all)/.test(testid ?? ''),
+    )
+
+    expect(filterControls.map(({ testid }) => testid)).toEqual(
+      expect.arrayContaining([
+        'library-search-input',
+        'filter-summary',
+        'filter-summary-clear',
+        'tag-chip-sacd',
+        'tag-chip-mobile-fidelity',
+        'clear-all-filters',
+        'tag-album-card',
+        'tag-albums-load-more',
       ]),
     )
     expect(describeViolations(filterControls)).toEqual([])

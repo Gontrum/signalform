@@ -12,7 +12,7 @@ export const CHIP_ROW_FLUSH_CLASS = 'flex gap-2 overflow-x-auto sm:flex-wrap sm:
 // and the nearest ancestor with overflow-y-auto turns the right-hand overhang
 // into real horizontal scrolling of that whole pane. Such a place takes
 // CHIP_ROW_FLUSH_CLASS.
-const CHIP_ROW_EDGE_BLEED_CLASS = '-mx-4 px-4 sm:mx-0 sm:px-0'
+export const CHIP_ROW_EDGE_BLEED_CLASS = '-mx-4 px-4 sm:mx-0 sm:px-0'
 
 export const CHIP_ROW_CLASS = `${CHIP_ROW_EDGE_BLEED_CLASS} ${CHIP_ROW_FLUSH_CLASS}`
 

@@ -20,6 +20,7 @@ import {
   localTrack,
   radioQueueResponse,
   savedPlaylistsResponse,
+  tagAlbumsResponse,
   tidalAlbumSearchResult,
   tidalTrack,
 } from '../helpers/fixtures.ts'
@@ -480,6 +481,27 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
       'data-testid="sort-chip-title-az"',
       'data-testid="decade-chip-2010s"',
       'data-testid="genre-chip-101"',
+      'data-testid="clear-all-filters"',
+    ])
+  })
+
+  test('library with an active format tag, closed and with the popover open', async ({ page }) => {
+    await setupApiMocks(page, { tagAlbums: tagAlbumsResponse })
+    await page.goto('/library?tag=sacd')
+    await expect(page.getByTestId('tag-album-card')).toHaveCount(tagAlbumsResponse.albums.length)
+
+    await expectSufficientContrast(page, [
+      'data-testid="filter-summary-text"',
+      'data-testid="tag-album-title"',
+      'data-testid="tag-album-artist"',
+      'data-testid="tag-album-year"',
+      'data-testid="tag-albums-load-more"',
+    ])
+
+    await openFilterPopover(page)
+    await expectSufficientContrast(page, [
+      'data-testid="tag-chip-sacd"',
+      'data-testid="tag-chip-hdcd"',
       'data-testid="clear-all-filters"',
     ])
   })

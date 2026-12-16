@@ -94,6 +94,7 @@ export type MessageKey =
   | 'library.sort.recentlyAdded'
   | 'library.searchLabel'
   | 'library.searchPlaceholder'
+  | 'library.searchFormatPlaceholder'
   | 'library.genreFilterLabel'
   | 'library.genrePlaceholder'
   | 'library.unknownYear'
@@ -115,6 +116,8 @@ export type MessageKey =
   | 'library.decadeOlder'
   | 'library.filterSummaryNone'
   | 'library.filterSummaryAria'
+  | 'library.filterSummaryFormat'
+  | 'library.formatFilterLabel'
   | 'library.filterSheetTitle'
   | 'library.filterSheetClose'
   | 'library.filterSheetDone'
@@ -524,6 +527,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'library.sort.recentlyAdded': 'Recently added',
     'library.searchLabel': 'Search the library',
     'library.searchPlaceholder': 'Search albums and artists',
+    'library.searchFormatPlaceholder': 'Search in {format}',
     'library.genreFilterLabel': 'Filter by genre',
     'library.genrePlaceholder': 'Find a genre',
     'library.unknownYear': 'Year unknown',
@@ -547,6 +551,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'library.decadeOlder': 'Older',
     'library.filterSummaryNone': 'All albums',
     'library.filterSummaryAria': 'Sort and filter: {filters}',
+    'library.filterSummaryFormat': 'Format: {format}',
+    'library.formatFilterLabel': 'Format',
     'library.filterSheetTitle': 'Sort & filter',
     'library.filterSheetClose': 'Close sort and filter',
     'library.filterSheetDone': 'Show albums',
@@ -965,6 +971,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'library.sort.recentlyAdded': 'Kürzlich hinzugefügt',
     'library.searchLabel': 'Bibliothek durchsuchen',
     'library.searchPlaceholder': 'Alben und Künstler suchen',
+    'library.searchFormatPlaceholder': 'In {format} suchen',
     'library.genreFilterLabel': 'Nach Genre filtern',
     'library.genrePlaceholder': 'Genre finden',
     'library.unknownYear': 'Jahr unbekannt',
@@ -988,6 +995,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'library.decadeOlder': 'Älter',
     'library.filterSummaryNone': 'Alle Alben',
     'library.filterSummaryAria': 'Sortieren und filtern: {filters}',
+    'library.filterSummaryFormat': 'Format: {format}',
+    'library.formatFilterLabel': 'Format',
     'library.filterSheetTitle': 'Sortieren & filtern',
     'library.filterSheetClose': 'Sortieren und filtern schließen',
     'library.filterSheetDone': 'Alben anzeigen',

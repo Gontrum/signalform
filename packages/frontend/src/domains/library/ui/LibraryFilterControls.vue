@@ -3,7 +3,8 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import type { LibraryGenre } from '../shell/useLibraryBrowser'
 import { useI18nStore } from '@/app/i18nStore'
 import FilterAdjustedMessage from './FilterAdjustedMessage.vue'
-import { CHIP_ROW_CLASS, chipClass } from '@/platform/ui/chips'
+import TagChipRow from '@/domains/tags/ui/TagChipRow.vue'
+import { CHIP_ROW_CLASS, CHIP_ROW_EDGE_BLEED_CLASS, chipClass } from '@/platform/ui/chips'
 import {
   chipRevealScrollLeft,
   findGenreName,
@@ -22,12 +23,14 @@ const props = defineProps<{
   readonly genreRest: readonly LibraryGenre[]
   readonly hasActiveFilters: boolean
   readonly adjustedFilter: FilterField | null
+  readonly activeTagId?: string
 }>()
 
 const emit = defineEmits<{
   (event: 'select:sort', sort: SortOption): void
   (event: 'select:decade', decade: DecadeFilter): void
   (event: 'select:genre', genreId: number | null): void
+  (event: 'select:tag', tagId: string | undefined): void
   (event: 'clear'): void
 }>()
 
@@ -92,6 +95,7 @@ const revealActiveChip = (row: HTMLElement | null): void => {
 const sortRow = useTemplateRef<HTMLElement>('sortRow')
 const decadeRow = useTemplateRef<HTMLElement>('decadeRow')
 const genreRow = useTemplateRef<HTMLElement>('genreRow')
+const tagRow = useTemplateRef<InstanceType<typeof TagChipRow>>('tagRow')
 
 // The rows outlive every reload, so this fires once per row when it first
 // appears — which is the only moment a restored filter can sit past the fold;
@@ -99,12 +103,21 @@ const genreRow = useTemplateRef<HTMLElement>('genreRow')
 watch(sortRow, revealActiveChip, { flush: 'post' })
 watch(decadeRow, revealActiveChip, { flush: 'post' })
 watch(genreRow, revealActiveChip, { flush: 'post' })
+watch(
+  tagRow,
+  (row) => {
+    const element: unknown = row?.$el
+    revealActiveChip(element instanceof HTMLElement ? element : null)
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
   <div data-testid="sort-controls" class="space-y-2 sm:space-y-3">
     <!-- Sort chips -->
     <div
+      v-if="activeTagId === undefined"
       ref="sortRow"
       data-testid="sort-chip-row"
       :class="CHIP_ROW_CLASS"
@@ -126,6 +139,7 @@ watch(genreRow, revealActiveChip, { flush: 'post' })
 
     <!-- Decade filter chips -->
     <div
+      v-if="activeTagId === undefined"
       ref="decadeRow"
       data-testid="decade-chip-row"
       :class="CHIP_ROW_CLASS"
@@ -147,7 +161,7 @@ watch(genreRow, revealActiveChip, { flush: 'post' })
 
     <!-- Genre filter: the most common genres as chips, everything else
          through the native datalist autocomplete. -->
-    <div v-if="allGenres.length > 0" class="space-y-2">
+    <div v-if="activeTagId === undefined && allGenres.length > 0" class="space-y-2">
       <div
         v-if="showGenreChips"
         ref="genreRow"
@@ -184,6 +198,14 @@ watch(genreRow, revealActiveChip, { flush: 'post' })
         <option v-for="genre in allGenres" :key="genre.id" :value="genre.name" />
       </datalist>
     </div>
+
+    <TagChipRow
+      ref="tagRow"
+      :class="CHIP_ROW_EDGE_BLEED_CLASS"
+      :active-tag-id="activeTagId"
+      :label="t('library.formatFilterLabel')"
+      @select="(tagId) => emit('select:tag', tagId)"
+    />
 
     <!-- Clear all filters -->
     <button
