@@ -224,6 +224,7 @@ describe('LibraryView — the merged controls row', () => {
     const row = wrapper.find(ROW).element
     expect(rowOf(wrapper, 'source-selector')).toBe(row)
     expect(rowOf(wrapper, 'browse-mode-toggle')).toBe(row)
+    expect(rowOf(wrapper, 'library-playlists-link')).toBe(row)
     expect(rowOf(wrapper, 'view-toggle')).toBe(row)
   })
 })

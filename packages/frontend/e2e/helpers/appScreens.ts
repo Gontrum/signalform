@@ -70,6 +70,7 @@ export const appScreens: readonly AppScreen[] = [
     path: '/library',
     mocks: { libraryAlbums: pagedLibraryAlbumsResponse },
     expectedTestIds: [
+      'library-playlists-link',
       'rescan-library-button',
       'source-local',
       'browse-mode-artists',

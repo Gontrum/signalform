@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
@@ -194,6 +195,9 @@ const segmentClass = (isActive: boolean): readonly string[] => [
   isActive ? 'bg-neutral-900 text-white' : 'text-neutral-500 hover:text-neutral-900',
 ]
 
+const PLAYLISTS_LINK_CLASS =
+  'flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap px-2 text-sm font-medium text-accent-600 transition-colors hover:text-accent-700'
+
 // Only the active tab is Tab-reachable (roving tabindex, bound in the template
 // via :tabindex on both buttons); the arrow keys move focus and activate.
 const handleSourceTabKeydown = (event: KeyboardEvent): void => {
@@ -229,6 +233,13 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
          once in a while, and the bar has the space for it. -->
     <PageHeader v-if="isPhone" :title="t('nav.library')">
       <template #trailing>
+        <RouterLink
+          to="/playlists"
+          data-testid="library-playlists-link"
+          :class="[PLAYLISTS_LINK_CLASS, '-outline-offset-2']"
+        >
+          {{ t('playlists.title') }}
+        </RouterLink>
         <button
           v-if="activeSource === 'local'"
           type="button"
@@ -352,13 +363,23 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           </button>
         </div>
 
+        <RouterLink
+          v-if="!isPhone"
+          to="/playlists"
+          data-testid="library-playlists-link"
+          :class="PLAYLISTS_LINK_CLASS"
+        >
+          {{ t('playlists.title') }}
+        </RouterLink>
+
         <!-- View toggle (shared — single instance for both sources). The one
              control here that is pure icon, so it is the one that gives up its
              bordered box on a phone; both buttons stay, at full 44px height.
-             ml-auto, not justify-end on the row: on Tidal it is the only child
-             after the tabs and must still sit right. It carries the branch
-             condition the album list gets from its `v-else`, and in artist
-             mode it goes away entirely — that list is text, it has no grid. -->
+             ml-auto, not justify-end on the row: the controls before it stay
+             left and it sits right, whichever of them are rendered. It carries
+             the branch condition the album list gets from its `v-else`, and in
+             artist mode it goes away entirely — that list is text, it has no
+             grid. -->
         <div
           v-if="showsAlbumContent"
           data-testid="view-toggle"

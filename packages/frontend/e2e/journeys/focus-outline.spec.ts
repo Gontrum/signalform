@@ -67,6 +67,7 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
   },
   '/library grid': {
     both: [
+      'library-playlists-link',
       'rescan-library-button',
       'source-local',
       'browse-mode-artists',

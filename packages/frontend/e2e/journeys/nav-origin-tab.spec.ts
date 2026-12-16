@@ -55,6 +55,18 @@ test.describe('Origin tab on phone (375px)', () => {
     await expectInactive(page, 'bottom-nav-search')
   })
 
+  test('the playlists screen opened from the library keeps the library tab', async ({ page }) => {
+    await setupApiMocks(page)
+    await page.goto('/library')
+    await page.getByTestId('library-playlists-link').click()
+    await expect(page.getByTestId('playlists-view')).toBeVisible()
+    await expect(page.getByTestId('library-view')).toHaveCount(0)
+
+    await expectActive(page, 'bottom-nav-library')
+    await expectInactive(page, 'bottom-nav-queue')
+    await expectInactive(page, 'bottom-nav-search')
+  })
+
   test('the playlists screen opened from the queue keeps the queue tab', async ({ page }) => {
     await setupApiMocks(page)
     await page.goto('/queue')
