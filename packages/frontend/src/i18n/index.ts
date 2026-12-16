@@ -136,6 +136,7 @@ export type MessageKey =
   | 'queue.nowPlayingLabel'
   | 'settings.section.integration'
   | 'settings.section.experience'
+  | 'settings.section.artistImagesAndTags'
   | 'settings.section.advanced'
   | 'settings.error.loadFailed'
   | 'settings.error.saveFailed'
@@ -323,7 +324,6 @@ export type MessageKey =
   | 'source.tooltip.qobuz'
   | 'source.tooltip.tidal'
   | 'source.tooltip.unknown'
-  | 'settings.apiKeysSection'
   | 'settings.fanartKeyLabel'
   | 'settings.discogsTokenLabel'
   | 'settings.discogsTokenHint'
@@ -536,8 +536,9 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'setup.keysTitle': 'API keys',
     'setup.doneTitle': 'All set',
     'setup.finish': 'Start listening',
-    'settings.section.integration': 'Integrations',
-    'settings.section.experience': 'Experience',
+    'settings.section.integration': 'Music server',
+    'settings.section.experience': 'Player',
+    'settings.section.artistImagesAndTags': 'Artist images & tags',
     'settings.section.advanced': 'Advanced',
     'settings.error.loadFailed': 'Settings could not be loaded.',
     'settings.error.saveFailed': 'Saving settings failed.',
@@ -729,7 +730,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'source.tooltip.qobuz': 'Streaming from Qobuz',
     'source.tooltip.tidal': 'Streaming from Tidal',
     'source.tooltip.unknown': 'Source unknown',
-    'settings.apiKeysSection': 'API Keys',
     'settings.fanartKeyLabel': 'Fanart.tv API Key',
     'settings.discogsTokenLabel': 'Discogs Token',
     'settings.discogsTokenHint': 'Optional. Increases the rate limit for tag imports.',
@@ -753,7 +753,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
       'No ListenBrainz account for this profile. Plays are not scrobbled, and loves and personal radio are unavailable.',
     'settings.profileNoListenBrainzToken':
       'No ListenBrainz token for this profile. Plays are not scrobbled, and loves are unavailable.',
-    'settings.profileUsesGlobalListenBrainz': 'Uses the shared ListenBrainz account from API Keys.',
+    'settings.profileUsesGlobalListenBrainz':
+      'Uses the shared ListenBrainz account from the ListenBrainz section.',
     'settings.profileThisIsMe': 'This is me',
     'settings.profileDelete': 'Delete profile',
     'settings.profileDeleteConfirm': 'Delete?',
@@ -947,8 +948,9 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'setup.keysTitle': 'API-Schlüssel',
     'setup.doneTitle': 'Fertig',
     'setup.finish': "Los geht's",
-    'settings.section.integration': 'Integrationen',
-    'settings.section.experience': 'Erlebnis',
+    'settings.section.integration': 'Musikserver',
+    'settings.section.experience': 'Player',
+    'settings.section.artistImagesAndTags': 'Künstlerbilder & Tags',
     'settings.section.advanced': 'Erweitert',
     'settings.error.loadFailed': 'Einstellungen konnten nicht geladen werden.',
     'settings.error.saveFailed': 'Das Speichern der Einstellungen ist fehlgeschlagen.',
@@ -1142,7 +1144,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'source.tooltip.qobuz': 'Wird von Qobuz gestreamt',
     'source.tooltip.tidal': 'Wird von Tidal gestreamt',
     'source.tooltip.unknown': 'Quelle unbekannt',
-    'settings.apiKeysSection': 'API-Schlüssel',
     'settings.fanartKeyLabel': 'Fanart.tv-API-Schlüssel',
     'settings.discogsTokenLabel': 'Discogs-Token',
     'settings.discogsTokenHint': 'Optional. Erhöht das Rate-Limit beim Tag-Import.',
@@ -1168,7 +1169,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.profileNoListenBrainzToken':
       'Kein ListenBrainz-Token für dieses Profil. Wiedergaben werden nicht gescrobbelt, Loves sind nicht verfügbar.',
     'settings.profileUsesGlobalListenBrainz':
-      'Nutzt den gemeinsamen ListenBrainz-Account aus den API-Schlüsseln.',
+      'Nutzt den gemeinsamen ListenBrainz-Account aus dem Abschnitt „ListenBrainz“.',
     'settings.profileThisIsMe': 'Das bin ich',
     'settings.profileDelete': 'Profil löschen',
     'settings.profileDeleteConfirm': 'Wirklich löschen?',

@@ -9,7 +9,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
-import { playingStatusResponse } from '../helpers/fixtures.ts'
+import { listenBrainzConfig, playingStatusResponse } from '../helpers/fixtures.ts'
 import { appScreens, mockAppScreen, type AppScreen } from '../helpers/appScreens.ts'
 
 const MIN_TARGET_PX = 44
@@ -286,6 +286,30 @@ test.describe('Touch Target Sizes (phone 375px)', () => {
     const measuredTestIds = controls.map(({ testid }) => testid)
     expect(measuredTestIds).toEqual(expect.arrayContaining([...screen.expectedTestIds]))
     expect(describeViolations(controls)).toEqual([])
+  })
+
+  test('the discovery slider in /settings takes taps across 44px', async ({ page }) => {
+    await setupApiMocks(page, { config: listenBrainzConfig })
+    await page.goto('/settings')
+    const slider = page.getByTestId('discovery-slider')
+    await expect(slider).toHaveValue('30')
+    await slider.scrollIntoViewIfNeeded()
+
+    const { width, height } = await slider.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      return { width: box.width, height: box.height }
+    })
+    expect(height).toBeGreaterThanOrEqual(MIN_TARGET_PX)
+
+    for (const { y, x, isExpected } of [
+      { y: 2, x: width * 0.75, isExpected: (level: number) => level > 65 && level < 85 },
+      { y: height - 2, x: width * 0.1, isExpected: (level: number) => level < 20 },
+    ]) {
+      await slider.click({ position: { x, y } })
+      await expect
+        .poll(async () => isExpected(Number(await slider.inputValue())), { message: `tap at ${y}` })
+        .toBe(true)
+    }
   })
 
   test('server and player options in /settings are at least 44x44px', async ({ page }) => {

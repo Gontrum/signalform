@@ -207,7 +207,7 @@ describe('SettingsView — profiles', () => {
 
       expect(row(wrapper, 0).find('[data-testid="user-no-listenbrainz"]').exists()).toBe(false)
       expect(row(wrapper, 0).find('[data-testid="user-uses-global-listenbrainz"]').text()).toBe(
-        'Uses the shared ListenBrainz account from API Keys.',
+        'Uses the shared ListenBrainz account from the ListenBrainz section.',
       )
     })
 
@@ -215,7 +215,7 @@ describe('SettingsView — profiles', () => {
       const wrapper = await mountView([inna], 'de')
 
       expect(row(wrapper, 0).find('[data-testid="user-uses-global-listenbrainz"]').text()).toBe(
-        'Nutzt den gemeinsamen ListenBrainz-Account aus den API-Schlüsseln.',
+        'Nutzt den gemeinsamen ListenBrainz-Account aus dem Abschnitt „ListenBrainz“.',
       )
     })
   })

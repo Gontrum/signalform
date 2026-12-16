@@ -1,5 +1,5 @@
 /**
- * Settings — the API key section heading and its four field labels.
+ * Settings — the headings and labels of the credential fields.
  * "Fanart.tv", "Discogs", "ListenBrainz" and "API" are names and stay put;
  * only the German compound around them changes.
  *
@@ -71,10 +71,18 @@ const mountView = async (language: Language): Promise<VueWrapper> => {
   return wrapper
 }
 
+const sectionHeadingOf = (wrapper: VueWrapper, testId: string): string | undefined =>
+  wrapper
+    .get(`[data-testid="${testId}"]`)
+    .element.closest('section')
+    ?.querySelector('h2')
+    ?.textContent?.trim()
+
 const apiKeyTexts = (
   wrapper: VueWrapper,
 ): {
-  readonly heading: string | undefined
+  readonly imagesAndTagsHeading: string | undefined
+  readonly listenBrainzHeading: string | undefined
   readonly fanartKey: string
   readonly discogsToken: string
   readonly discogsHint: string
@@ -82,10 +90,8 @@ const apiKeyTexts = (
   readonly listenBrainzToken: string
   readonly listenBrainzHint: string
 } => ({
-  heading: wrapper
-    .findAll('h2')
-    .map((h) => h.text())
-    .find((text) => text.includes('API')),
+  imagesAndTagsHeading: sectionHeadingOf(wrapper, 'fanart-key-input'),
+  listenBrainzHeading: sectionHeadingOf(wrapper, 'listenbrainz-token-input'),
   fanartKey: wrapper.find('label[for="fanart-key"]').text(),
   discogsToken: wrapper.find('label[for="discogs-token"]').text(),
   discogsHint: wrapper.find('label[for="discogs-token"] ~ p').text(),
@@ -94,15 +100,16 @@ const apiKeyTexts = (
   listenBrainzHint: wrapper.find('label[for="listenbrainz-token"] ~ p').text(),
 })
 
-describe('SettingsView — API key section labels', () => {
+describe('SettingsView — credential section labels', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     isPhone.value = false
   })
 
-  it('names the section and its fields in English', async () => {
+  it('names the sections and their fields in English', async () => {
     expect(apiKeyTexts(await mountView('en'))).toEqual({
-      heading: 'API Keys',
+      imagesAndTagsHeading: 'Artist images & tags',
+      listenBrainzHeading: 'ListenBrainz',
       fanartKey: 'Fanart.tv API Key',
       discogsToken: 'Discogs Token',
       discogsHint: 'Optional. Increases the rate limit for tag imports.',
@@ -112,9 +119,10 @@ describe('SettingsView — API key section labels', () => {
     })
   })
 
-  it('names the section and its fields in German without renaming the services', async () => {
+  it('names the sections and their fields in German without renaming the services', async () => {
     expect(apiKeyTexts(await mountView('de'))).toEqual({
-      heading: 'API-Schlüssel',
+      imagesAndTagsHeading: 'Künstlerbilder & Tags',
+      listenBrainzHeading: 'ListenBrainz',
       fanartKey: 'Fanart.tv-API-Schlüssel',
       discogsToken: 'Discogs-Token',
       discogsHint: 'Optional. Erhöht das Rate-Limit beim Tag-Import.',

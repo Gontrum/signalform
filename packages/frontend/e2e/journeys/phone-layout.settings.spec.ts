@@ -1,5 +1,10 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
+import {
+  expectNoInnerHorizontalOverflow,
+  expectVerticallyReachable,
+  findVerticalScrollers,
+} from '../helpers/phoneLayout.ts'
 
 const HOST = 'music-server.local'
 const PORT = '49152'
@@ -93,7 +98,7 @@ test.describe('Settings on a 375px phone', () => {
     expect(controls.filter(({ fontSize }) => fontSize < MIN_FONT_PX)).toEqual([])
   })
 
-  test('connection, player, language and API key controls are at least 44px high', async ({
+  test('connection, player, language, credential and setup controls are at least 44px high', async ({
     page,
   }) => {
     await openGermanSettings(page)
@@ -124,6 +129,20 @@ test.describe('Settings on a 375px phone', () => {
       .getByTestId('discover-button')
       .evaluate((el) => el.getBoundingClientRect().top)
     expect(buttonTop).toBeGreaterThanOrEqual(hostBottom)
+  })
+
+  test('save, setup and version are reachable in the one vertical scroller', async ({ page }) => {
+    await openGermanSettings(page)
+    await expect(page.getByTestId('save-button')).toHaveText('Einstellungen speichern')
+    await expect(page.getByTestId('run-setup-button')).toHaveText(
+      'Setup-Assistent erneut ausführen',
+    )
+
+    for (const testId of ['save-button', 'run-setup-button', 'app-version']) {
+      await expectVerticallyReachable(page, `[data-testid="${testId}"]`, 'settings')
+    }
+    expect(await findVerticalScrollers(page)).toEqual(['settings-view'])
+    await expectNoInnerHorizontalOverflow(page, 'settings')
   })
 
   test('the settings scroller does not scroll sideways', async ({ page }) => {

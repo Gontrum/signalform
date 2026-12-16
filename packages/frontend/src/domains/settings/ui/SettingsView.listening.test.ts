@@ -93,18 +93,37 @@ describe('SettingsView — global ListenBrainz account', () => {
     vi.mocked(updateConfig).mockResolvedValue(ok(baseConfig))
   })
 
-  it('renders the settings sections followed by profiles', async () => {
-    const wrapper = await mountView('en')
+  it.each([
+    {
+      language: 'en',
+      headings: [
+        'Music server',
+        'Player',
+        'Language',
+        'Artist images & tags',
+        'ListenBrainz',
+        'Profiles',
+      ],
+    },
+    {
+      language: 'de',
+      headings: [
+        'Musikserver',
+        'Player',
+        'Sprache',
+        'Künstlerbilder & Tags',
+        'ListenBrainz',
+        'Profile',
+      ],
+    },
+  ] as const)(
+    'renders the settings sections followed by profiles in $language',
+    async ({ language, headings }) => {
+      const wrapper = await mountView(language)
 
-    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
-      'Integrations',
-      'Experience',
-      'Language',
-      'API Keys',
-      'ListenBrainz',
-      'Profiles',
-    ])
-  })
+      expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(headings)
+    },
+  )
 
   it('with no profiles shows only the add-profile control and no scrobble target', async () => {
     const wrapper = await mountView()

@@ -250,7 +250,7 @@ const appVersion = __APP_VERSION__
 
         <section>
           <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
-            {{ t('settings.apiKeysSection') }}
+            {{ t('settings.section.artistImagesAndTags') }}
           </h2>
 
           <div class="space-y-4">
@@ -302,7 +302,15 @@ const appVersion = __APP_VERSION__
               />
               <p class="mt-1 text-xs text-neutral-500">{{ t('settings.discogsTokenHint') }}</p>
             </div>
+          </div>
+        </section>
 
+        <section data-testid="listening-section">
+          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
+            {{ t('settings.listeningSection') }}
+          </h2>
+
+          <div class="space-y-4">
             <div>
               <label
                 class="mb-1.5 block text-xs font-medium text-neutral-700"
@@ -355,15 +363,7 @@ const appVersion = __APP_VERSION__
               />
               <p class="mt-1 text-xs text-neutral-500">{{ t('settings.listenBrainzTokenHint') }}</p>
             </div>
-          </div>
-        </section>
 
-        <section data-testid="listening-section">
-          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
-            {{ t('settings.listeningSection') }}
-          </h2>
-
-          <div class="space-y-4">
             <!-- Personal Radio toggle -->
             <div class="flex items-start justify-between gap-4" data-testid="personal-radio-row">
               <div>
@@ -412,7 +412,7 @@ const appVersion = __APP_VERSION__
                   max="100"
                   :value="personalRadioDiscovery"
                   data-testid="discovery-slider"
-                  class="flex-1"
+                  class="-my-3.5 h-11 flex-1"
                   @change="handleDiscoveryChange(Number(($event.target as HTMLInputElement).value))"
                 />
                 <span class="text-xs text-neutral-500">{{ t('settings.discoveryNew') }}</span>
@@ -471,7 +471,7 @@ const appVersion = __APP_VERSION__
           {{ t('settings.error.saveFailed') }}
         </p>
 
-        <div class="flex items-center justify-between">
+        <div>
           <button
             type="submit"
             data-testid="save-button"
@@ -481,19 +481,23 @@ const appVersion = __APP_VERSION__
             <span v-if="saving">{{ t('settings.saving') }}</span>
             <span v-else>{{ t('settings.saveButton') }}</span>
           </button>
+        </div>
+      </form>
 
+      <template v-if="!loading && !loadError">
+        <UserProfilesSection class="mt-6" />
+
+        <div class="mt-6">
           <button
             type="button"
             data-testid="run-setup-button"
-            class="min-h-11 text-sm text-neutral-500 underline hover:text-neutral-900"
+            :class="BUTTON_SECONDARY_CLASS"
             @click="runSetupWizard"
           >
             {{ t('settings.runSetupAgain') }}
           </button>
         </div>
-      </form>
-
-      <UserProfilesSection v-if="!loading && !loadError" class="mt-6" />
+      </template>
 
       <p data-testid="app-version" class="mt-8 text-center text-xs text-neutral-500">
         Signalform v{{ appVersion }}
