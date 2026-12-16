@@ -94,6 +94,34 @@ const expectNamesEllipsisedInsidePanel = async (page: Page): Promise<void> => {
   }
 }
 
+const MAX_TRANSPORT_SHIFT_PX = 44
+const SKIP_FAILURE = 'Could not skip to next track - music server did not respond in time'
+
+const failSkip = async (page: Page): Promise<void> => {
+  await page.route(
+    (url: URL) => url.pathname === '/api/playback/next',
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { message: 'Music server did not respond in time. Please try again.' },
+      }),
+  )
+}
+
+const scrolledAncestors = async (locator: Locator): Promise<readonly string[]> =>
+  await locator.evaluate((element) => {
+    const collect = (node: Element | null): readonly string[] =>
+      node === null
+        ? []
+        : [
+            ...(node.scrollTop === 0
+              ? []
+              : [`${node.getAttribute('data-testid') ?? node.tagName}: ${String(node.scrollTop)}`]),
+            ...collect(node.parentElement),
+          ]
+    return collect(element.parentElement)
+  })
+
 test.describe('Now Playing on a phone (375px)', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
@@ -164,6 +192,43 @@ for (const { name, path, width, height } of [
       for (const entry of entries) {
         await entry.click({ trial: true })
       }
+    })
+  })
+}
+
+for (const { name, path, width, height } of [
+  { name: 'phone', path: '/now-playing', width: 375, height: 812 },
+  { name: 'desktop', path: '/', width: 1280, height: 800 },
+] as const) {
+  test.describe(`Playback error (${name} ${String(width)}px)`, () => {
+    test.use({ viewport: { width, height } })
+
+    test('is fully visible above the progress bar without scrolling', async ({ page }) => {
+      await openWithLongNames(page, path)
+      await failSkip(page)
+      const transport = page.locator(TRANSPORT)
+      const transportTopBefore = (await edgesOf(transport)).top
+      await page.getByTestId('next-button').click()
+
+      const banner = page.getByTestId('playback-error')
+      await expect(banner).toContainText(SKIP_FAILURE)
+      await expect(banner).toBeInViewport({ ratio: 1 })
+      const dismiss = banner.getByRole('button', { name: 'Ausblenden' })
+      await expect(dismiss).toBeInViewport({ ratio: 1 })
+      await expect(transport).toBeInViewport({ ratio: 1 })
+      expect(await scrolledAncestors(banner)).toEqual([])
+
+      const dismissBox = await dismiss.boundingBox()
+      expect(dismissBox?.width).toBeGreaterThanOrEqual(44)
+      expect(dismissBox?.height).toBeGreaterThanOrEqual(44)
+      const shift = (await edgesOf(transport)).top - transportTopBefore
+      expect(Math.abs(shift), 'transport row shift').toBeLessThanOrEqual(MAX_TRANSPORT_SHIFT_PX)
+
+      const { top, bottom } = await edgesOf(banner)
+      await expect(page.getByTestId('source-info')).toHaveCount(0)
+      expect(top).toBeGreaterThanOrEqual((await edgesOf(page.getByTestId('track-album'))).bottom)
+      expect(bottom).toBeLessThanOrEqual((await edgesOf(page.locator(PROGRESS))).top)
+      await expectNoInnerHorizontalOverflow(page, `${name} with a playback error`)
     })
   })
 }

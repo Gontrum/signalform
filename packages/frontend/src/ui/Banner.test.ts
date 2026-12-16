@@ -79,4 +79,35 @@ describe('Banner', () => {
     expect(wrapper.attributes('data-testid')).toBe('queue-jump-error')
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['mx-4', 'mb-3']))
   })
+
+  it('stacks the action below the message by default', () => {
+    const wrapper = mount(Banner, {
+      props: { variant: 'error' },
+      slots: { default: 'Failed', action: '<button>Retry</button>' },
+    })
+
+    expect(wrapper.classes()).toContain('p-4')
+    expect(wrapper.classes()).not.toContain('flex')
+    expect(wrapper.get('button').element.parentElement?.className).toBe('mt-2')
+  })
+
+  it.each(['error', 'warning'] as const)(
+    'puts message and action in one row when a %s banner is compact',
+    (variant) => {
+      const wrapper = mount(Banner, {
+        props: { variant, compact: true },
+        slots: { default: 'Failed', action: '<button>Retry</button>' },
+      })
+
+      expect(wrapper.classes()).toEqual(
+        expect.arrayContaining(['flex', 'items-center', `bg-${variant}/10`]),
+      )
+      expect(wrapper.classes()).not.toContain('p-4')
+      expect(wrapper.get('p').classes()).toEqual(
+        expect.arrayContaining(['min-w-0', 'flex-1', `text-${variant}-content`]),
+      )
+      expect(wrapper.get('button').element.parentElement?.className).toBe('shrink-0')
+      expect(wrapper.attributes('role')).toBe('alert')
+    },
+  )
 })

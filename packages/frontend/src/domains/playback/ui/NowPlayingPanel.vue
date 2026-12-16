@@ -9,6 +9,7 @@ import Popover from '@/ui/Popover.vue'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import { useNowPlayingPanel } from '@/domains/playback/shell/useNowPlayingPanel'
 import PlaybackControls from './PlaybackControls.vue'
+import PlaybackErrorBanner from './PlaybackErrorBanner.vue'
 import VolumeControl from './VolumeControl.vue'
 import ProgressBar from './ProgressBar.vue'
 import UpNextHeading from './UpNextHeading.vue'
@@ -132,9 +133,10 @@ const albumPageAriaLabel = computed((): string =>
         <p v-else data-testid="track-album" class="text-sm text-neutral-500 truncate">
           {{ playbackStore.currentTrack?.album }}
         </p>
+        <PlaybackErrorBanner v-if="playbackStore.hasError" class="mt-2" />
         <!-- audioQuality set for Tidal tracks (inferred from URL extension via parseTidalAudioQuality) -->
         <div
-          v-if="
+          v-else-if="
             playbackStore.currentTrack?.source && playbackStore.currentTrack?.source !== 'unknown'
           "
           class="mt-2 space-y-1"
@@ -343,24 +345,10 @@ const albumPageAriaLabel = computed((): string =>
       </div>
     </EmptyState>
 
-    <!-- Error State -->
-    <Banner
-      v-if="playbackStore.hasError"
-      data-testid="playback-error"
-      variant="error"
-      class="mt-4 w-full max-w-sm"
-    >
-      {{ playbackStore.error }}
-      <template #action>
-        <button
-          type="button"
-          class="min-h-11 px-2 text-xs font-medium text-error-content underline"
-          @click="playbackStore.clearError"
-        >
-          {{ t('nowPlaying.dismissError') }}
-        </button>
-      </template>
-    </Banner>
+    <PlaybackErrorBanner
+      v-if="playbackStore.hasError && !playbackStore.hasCurrentTrack"
+      class="mt-4"
+    />
 
     <!-- LMS Connectivity Error Banner (S02) -->
     <Banner

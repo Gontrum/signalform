@@ -5,8 +5,9 @@ const props = withDefaults(
   defineProps<{
     readonly variant: 'error' | 'warning'
     readonly politeness?: 'assertive' | 'polite'
+    readonly compact?: boolean
   }>(),
-  { politeness: 'assertive' },
+  { politeness: 'assertive', compact: false },
 )
 
 const slots = useSlots()
@@ -17,12 +18,16 @@ const slots = useSlots()
 const containerClasses = computed((): string => {
   switch (props.variant) {
     case 'warning':
-      return 'rounded-lg border border-warning/30 bg-warning/10 p-4'
+      return 'rounded-lg border border-warning/30 bg-warning/10'
     case 'error':
     default:
-      return 'rounded-lg border border-error/30 bg-error/10 p-4'
+      return 'rounded-lg border border-error/30 bg-error/10'
   }
 })
+
+const layoutClasses = computed((): string =>
+  props.compact ? 'flex items-center gap-2 py-0.5 pl-3 pr-1' : 'p-4',
+)
 
 const messageClasses = computed((): string => {
   switch (props.variant) {
@@ -40,11 +45,11 @@ const hasAction = computed((): boolean => Boolean(slots.action))
 </script>
 
 <template>
-  <div :class="containerClasses" :role="role" :aria-live="props.politeness">
-    <p :class="messageClasses">
+  <div :class="[containerClasses, layoutClasses]" :role="role" :aria-live="props.politeness">
+    <p :class="[messageClasses, { 'min-w-0 flex-1 break-words': props.compact }]">
       <slot />
     </p>
-    <div v-if="hasAction" class="mt-2">
+    <div v-if="hasAction" :class="props.compact ? 'shrink-0' : 'mt-2'">
       <slot name="action" />
     </div>
   </div>
