@@ -71,14 +71,16 @@ const openLoading = async (
     language = 'en',
     tidal = false,
     artist = album.artist,
+    title = album.title,
   }: {
     readonly language?: 'en' | 'de'
     readonly tidal?: boolean
     readonly artist?: string
+    readonly title?: string
   } = {},
 ): Promise<() => void> => {
   await setupApiMocks(page, {
-    albumDetail: { ...album, artist },
+    albumDetail: { ...album, artist, title },
     config: { language },
     playbackStatus: playingStatusResponse,
   })
@@ -93,6 +95,13 @@ const openLoading = async (
   )
   return release
 }
+
+const textWidthOf = (target: Locator): Promise<number> =>
+  target.evaluate((element) => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    return range.getBoundingClientRect().width
+  })
 
 const rowsIn = (area: Locator, row: string): readonly Locator[] =>
   [0, 3].map((index) => area.getByTestId(row).nth(index))
@@ -146,7 +155,7 @@ test.describe('Album skeleton header on a phone', () => {
 
   for (const language of ['en', 'de'] as const) {
     test(`title, artist and buttons keep their place in ${language}`, async ({ page }) => {
-      const release = await openLoading(page, { language })
+      const release = await openLoading(page, { language, title: 'Animals' })
       const loading = page.getByTestId('loading-state')
       const before = await Promise.all(
         [
@@ -170,6 +179,12 @@ test.describe('Album skeleton header on a phone', () => {
           ...rowsIn(content, 'track-row'),
         ].map(settledBox),
       )
+
+      const [playButton, queueButton] = [after[2]!, after[3]!]
+      expect(
+        await textWidthOf(content.getByTestId('album-title')),
+        'a title wider than the buttons widens the centred column, which no placeholder can foresee',
+      ).toBeLessThan(queueButton.x + queueButton.width - playButton.x)
 
       const names = ['title', 'artist', 'play button', 'queue button', 'first row', 'fourth row']
       for (const [index, what] of names.entries()) {
