@@ -58,7 +58,7 @@ const addToQueueAriaLabel = computed(() =>
       @keydown.space.prevent="navigate"
     >
       <div
-        class="relative aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-accent-400 to-accent-600"
+        class="relative aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-cover-from to-cover-to"
       >
         <img
           v-if="!coverError"
@@ -90,10 +90,10 @@ const addToQueueAriaLabel = computed(() =>
       </div>
 
       <div class="mt-2 px-1">
-        <p data-testid="album-title" class="truncate text-sm font-semibold text-neutral-900">
+        <p data-testid="album-title" class="truncate text-sm font-semibold text-text">
           {{ album.title }}
         </p>
-        <p data-testid="album-artist" class="truncate text-xs text-neutral-500">
+        <p data-testid="album-artist" class="truncate text-xs text-text-faint">
           {{ album.artist }}
         </p>
       </div>
@@ -124,7 +124,7 @@ const addToQueueAriaLabel = computed(() =>
       <button
         type="button"
         data-testid="play-album-button"
-        class="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-lg hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
+        class="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-cover-ink shadow-lg hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
         :aria-label="playAriaLabel"
         @click.stop="emit('click:play', album.id)"
       >
@@ -136,7 +136,7 @@ const addToQueueAriaLabel = computed(() =>
       <button
         type="button"
         data-testid="add-album-to-queue-button"
-        class="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-neutral-900 shadow hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
+        class="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-cover-ink shadow hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
         :aria-label="addToQueueAriaLabel"
         @click.stop="emit('click:add-to-queue', album.id)"
       >

@@ -12,7 +12,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
 <template>
   <p
     data-testid="filter-adjusted-message"
-    class="text-sm text-neutral-500"
+    class="text-sm text-text-faint"
     role="status"
     aria-live="polite"
   >

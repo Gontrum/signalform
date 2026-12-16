@@ -191,7 +191,7 @@ watch(
         :placeholder="t('library.genrePlaceholder')"
         :aria-label="t('library.genreFilterLabel')"
         autocomplete="off"
-        class="min-h-11 w-full max-w-xs rounded-lg border border-neutral-300 bg-white px-4 text-base text-neutral-900 placeholder:text-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
+        class="min-h-11 w-full max-w-xs rounded-lg border border-border-strong bg-surface px-4 text-base text-text placeholder:text-text-faint disabled:cursor-not-allowed disabled:opacity-50"
         @input="handleGenreInput"
       />
       <datalist id="library-genre-options">
@@ -212,7 +212,7 @@ watch(
       v-if="hasActiveFilters"
       type="button"
       data-testid="clear-all-filters"
-      class="min-h-11 text-sm text-accent-700 underline hover:text-accent-900"
+      class="min-h-11 text-sm text-accent-strong underline hover:text-accent-strong-hover"
       @click="emit('clear')"
     >
       × {{ t('library.clearFilters') }}

@@ -340,7 +340,7 @@ describe('LibraryView', () => {
     await flushPromises()
 
     const gridBtn = context.wrapper.find('[data-testid="grid-view-button"]')
-    expect(gridBtn.classes()).toContain('bg-neutral-900')
+    expect(gridBtn.classes()).toContain('bg-selected')
   })
 
   it('switches to list view when list-view-button clicked', async () => {
@@ -371,7 +371,7 @@ describe('LibraryView', () => {
     await context.wrapper.find('[data-testid="list-view-button"]').trigger('click')
 
     const listBtn = context.wrapper.find('[data-testid="list-view-button"]')
-    expect(listBtn.classes()).toContain('bg-neutral-900')
+    expect(listBtn.classes()).toContain('bg-selected')
   })
 
   it('switches back to grid when grid-view-button clicked after list', async () => {

@@ -170,8 +170,8 @@ describe('LibraryView — view toggle and controls row', () => {
         const classes = classesOf(wrapper, testId)
         return [
           wrapper.get(`[data-testid="${testId}"]`).attributes('aria-pressed'),
-          classes.includes('bg-neutral-900'),
-          classes.includes('text-white'),
+          classes.includes('bg-selected'),
+          classes.includes('text-on-selected'),
         ] as const
       })
 

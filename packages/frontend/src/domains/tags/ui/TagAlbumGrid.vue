@@ -77,7 +77,7 @@ const albumKey = (album: TagAlbum, index: number): string =>
       <EmptyState :title="t('tags.emptyTitle')" :subtitle="t('tags.emptyDescription')">
         <template #icon>
           <svg
-            class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-neutral-500"
+            class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-text-faint"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -106,12 +106,12 @@ const albumKey = (album: TagAlbum, index: number): string =>
             data-testid="tag-album-card"
             :aria-busy="resolvingKey === albumKey(album, index)"
             :disabled="resolvingKey === albumKey(album, index)"
-            class="block w-full rounded-lg text-left cursor-pointer -outline-offset-2 hover:bg-neutral-50 disabled:cursor-wait"
+            class="block w-full rounded-lg text-left cursor-pointer -outline-offset-2 hover:bg-surface-hover disabled:cursor-wait"
             @click="emit('album-click', album, albumKey(album, index))"
           >
             <div
               data-testid="tag-album-cover"
-              class="mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-neutral-100"
+              class="mb-2 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-surface-sunken"
               :class="resolvingKey === albumKey(album, index) ? 'relative' : ''"
             >
               <img
@@ -130,13 +130,13 @@ const albumKey = (album: TagAlbum, index: number): string =>
               </span>
             </div>
 
-            <p data-testid="tag-album-title" class="truncate text-sm font-medium text-neutral-900">
+            <p data-testid="tag-album-title" class="truncate text-sm font-medium text-text">
               {{ album.title }}
             </p>
-            <p data-testid="tag-album-artist" class="truncate text-sm text-neutral-600">
+            <p data-testid="tag-album-artist" class="truncate text-sm text-text-muted">
               {{ album.artist }}
             </p>
-            <p v-if="album.year" data-testid="tag-album-year" class="text-xs text-neutral-500">
+            <p v-if="album.year" data-testid="tag-album-year" class="text-xs text-text-faint">
               {{ album.year }}
             </p>
           </button>
@@ -152,7 +152,7 @@ const albumKey = (album: TagAlbum, index: number): string =>
           type="button"
           data-testid="tag-albums-load-more"
           :disabled="isLoadingMore"
-          class="min-h-11 rounded-lg border border-neutral-200 px-6 text-sm font-medium text-neutral-600 transition-colors -outline-offset-2 hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+          class="min-h-11 rounded-lg border border-border px-6 text-sm font-medium text-text-muted transition-colors -outline-offset-2 hover:border-border-strong hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
           @click="emit('load-more')"
         >
           {{ isLoadingMore ? t('home.loading') : t('tags.loadMore') }}

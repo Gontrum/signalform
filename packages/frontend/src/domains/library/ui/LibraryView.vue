@@ -234,19 +234,18 @@ useIntersectionObserver(loadMoreTrigger, (entries) => {
 // they share one row, so they share one class. px-1.5 is what makes all three
 // controls fit a 375px phone: the four labels alone are 160px, which leaves
 // ~7px of padding per side once the view toggle and the gaps are paid for.
-const SEGMENT_GROUP_CLASS =
-  'flex flex-shrink-0 gap-1 rounded-lg border border-neutral-200 p-1 sm:gap-2'
+const SEGMENT_GROUP_CLASS = 'flex flex-shrink-0 gap-1 rounded-lg border border-border p-1 sm:gap-2'
 
 const SEGMENT_BUTTON_CLASS =
   'min-h-11 min-w-11 whitespace-nowrap rounded px-1.5 text-sm font-medium transition-colors sm:px-3'
 
 const segmentClass = (isActive: boolean): readonly string[] => [
   SEGMENT_BUTTON_CLASS,
-  isActive ? 'bg-neutral-900 text-white' : 'text-neutral-500 hover:text-neutral-900',
+  isActive ? 'bg-selected text-on-selected' : 'text-text-faint hover:text-text',
 ]
 
 const PLAYLISTS_LINK_CLASS =
-  'flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap px-2 text-sm font-medium text-accent-600 transition-colors hover:text-accent-700'
+  'flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap px-2 text-sm font-medium text-accent transition-colors hover:text-accent-strong'
 
 // Only the active tab is Tab-reachable (roving tabindex, bound in the template
 // via :tabindex on both buttons); the arrow keys move focus and activate.
@@ -277,7 +276,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
 </script>
 
 <template>
-  <div ref="pane" data-testid="library-view" class="h-full min-h-0 overflow-y-auto bg-white">
+  <div ref="pane" data-testid="library-view" class="h-full min-h-0 overflow-y-auto bg-surface">
     <!-- On a phone the rescan control rides in the app bar instead of holding
          a place in the filter row as on wider viewports: it is a maintenance
          action, run once in a while, and the bar has the space for it. -->
@@ -306,7 +305,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
       <p
         v-if="isPhone && rescanMessage"
         data-testid="rescan-message"
-        class="mb-2 text-sm text-neutral-500"
+        class="mb-2 text-sm text-text-faint"
         role="status"
         aria-live="polite"
       >
@@ -413,7 +412,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <div
           v-if="showsViewToggle"
           data-testid="view-toggle"
-          class="ml-auto flex flex-shrink-0 rounded-lg sm:border sm:border-neutral-200 sm:p-1"
+          class="ml-auto flex flex-shrink-0 rounded-lg sm:border sm:border-border sm:p-1"
         >
           <button
             type="button"
@@ -421,8 +420,8 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
             :class="[
               'flex h-11 w-11 items-center justify-center rounded transition-colors',
               viewMode === 'grid'
-                ? 'bg-neutral-900 text-white'
-                : 'text-neutral-500 hover:text-neutral-900',
+                ? 'bg-selected text-on-selected'
+                : 'text-text-faint hover:text-text',
             ]"
             :aria-label="t('library.gridView')"
             :aria-pressed="viewMode === 'grid'"
@@ -438,8 +437,8 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
             :class="[
               'flex h-11 w-11 items-center justify-center rounded transition-colors',
               viewMode === 'list'
-                ? 'bg-neutral-900 text-white'
-                : 'text-neutral-500 hover:text-neutral-900',
+                ? 'bg-selected text-on-selected'
+                : 'text-text-faint hover:text-text',
             ]"
             :aria-label="t('library.listView')"
             :aria-pressed="viewMode === 'list'"
@@ -472,7 +471,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
               :aria-label="t('library.searchLabel')"
               :enterkeyhint="showsTagBrowser ? 'search' : undefined"
               autocomplete="off"
-              class="min-h-11 w-full max-w-md rounded-lg border border-neutral-300 bg-white px-4 text-base text-neutral-900 placeholder:text-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
+              class="min-h-11 w-full max-w-md rounded-lg border border-border-strong bg-surface px-4 text-base text-text placeholder:text-text-faint disabled:cursor-not-allowed disabled:opacity-50"
               @input="handleSearchInput"
               @keydown.enter="handleSearchEnter"
             />
@@ -486,12 +485,12 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
             :aria-label="filterSummaryLabel"
             aria-haspopup="dialog"
             :aria-expanded="isFilterOpen ? 'true' : 'false'"
-            class="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-left text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
+            class="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-sm font-medium text-text-secondary transition-colors hover:border-border-hover hover:text-text"
             :class="isPhone ? 'flex-1' : ''"
             @click="isFilterOpen = true"
           >
             <svg
-              class="h-4 w-4 flex-shrink-0 text-neutral-500"
+              class="h-4 w-4 flex-shrink-0 text-text-faint"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -543,7 +542,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <p
           v-if="!isPhone && rescanMessage"
           data-testid="rescan-message"
-          class="mt-2 text-sm text-neutral-500"
+          class="mt-2 text-sm text-text-faint"
           role="status"
           aria-live="polite"
         >
@@ -609,7 +608,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
       <div
         v-else-if="currentStatus === 'error'"
         data-testid="error-state"
-        class="py-20 text-center text-neutral-500"
+        class="py-20 text-center text-text-faint"
       >
         <p class="text-lg">{{ errorMessage }}</p>
       </div>
@@ -622,17 +621,17 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <div
           v-if="showsEmptyArtists"
           data-testid="artists-empty-state"
-          class="py-12 text-center text-neutral-500"
+          class="py-12 text-center text-text-faint"
         >
           <p class="text-sm">{{ t('library.artistsEmpty') }}</p>
         </div>
 
-        <ul v-else data-testid="artist-list" class="flex flex-col divide-y divide-neutral-100">
+        <ul v-else data-testid="artist-list" class="flex flex-col divide-y divide-border-subtle">
           <li v-for="artist in artists" :key="artist.id">
             <button
               type="button"
               data-testid="artist-row"
-              class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-neutral-900 transition-colors hover:bg-neutral-50"
+              class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-text transition-colors hover:bg-surface-hover"
               @click="handleNavigateArtist(artist.name)"
             >
               <span class="truncate">{{ artist.name }}</span>
@@ -646,7 +645,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <EmptyState :title="t('library.emptyLocal')">
           <template #icon>
             <svg
-              class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-neutral-500"
+              class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-text-faint"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -669,14 +668,14 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <div
           v-if="featuredStatus === 'error'"
           data-testid="tidal-empty-state"
-          class="py-20 text-center text-neutral-500"
+          class="py-20 text-center text-text-faint"
         >
           <p class="text-lg">{{ t('library.emptyTidal') }}</p>
         </div>
 
         <!-- Featured albums grid -->
         <div v-else data-testid="featured-albums-section">
-          <h2 class="mb-4 text-lg font-semibold text-neutral-700">
+          <h2 class="mb-4 text-lg font-semibold text-text-secondary">
             {{ t('library.featuredTidal') }}
           </h2>
           <LoadingArea v-if="featuredStatus === 'loading'" data-testid="featured-loading-state">
@@ -706,7 +705,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <div
           v-if="activeSource === 'local' && albums.length === 0"
           data-testid="no-filter-results"
-          class="py-12 text-center text-neutral-500"
+          class="py-12 text-center text-text-faint"
         >
           <p class="text-sm">{{ t('library.noFilterMatch') }}</p>
         </div>
@@ -721,7 +720,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
             <h2
               v-if="row.heading !== undefined"
               data-testid="year-heading"
-              class="col-span-full text-sm font-semibold uppercase tracking-wide text-neutral-500"
+              class="col-span-full text-sm font-semibold uppercase tracking-wide text-text-faint"
             >
               {{ row.heading }}
             </h2>
@@ -735,12 +734,12 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         </div>
 
         <!-- List view -->
-        <div v-else data-testid="album-list" class="flex flex-col divide-y divide-neutral-100">
+        <div v-else data-testid="album-list" class="flex flex-col divide-y divide-border-subtle">
           <template v-for="row in albumRows" :key="row.album.id">
             <h2
               v-if="row.heading !== undefined"
               data-testid="year-heading"
-              class="pb-1 pt-4 text-sm font-semibold uppercase tracking-wide text-neutral-500"
+              class="pb-1 pt-4 text-sm font-semibold uppercase tracking-wide text-text-faint"
             >
               {{ row.heading }}
             </h2>
@@ -770,7 +769,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         <p
           v-if="loadMoreCurrentFailed"
           data-testid="load-more-error"
-          class="text-sm text-neutral-500"
+          class="text-sm text-text-faint"
           role="status"
           aria-live="polite"
         >
@@ -787,7 +786,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
       <p
         v-if="showsRecentlyAddedCapNotice"
         data-testid="recently-added-cap-notice"
-        class="mt-6 text-sm text-neutral-500"
+        class="mt-6 text-sm text-text-faint"
       >
         {{ t('library.recentlyAddedCapNotice') }}
       </p>
@@ -795,7 +794,7 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
       <p
         v-if="showsDecadeScopeNotice"
         data-testid="decade-scope-notice"
-        class="mt-6 text-sm text-neutral-500"
+        class="mt-6 text-sm text-text-faint"
       >
         {{ decadeScopeMessage }}
       </p>

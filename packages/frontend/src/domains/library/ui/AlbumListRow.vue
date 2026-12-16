@@ -34,7 +34,7 @@ const addToQueueAriaLabel = computed(() =>
 <template>
   <div
     data-testid="album-list-row"
-    class="group flex cursor-pointer items-center gap-2 sm:gap-4 rounded-lg p-3 hover:bg-neutral-50"
+    class="group flex cursor-pointer items-center gap-2 sm:gap-4 rounded-lg p-3 hover:bg-surface-hover"
     role="button"
     tabindex="0"
     @click="emit('click:navigate', album.id)"
@@ -43,7 +43,7 @@ const addToQueueAriaLabel = computed(() =>
   >
     <!-- 48px thumbnail -->
     <div
-      class="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded bg-gradient-to-br from-accent-400 to-accent-600"
+      class="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded bg-gradient-to-br from-cover-from to-cover-to"
     >
       <img
         v-if="!coverError"
@@ -74,16 +74,16 @@ const addToQueueAriaLabel = computed(() =>
 
     <!-- Text info -->
     <div class="min-w-0 flex-1">
-      <p data-testid="list-row-title" class="truncate text-sm font-medium text-neutral-900">
+      <p data-testid="list-row-title" class="truncate text-sm font-medium text-text">
         {{ album.title }}
       </p>
-      <p data-testid="list-row-artist" class="truncate text-xs text-neutral-500">
+      <p data-testid="list-row-artist" class="truncate text-xs text-text-faint">
         {{ album.artist }}
       </p>
     </div>
 
     <!-- Release year -->
-    <p data-testid="list-row-year" class="w-12 flex-shrink-0 text-right text-xs text-neutral-500">
+    <p data-testid="list-row-year" class="w-12 flex-shrink-0 text-right text-xs text-text-faint">
       {{ album.releaseYear ?? '—' }}
     </p>
 

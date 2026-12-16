@@ -10,7 +10,7 @@ const ROW_COUNT = 12
 </script>
 
 <template>
-  <div data-testid="album-list-skeleton" class="flex flex-col divide-y divide-neutral-100">
+  <div data-testid="album-list-skeleton" class="flex flex-col divide-y divide-border-subtle">
     <div v-if="hasHeading" data-testid="skeleton-heading" class="pb-1 pt-4">
       <SkeletonTextLine size="sm" bar-class="w-12" />
     </div>
