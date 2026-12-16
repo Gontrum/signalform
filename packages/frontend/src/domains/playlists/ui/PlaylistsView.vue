@@ -16,7 +16,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div data-testid="playlists-view" class="h-full min-h-0 overflow-y-auto bg-white">
+  <div data-testid="playlists-view" class="h-full min-h-0 overflow-y-auto bg-surface">
     <PageHeader ref="header" :title="t('playlists.title')" :show-back="true" />
 
     <div class="px-4 py-4 sm:px-6">

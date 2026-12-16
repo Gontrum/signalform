@@ -270,7 +270,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
         data-testid="playlist-name-input"
         :placeholder="t('playlists.namePlaceholder')"
         :aria-label="t('playlists.namePlaceholder')"
-        class="min-h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 py-2 text-base text-neutral-900"
+        class="min-h-11 min-w-0 flex-1 rounded-lg border border-border px-3 py-2 text-base text-text"
         @keyup.enter="handleSave"
       />
       <button
@@ -296,7 +296,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
 
     <ul v-if="playlists.length > 0" class="flex flex-col gap-1">
       <li v-for="playlist in playlists" :key="playlist.id" data-testid="playlist-row">
-        <div class="flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-neutral-50">
+        <div class="flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-surface-hover">
           <template v-if="editingId === playlist.id">
             <input
               :ref="setRenameInput"
@@ -304,7 +304,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
               type="text"
               data-testid="playlist-rename-input"
               :aria-label="renameInputAriaLabel(playlist.name)"
-              class="min-h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 py-2 text-base text-neutral-900"
+              class="min-h-11 min-w-0 flex-1 rounded-lg border border-border px-3 py-2 text-base text-text"
               @keyup.enter="confirmRename(playlist.id)"
               @keydown.esc="closeRename(playlist.id)"
             />
@@ -353,7 +353,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
           <template v-else>
             <span
               data-testid="playlist-name"
-              class="min-w-0 flex-1 truncate text-[15px] font-medium text-neutral-900"
+              class="min-w-0 flex-1 truncate text-[15px] font-medium text-text"
               >{{ playlist.name }}</span
             >
             <div class="flex shrink-0 items-center gap-0.5">
@@ -459,19 +459,19 @@ const handleTidalPlay = async (id: string): Promise<void> => {
           v-if="expandedId === playlist.id"
           :id="tracksPanelId(playlist.id)"
           data-testid="playlist-tracks"
-          class="mt-1 border-l-2 border-neutral-200 pl-3"
+          class="mt-1 border-l-2 border-border pl-3"
         >
           <p
             v-if="isTracksLoading && tracks.length === 0"
             data-testid="playlist-tracks-loading"
-            class="px-2 py-2 text-sm text-neutral-500"
+            class="px-2 py-2 text-sm text-text-faint"
           >
             {{ t('playlists.tracksLoading') }}
           </p>
           <p
             v-else-if="tracks.length === 0"
             data-testid="playlist-tracks-empty"
-            class="px-2 py-2 text-sm text-neutral-500"
+            class="px-2 py-2 text-sm text-text-faint"
           >
             {{ t('playlists.tracksEmpty') }}
           </p>
@@ -481,24 +481,24 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                 v-for="track in tracks"
                 :key="track.index"
                 data-testid="playlist-track-row"
-                class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-neutral-50"
+                class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-surface-hover"
               >
                 <span class="min-w-0 flex-1">
                   <span
                     data-testid="playlist-track-title"
-                    class="block truncate text-sm text-neutral-900"
+                    class="block truncate text-sm text-text"
                     >{{ track.title }}</span
                   >
                   <span
                     data-testid="playlist-track-artist"
-                    class="block truncate text-xs text-neutral-500"
+                    class="block truncate text-xs text-text-faint"
                     >{{ track.artist }}</span
                   >
                 </span>
                 <span
                   v-if="track.duration !== undefined"
                   data-testid="playlist-track-duration"
-                  class="shrink-0 text-xs tabular-nums text-neutral-500"
+                  class="shrink-0 text-xs tabular-nums text-text-faint"
                   >{{ formatSeconds(track.duration) }}</span
                 >
                 <button
@@ -529,19 +529,19 @@ const handleTidalPlay = async (id: string): Promise<void> => {
         </div>
       </li>
     </ul>
-    <p v-else-if="!listFailed" data-testid="playlists-empty" class="text-sm text-neutral-500">
+    <p v-else-if="!listFailed" data-testid="playlists-empty" class="text-sm text-text-faint">
       {{ t('playlists.empty') }}
     </p>
 
-    <div data-testid="tidal-playlists-section" class="mt-6 border-t border-neutral-200 pt-4">
-      <h2 class="mb-3 text-base font-semibold text-neutral-900">
+    <div data-testid="tidal-playlists-section" class="mt-6 border-t border-border pt-4">
+      <h2 class="mb-3 text-base font-semibold text-text">
         {{ t('playlists.tidal.heading') }}
       </h2>
 
       <p
         v-if="tidalIsLoading"
         data-testid="tidal-playlists-loading"
-        class="text-sm text-neutral-500"
+        class="text-sm text-text-faint"
       >
         {{ t('playlists.tidal.loading') }}
       </p>
@@ -556,13 +556,13 @@ const handleTidalPlay = async (id: string): Promise<void> => {
       <p
         v-else-if="tidalPlaylists.length === 0"
         data-testid="tidal-playlists-empty"
-        class="text-sm text-neutral-500"
+        class="text-sm text-text-faint"
       >
         {{ t('playlists.tidal.empty') }}
       </p>
       <ul v-else class="flex flex-col gap-1">
         <li v-for="playlist in tidalPlaylists" :key="playlist.id" data-testid="tidal-playlist-row">
-          <div class="flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-neutral-50">
+          <div class="flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-surface-hover">
             <img
               v-if="playlist.coverArtUrl"
               :src="playlist.coverArtUrl"
@@ -573,7 +573,7 @@ const handleTidalPlay = async (id: string): Promise<void> => {
             <div
               v-else
               aria-hidden="true"
-              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-accent-400 to-accent-600 text-white"
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cover-from to-cover-to text-white"
             >
               <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -588,13 +588,13 @@ const handleTidalPlay = async (id: string): Promise<void> => {
             <span class="min-w-0 flex-1">
               <span
                 data-testid="tidal-playlist-name"
-                class="block truncate text-[15px] font-medium text-neutral-900"
+                class="block truncate text-[15px] font-medium text-text"
                 >{{ playlist.name }}</span
               >
               <span
                 v-if="tidalExpandedId === playlist.id && tidalTrackCount !== undefined"
                 data-testid="tidal-playlist-count"
-                class="block truncate text-xs text-neutral-500"
+                class="block truncate text-xs text-text-faint"
                 >{{ tidalTrackCountLabel }}</span
               >
             </span>
@@ -659,19 +659,19 @@ const handleTidalPlay = async (id: string): Promise<void> => {
             v-if="tidalExpandedId === playlist.id"
             :id="tidalTracksPanelId(playlist.id)"
             data-testid="tidal-playlist-tracks"
-            class="mt-1 border-l-2 border-neutral-200 pl-3"
+            class="mt-1 border-l-2 border-border pl-3"
           >
             <p
               v-if="tidalIsTracksLoading && tidalTracks.length === 0"
               data-testid="tidal-playlist-tracks-loading"
-              class="px-2 py-2 text-sm text-neutral-500"
+              class="px-2 py-2 text-sm text-text-faint"
             >
               {{ t('playlists.tidal.tracksLoading') }}
             </p>
             <p
               v-else-if="tidalTracks.length === 0"
               data-testid="tidal-playlist-tracks-empty"
-              class="px-2 py-2 text-sm text-neutral-500"
+              class="px-2 py-2 text-sm text-text-faint"
             >
               {{ t('playlists.tidal.tracksEmpty') }}
             </p>
@@ -681,17 +681,17 @@ const handleTidalPlay = async (id: string): Promise<void> => {
                   v-for="track in tidalTracks"
                   :key="track.id"
                   data-testid="tidal-playlist-track-row"
-                  class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-neutral-50"
+                  class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-surface-hover"
                 >
                   <span
                     data-testid="tidal-playlist-track-title"
-                    class="min-w-0 flex-1 truncate text-sm text-neutral-900"
+                    class="min-w-0 flex-1 truncate text-sm text-text"
                     >{{ track.title }}</span
                   >
                   <span
                     v-if="track.duration !== undefined"
                     data-testid="tidal-playlist-track-duration"
-                    class="shrink-0 text-xs tabular-nums text-neutral-500"
+                    class="shrink-0 text-xs tabular-nums text-text-faint"
                     >{{ formatSeconds(track.duration) }}</span
                   >
                 </li>

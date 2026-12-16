@@ -134,29 +134,29 @@ const errorKey = computed<MessageKey>(() => {
 })
 
 const segmentClass = (active: boolean): readonly string[] => [
-  'flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-accent-600',
-  active ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-100',
+  'flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-accent',
+  active ? 'bg-selected text-on-selected' : 'text-text-muted hover:bg-surface-sunken',
 ]
 
 const fieldClass =
-  'min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base text-neutral-900 disabled:opacity-50'
+  'min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base text-text disabled:opacity-50'
 
-const labelClass = 'text-xs font-medium text-neutral-700'
+const labelClass = 'text-xs font-medium text-text-secondary'
 </script>
 
 <template>
-  <div data-testid="playlist-import-section" class="mt-6 border-t border-neutral-200 pt-4">
+  <div data-testid="playlist-import-section" class="mt-6 border-t border-border pt-4">
     <button
       type="button"
       data-testid="playlist-import-toggle"
       :aria-expanded="isOpen"
       aria-controls="playlist-import-body"
-      class="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-base font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 -outline-offset-2"
+      class="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-base font-semibold text-text transition-colors hover:bg-surface-hover -outline-offset-2"
       @click="isOpen = !isOpen"
     >
       <span>{{ t('playlists.import.heading') }}</span>
       <svg
-        :class="['h-5 w-5 text-neutral-500 transition-transform', isOpen ? 'rotate-180' : '']"
+        :class="['h-5 w-5 text-text-faint transition-transform', isOpen ? 'rotate-180' : '']"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -172,7 +172,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
     <div v-if="isOpen" id="playlist-import-body">
       <fieldset class="mt-3">
         <legend class="sr-only">{{ t('playlists.import.sourceLegend') }}</legend>
-        <div class="flex gap-1 rounded-lg border border-neutral-200 p-1">
+        <div class="flex gap-1 rounded-lg border border-border p-1">
           <div class="min-w-0 flex-1">
             <input
               id="playlist-import-source-paste"
@@ -217,13 +217,13 @@ const labelClass = 'text-xs font-medium text-neutral-700'
           :disabled="isImporting"
           :placeholder="t('playlists.import.placeholder')"
           :aria-label="t('playlists.import.textAria')"
-          class="mt-3 min-h-11 w-full resize-y rounded-lg border border-neutral-300 px-3 py-2 font-mono text-base text-neutral-900 placeholder:text-neutral-500 disabled:opacity-50"
+          class="mt-3 min-h-11 w-full resize-y rounded-lg border border-border-strong px-3 py-2 font-mono text-base text-text placeholder:text-text-faint disabled:opacity-50"
         />
-        <p class="mt-1 text-xs text-neutral-500">{{ t('playlists.import.hint') }}</p>
+        <p class="mt-1 text-xs text-text-faint">{{ t('playlists.import.hint') }}</p>
         <p
           v-if="plan.truncated"
           data-testid="playlist-import-truncated"
-          class="mt-1 text-xs text-neutral-700"
+          class="mt-1 text-xs text-text-secondary"
         >
           {{ truncatedLabel }}
         </p>
@@ -256,7 +256,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
           <p
             v-if="listenBrainzHintKey !== undefined"
             data-testid="playlist-import-profile-listenbrainz-hint"
-            class="text-xs text-neutral-500"
+            class="text-xs text-text-faint"
           >
             {{ t(listenBrainzHintKey) }}
           </p>
@@ -335,10 +335,10 @@ const labelClass = 'text-xs font-medium text-neutral-700'
           type="checkbox"
           data-testid="playlist-import-save-toggle"
           :disabled="isImporting"
-          class="h-5 w-5 shrink-0 rounded border-neutral-300 text-accent-600 disabled:opacity-50"
+          class="h-5 w-5 shrink-0 rounded border-border-strong text-accent disabled:opacity-50"
         />
         <label
-          class="min-h-11 min-w-0 flex-1 py-3 text-sm text-neutral-700"
+          class="min-h-11 min-w-0 flex-1 py-3 text-sm text-text-secondary"
           for="playlist-import-save-toggle"
         >
           {{ t('playlists.import.saveToggle') }}
@@ -384,7 +384,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
         v-if="isImporting"
         data-testid="playlist-import-estimate"
         role="status"
-        class="mt-2 text-xs text-neutral-500"
+        class="mt-2 text-xs text-text-faint"
       >
         {{ estimateLabel }}
       </p>
@@ -402,27 +402,27 @@ const labelClass = 'text-xs font-medium text-neutral-700'
         v-else-if="result"
         data-testid="playlist-import-result"
         role="status"
-        class="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3"
+        class="mt-3 rounded-lg border border-border bg-canvas p-3"
       >
-        <p class="text-sm font-medium text-neutral-900">
+        <p class="text-sm font-medium text-text">
           {{ result.imported > 0 ? importedLabel : t(zeroResultKey) }}
         </p>
         <template v-if="result.imported > 0">
           <p
             data-testid="playlist-import-result-playing"
-            class="mt-1 min-w-0 truncate text-xs text-neutral-500"
+            class="mt-1 min-w-0 truncate text-xs text-text-faint"
           >
             {{ t('playlists.import.resultPlaying') }}
           </p>
           <p
             v-if="result.savedAs !== undefined"
             data-testid="playlist-import-result-saved"
-            class="mt-1 min-w-0 truncate text-xs text-neutral-500"
+            class="mt-1 min-w-0 truncate text-xs text-text-faint"
           >
             {{ savedLabel }}
           </p>
         </template>
-        <p v-if="result.skippedLines > 0" class="mt-1 text-xs text-neutral-500">
+        <p v-if="result.skippedLines > 0" class="mt-1 text-xs text-text-faint">
           {{ skippedLabel }}
         </p>
         <div v-if="result.missing.length > 0" class="mt-2">
@@ -431,7 +431,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
             data-testid="playlist-import-missing-toggle"
             :aria-expanded="isMissingOpen"
             aria-controls="playlist-import-missing"
-            class="min-h-11 text-xs font-medium text-accent-700 underline"
+            class="min-h-11 text-xs font-medium text-accent-strong underline"
             @click="isMissingOpen = !isMissingOpen"
           >
             {{ missingToggleLabel }}
@@ -446,7 +446,7 @@ const labelClass = 'text-xs font-medium text-neutral-700'
               v-for="entry in result.missing"
               :key="entry"
               data-testid="playlist-import-missing-row"
-              class="truncate text-xs text-neutral-500"
+              class="truncate text-xs text-text-faint"
             >
               {{ entry }}
             </li>
