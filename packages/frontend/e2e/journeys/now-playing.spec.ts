@@ -13,7 +13,7 @@
  * setupApiMocks). Instead, we use the HTTP status mock which the store fetches on
  * initialization — this covers the same rendering path that WebSocket events trigger.
  */
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 
 const playingTrack = {
@@ -49,6 +49,14 @@ const stoppedStatusResponse = {
   queuePreview: [],
 }
 
+const expectPlaybackState = async (
+  page: Page,
+  { action, status }: { readonly action: 'Play' | 'Pause'; readonly status: string },
+): Promise<void> => {
+  await expect(page.getByTestId('play-pause-button')).toHaveAccessibleName(action)
+  await expect(page.getByTestId('playback-controls').getByRole('status')).toHaveText(status)
+}
+
 test('Journey H.2a: Now Playing Panel shows track title, artist, and album when playing', async ({
   page,
 }) => {
@@ -65,7 +73,7 @@ test('Journey H.2a: Now Playing Panel shows track title, artist, and album when 
   await expect(page.getByTestId('track-album')).toContainText('Dark Side of the Moon')
 })
 
-test('Journey H.2b: Now Playing Panel shows "Playing" badge when status is playing', async ({
+test('Journey H.2b: Now Playing Panel offers Pause and announces playing when status is playing', async ({
   page,
 }) => {
   await setupApiMocks(page, { playbackStatus: playingStatusResponse })
@@ -73,12 +81,10 @@ test('Journey H.2b: Now Playing Panel shows "Playing" badge when status is playi
 
   await expect(page.getByTestId('now-playing-panel')).toBeVisible({ timeout: 5000 })
 
-  // "Playing" badge must be visible, "Paused" badge must not be
-  await expect(page.getByTestId('playing-badge')).toBeVisible()
-  await expect(page.getByTestId('paused-badge')).not.toBeVisible()
+  await expectPlaybackState(page, { action: 'Pause', status: 'Now Playing' })
 })
 
-test('Journey H.2c: Now Playing Panel shows "Paused" badge when status is paused', async ({
+test('Journey H.2c: Now Playing Panel offers Play and announces paused when status is paused', async ({
   page,
 }) => {
   await setupApiMocks(page, { playbackStatus: pausedStatusResponse })
@@ -86,9 +92,7 @@ test('Journey H.2c: Now Playing Panel shows "Paused" badge when status is paused
 
   await expect(page.getByTestId('now-playing-panel')).toBeVisible({ timeout: 5000 })
 
-  // "Paused" badge must be visible, "Playing" badge must not be
-  await expect(page.getByTestId('paused-badge')).toBeVisible()
-  await expect(page.getByTestId('playing-badge')).not.toBeVisible()
+  await expectPlaybackState(page, { action: 'Play', status: 'Paused' })
 })
 
 test('Journey H.2d: Now Playing Panel shows track title when status transitions from playing to paused via Pinia injection', async ({
@@ -117,8 +121,7 @@ test('Journey H.2d: Now Playing Panel shows track title when status transitions 
   // Track title must still be shown — only playback state changed
   await expect(page.getByTestId('track-title')).toHaveText('Money')
 
-  // Paused badge must now be visible
-  await expect(page.getByTestId('paused-badge')).toBeVisible()
+  await expectPlaybackState(page, { action: 'Play', status: 'Paused' })
 })
 
 test('Journey H.2e: Now Playing Panel is still rendered when status is stopped (no current track)', async ({

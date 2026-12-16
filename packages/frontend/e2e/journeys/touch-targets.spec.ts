@@ -9,6 +9,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
+import { playingStatusResponse } from '../helpers/fixtures.ts'
 import { appScreens, mockAppScreen, type AppScreen } from '../helpers/appScreens.ts'
 
 const MIN_TARGET_PX = 44
@@ -242,6 +243,32 @@ test.describe('Touch Target Sizes (phone 375px)', () => {
       expect(describeViolations(controls)).toEqual([])
     })
   }
+
+  test('the volume slider takes taps across 44px around its 4px track', async ({ page }) => {
+    await setupApiMocks(page, { playbackStatus: playingStatusResponse })
+    await page.goto('/now-playing')
+    const slider = page.getByRole('slider', { name: 'Volume slider' })
+    await expect(slider).toHaveValue('70')
+    await expect(slider).toHaveCSS('height', '4px')
+    await expect(slider).toHaveCSS('background-clip', 'content-box')
+    await slider.scrollIntoViewIfNeeded()
+
+    const { width, height } = await slider.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      return { width: box.width, height: box.height }
+    })
+    expect(height).toBeGreaterThanOrEqual(MIN_TARGET_PX)
+
+    for (const { y, x, isExpected } of [
+      { y: 2, x: width * 0.25, isExpected: (level: number) => level > 15 && level < 35 },
+      { y: height - 2, x: width * 0.9, isExpected: (level: number) => level > 80 },
+    ]) {
+      await slider.click({ position: { x, y } })
+      await expect
+        .poll(async () => isExpected(Number(await slider.inputValue())), { message: `tap at ${y}` })
+        .toBe(true)
+    }
+  })
 
   test('controls on /artist/unified with a photo are at least 44x44px', async ({ page }) => {
     const screen = appScreens.find(({ name }) => name === '/artist/unified')

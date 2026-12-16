@@ -85,6 +85,26 @@ describe('VolumeControl', () => {
     expect(slider.attributes('value')).toBe('65')
   })
 
+  it.each([0, 50, 100])('fills the track up to a volume of %i', async (volume) => {
+    const wrapper = mount(VolumeControl)
+    await flushPromises()
+    setPlaybackStoreState(usePlaybackStore(), { currentVolume: volume })
+    await wrapper.vm.$nextTick()
+
+    const { style } = wrapper.get<HTMLInputElement>('input[type="range"]').element
+    const stops = [...style.backgroundImage.matchAll(/(\d+)%/g)].map(([, stop]) => Number(stop))
+    expect(stops).toEqual([0, volume, volume, 100])
+  })
+
+  it('clips the fill to the 4px track inside a 44px hit area', () => {
+    const slider = mount(VolumeControl).get<HTMLInputElement>('input[type="range"]')
+
+    expect(slider.classes()).toEqual(
+      expect.arrayContaining(['box-content', 'h-1', 'py-5', 'bg-clip-content']),
+    )
+    expect(slider.attributes('style')).not.toMatch(/background:/)
+  })
+
   it('slider has correct min and max attributes', () => {
     const wrapper = mount(VolumeControl)
 

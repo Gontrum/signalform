@@ -29,9 +29,9 @@ router.afterEach((to, from) => {
 
 // Now Playing and the setup wizard are immersive, full-screen views: they hide
 // both the global mini-player (redundant/out of place there) and the bottom tab
-// bar, so their own chrome (back button, floating queue toggle) can own the
-// screen — like Apple Music / Spotify's now-playing screen. The mini-player's
-// track/phone visibility is still owned by the MiniPlayer component itself.
+// bar, so their own chrome can own the screen — like Apple Music / Spotify's
+// now-playing screen. The mini-player's track/phone visibility is still owned
+// by the MiniPlayer component itself.
 const isImmersiveRoute = computed(() => route.name === 'now-playing' || route.name === 'setup')
 const i18nStore = useI18nStore()
 const userStore = useUserStore()

@@ -22,7 +22,7 @@ screen puts its scrolling content in exactly **one** inner container.
 - `document.documentElement` overflow is therefore structurally always 0.
   Measuring it proves nothing. Measure the inner scroller.
 - Verify with `expectVerticallyReachable` / `expectNoInnerHorizontalOverflow`
-  in `e2e/journeys/phone-layout.spec.ts`. jsdom cannot measure geometry — a
+  in `e2e/helpers/phoneLayout.ts`. jsdom cannot measure geometry — a
   `*.layout.test.ts` class assertion is a tripwire, never the proof.
 
 ## 2. Two scrollers on one axis is a bug
@@ -138,10 +138,9 @@ drilling in and coming back is a regression the tests will not catch.
 A pushed route leaves screen-reader focus where it was. Move focus to the new
 screen's heading on entry, so a route change is perceivable without sight.
 
-**Applies to new pushed routes.** `PlaylistsView`, `AlbumDetailView` and
-`UnifiedArtistView` do this — the last one also when only the artist in the
-query changes. `NowPlayingView` predates the rule and does not. That is a known
-gap, not a licence to skip it — fix it when you next touch it.
+**Applies to every pushed route.** `PlaylistsView`, `AlbumDetailView`,
+`UnifiedArtistView` and `NowPlayingView` do this — the artist screen also when
+only the artist in the query changes.
 
 Use `PageHeader`'s exposed `focusTitle()` — the `<h1>` carries `tabindex="-1"`
 for it. Like rule 4's `:show-back`, this is the one mechanism; do not add a

@@ -101,14 +101,22 @@ describe('AlbumCover', () => {
     expect(thumbnail.attributes('decoding')).toBe('async')
   })
 
-  it('has responsive size classes on container', () => {
+  it('brings no size or margin of its own', () => {
     const wrapper = mount(AlbumCover)
-    const classes = wrapper.find('[data-testid="album-cover"]').classes()
-    expect(classes).toContain('h-30')
-    expect(classes).toContain('w-30')
-    expect(classes).toContain('md:h-40')
-    expect(classes).toContain('lg:h-50')
-    expect(classes).toContain('lg:w-50')
+    const ownSizing = wrapper
+      .get('[data-testid="album-cover"]')
+      .classes()
+      .filter((name) => /^(?:\w+:)*(?:(?:min-|max-)?[hw]|size|aspect|-?m[trblxy]?)-/.test(name))
+
+    expect(ownSizing).toEqual([])
+  })
+
+  it('takes its size and margin from the caller', () => {
+    const wrapper = mount(AlbumCover, { attrs: { class: 'mb-6 w-full max-w-72 md:w-40' } })
+
+    expect(wrapper.get('[data-testid="album-cover"]').classes()).toEqual(
+      expect.arrayContaining(['mb-6', 'w-full', 'max-w-72', 'md:w-40', 'overflow-hidden']),
+    )
   })
 
   it('has shadow-lg on container (Apple depth aesthetic)', () => {

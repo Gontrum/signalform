@@ -160,6 +160,7 @@ export type MessageKey =
   | 'nowPlaying.upNext'
   | 'nowPlaying.queueEmpty'
   | 'nowPlaying.viewFullQueue'
+  | 'nowPlaying.title'
   | 'nowPlaying.playingBadge'
   | 'nowPlaying.pausedBadge'
   | 'nowPlaying.shuffle.off'
@@ -559,6 +560,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.upNext': 'Up Next',
     'nowPlaying.queueEmpty': 'Queue is empty',
     'nowPlaying.viewFullQueue': 'View Full Queue',
+    'nowPlaying.title': 'Now Playing',
     'nowPlaying.playingBadge': 'Now Playing',
     'nowPlaying.pausedBadge': 'Paused',
     'nowPlaying.shuffle.off': 'Shuffle off',
@@ -969,6 +971,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.upNext': 'Als Nächstes',
     'nowPlaying.queueEmpty': 'Die Warteschlange ist leer',
     'nowPlaying.viewFullQueue': 'Warteschlange anzeigen',
+    'nowPlaying.title': 'Wiedergabe',
     'nowPlaying.playingBadge': 'Läuft gerade',
     'nowPlaying.pausedBadge': 'Pausiert',
     'nowPlaying.shuffle.off': 'Zufallswiedergabe aus',

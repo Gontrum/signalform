@@ -212,7 +212,6 @@ export const appScreens: readonly AppScreen[] = [
       'next-button',
       'repeat-button',
       'view-full-queue',
-      'now-playing-queue-shortcut',
     ],
   },
 ]

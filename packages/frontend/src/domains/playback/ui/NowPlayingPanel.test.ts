@@ -187,8 +187,10 @@ describe('NowPlayingPanel', () => {
     expect(albumCover.classes()).toContain('lg:w-50')
     expect(albumCover.classes()).toContain('md:h-40')
     expect(albumCover.classes()).toContain('md:w-40')
-    expect(albumCover.classes()).toContain('h-30')
-    expect(albumCover.classes()).toContain('w-30')
+    expect(albumCover.classes()).toContain('aspect-square')
+    expect(albumCover.classes()).toContain('w-full')
+    expect(albumCover.classes()).toContain('max-w-72')
+    expect(albumCover.classes()).toContain('mb-6')
   })
 
   it('placeholder album cover has responsive size classes up to 200px on large screens', async () => {

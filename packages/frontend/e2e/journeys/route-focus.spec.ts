@@ -9,6 +9,7 @@ import {
   artistEnrichmentResponse,
   artistTopTracksResponse,
   libraryAlbumsResponse,
+  playingStatusResponse,
   similarArtistsResponse,
 } from '../helpers/fixtures.ts'
 
@@ -130,3 +131,21 @@ for (const { name, width, height } of VIEWPORTS) {
     })
   })
 }
+
+test.describe('Focus on opening Now Playing (phone 375px)', () => {
+  test.use({ viewport: { width: 375, height: 812 } })
+
+  test('the mini player hands focus to the title, Tab goes on to the artist', async ({ page }) => {
+    await setupApiMocks(page, { playbackStatus: playingStatusResponse })
+    await page.goto('/library')
+    await page.getByTestId('mini-player').press('Enter')
+    await expect(page.getByTestId('library-view')).toHaveCount(0)
+
+    const title = titleOf(page, 'now-playing-view')
+    await expectFocusedWithoutRing(title)
+    await expect(title).toHaveText('Now Playing')
+
+    await page.keyboard.press('Tab')
+    await expect(page.getByTestId('track-artist')).toBeFocused()
+  })
+})

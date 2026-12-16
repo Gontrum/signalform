@@ -11,6 +11,7 @@ import { useNowPlayingPanel } from '@/domains/playback/shell/useNowPlayingPanel'
 import PlaybackControls from './PlaybackControls.vue'
 import VolumeControl from './VolumeControl.vue'
 import ProgressBar from './ProgressBar.vue'
+import UpNextHeading from './UpNextHeading.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useLoveTrack } from '@/domains/playback/shell/useLoveTrack'
 import { useSleepTimer } from '@/domains/playback/shell/useSleepTimer'
@@ -93,7 +94,11 @@ const albumPageAriaLabel = computed((): string =>
       :aria-label="t('nowPlaying.regionLabel')"
     >
       <!-- Decorative: title and artist follow as visible text below the cover. -->
-      <AlbumCover :cover-art-url="playbackStore.currentTrack?.coverArtUrl" alt="" />
+      <AlbumCover
+        :cover-art-url="playbackStore.currentTrack?.coverArtUrl"
+        alt=""
+        class="mb-6 aspect-square w-full max-w-72 md:h-40 md:w-40 lg:h-50 lg:w-50"
+      />
 
       <!-- Track Info -->
       <div class="w-full max-w-sm space-y-2">
@@ -105,7 +110,7 @@ const albumPageAriaLabel = computed((): string =>
           type="button"
           data-testid="track-artist"
           :aria-label="artistPageAriaLabel"
-          class="min-h-11 px-2 text-base text-neutral-600 truncate hover:underline hover:text-neutral-900 focus:underline focus:text-neutral-900"
+          class="min-h-11 max-w-full px-2 text-base text-neutral-600 truncate hover:underline hover:text-neutral-900 focus:underline focus:text-neutral-900"
           @click="navigateToArtist"
         >
           {{ playbackStore.currentTrack?.artist }}
@@ -118,7 +123,7 @@ const albumPageAriaLabel = computed((): string =>
           type="button"
           data-testid="track-album"
           :aria-label="albumPageAriaLabel"
-          class="min-h-11 px-2 text-sm text-neutral-500 truncate hover:underline hover:text-neutral-700 focus:underline focus:text-neutral-700"
+          class="min-h-11 max-w-full px-2 text-sm text-neutral-500 truncate hover:underline hover:text-neutral-700 focus:underline focus:text-neutral-700"
           @click="navigateToAlbum"
         >
           {{ playbackStore.currentTrack?.album }}
@@ -126,34 +131,6 @@ const albumPageAriaLabel = computed((): string =>
         <p v-else data-testid="track-album" class="text-sm text-neutral-500 truncate">
           {{ playbackStore.currentTrack?.album }}
         </p>
-        <!-- Love Button -->
-        <div v-if="canLove" class="mt-2 flex justify-center">
-          <button
-            type="button"
-            :aria-label="isLoved ? t('nowPlaying.unloveTrack') : t('nowPlaying.loveTrack')"
-            :disabled="isLoving"
-            data-testid="love-button"
-            class="min-h-11 min-w-11 flex items-center justify-center rounded-full text-neutral-500 hover:text-error focus:text-error disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            :class="{ 'text-error': isLoved }"
-            @click="toggleLove"
-          >
-            <svg
-              class="h-6 w-6"
-              :fill="isLoved ? 'currentColor' : 'none'"
-              stroke="currentColor"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-              />
-            </svg>
-          </button>
-        </div>
         <!-- audioQuality set for Tidal tracks (inferred from URL extension via parseTidalAudioQuality) -->
         <div
           v-if="
@@ -178,49 +155,102 @@ const albumPageAriaLabel = computed((): string =>
         </div>
       </div>
 
-      <!-- Playback Status Badge -->
-      <div
-        v-if="playbackStore.isCurrentlyPlaying"
-        data-testid="playing-badge"
-        class="mt-4 inline-flex items-center gap-2 rounded-full bg-accent-100 px-4 py-2 text-sm font-medium text-accent-700"
-      >
-        <!-- Animated playing icon -->
-        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M8 5v14l11-7z" />
-        </svg>
-        {{ t('nowPlaying.playingBadge') }}
+      <!-- Progress Bar -->
+      <div class="mt-4 w-full max-w-sm">
+        <ProgressBar />
       </div>
 
-      <div
-        v-else-if="playbackStore.isPaused"
-        data-testid="paused-badge"
-        class="mt-4 inline-flex items-center gap-2 rounded-full bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-600"
-      >
-        <!-- Pause icon -->
-        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
-        </svg>
-        {{ t('nowPlaying.pausedBadge') }}
+      <!-- Playback Controls -->
+      <div class="mt-2 flex items-center justify-center">
+        <PlaybackControls />
       </div>
 
-      <!-- Sleep Timer -->
-      <div class="relative mt-4 flex items-center justify-center">
+      <!-- Volume Control -->
+      <div class="mt-2 w-full max-w-sm">
+        <VolumeControl />
+      </div>
+
+      <div class="mt-2 flex items-center justify-center gap-4">
+        <!-- Sleep Timer -->
+        <div class="relative flex items-center justify-center">
+          <button
+            type="button"
+            data-testid="sleep-timer-button"
+            :aria-expanded="isSleepMenuOpen"
+            aria-haspopup="menu"
+            class="flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus:text-neutral-900 transition-colors"
+            :class="
+              isSleepTimerActive
+                ? 'bg-accent-100 text-accent-700'
+                : 'text-neutral-500 hover:text-neutral-900'
+            "
+            @click="toggleSleepMenu"
+          >
+            <svg
+              class="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"
+              />
+            </svg>
+            <span :class="{ 'sr-only': isSleepTimerActive }">{{ t('sleepTimer.label') }}</span>
+            <span v-if="isSleepTimerActive" data-testid="sleep-timer-remaining">
+              {{ formatSeconds(remainingSeconds) }}
+            </span>
+          </button>
+
+          <Popover
+            v-model:open="isSleepMenuOpen"
+            data-testid="sleep-timer-menu"
+            :aria-label="t('sleepTimer.label')"
+            panel-class="absolute bottom-full left-1/2 mb-2 flex w-40 -translate-x-1/2 flex-col"
+          >
+            <button
+              v-for="preset in sleepPresets"
+              :key="preset.minutes"
+              type="button"
+              role="menuitem"
+              :data-testid="`sleep-timer-preset-${preset.minutes}`"
+              class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
+              @click="selectSleepPreset(preset.minutes)"
+            >
+              {{ t(preset.key) }}
+            </button>
+            <button
+              v-if="isSleepTimerActive"
+              type="button"
+              role="menuitem"
+              data-testid="sleep-timer-off"
+              class="mt-1 flex min-h-11 items-center rounded-lg border-t border-neutral-100 px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
+              @click="selectSleepOff"
+            >
+              {{ t('sleepTimer.off') }}
+            </button>
+          </Popover>
+        </div>
+
+        <!-- Love Button -->
         <button
+          v-if="canLove"
           type="button"
-          data-testid="sleep-timer-button"
-          :aria-expanded="isSleepMenuOpen"
-          aria-haspopup="menu"
-          class="flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus:text-neutral-900 transition-colors"
-          :class="
-            isSleepTimerActive
-              ? 'bg-accent-100 text-accent-700'
-              : 'text-neutral-500 hover:text-neutral-900'
-          "
-          @click="toggleSleepMenu"
+          :aria-label="isLoved ? t('nowPlaying.unloveTrack') : t('nowPlaying.loveTrack')"
+          :disabled="isLoving"
+          data-testid="love-button"
+          class="min-h-11 min-w-11 flex items-center justify-center rounded-full text-neutral-500 hover:text-error focus:text-error disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          :class="{ 'text-error': isLoved }"
+          @click="toggleLove"
         >
           <svg
-            class="h-5 w-5"
-            fill="none"
+            class="h-6 w-6"
+            :fill="isLoved ? 'currentColor' : 'none'"
             stroke="currentColor"
             stroke-width="2"
             viewBox="0 0 24 24"
@@ -230,68 +260,18 @@ const albumPageAriaLabel = computed((): string =>
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
-              d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"
+              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
             />
           </svg>
-          <span :class="{ 'sr-only': isSleepTimerActive }">{{ t('sleepTimer.label') }}</span>
-          <span v-if="isSleepTimerActive" data-testid="sleep-timer-remaining">
-            {{ formatSeconds(remainingSeconds) }}
-          </span>
         </button>
-
-        <Popover
-          v-model:open="isSleepMenuOpen"
-          data-testid="sleep-timer-menu"
-          :aria-label="t('sleepTimer.label')"
-          panel-class="absolute bottom-full left-1/2 mb-2 flex w-40 -translate-x-1/2 flex-col"
-        >
-          <button
-            v-for="preset in sleepPresets"
-            :key="preset.minutes"
-            type="button"
-            role="menuitem"
-            :data-testid="`sleep-timer-preset-${preset.minutes}`"
-            class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
-            @click="selectSleepPreset(preset.minutes)"
-          >
-            {{ t(preset.key) }}
-          </button>
-          <button
-            v-if="isSleepTimerActive"
-            type="button"
-            role="menuitem"
-            data-testid="sleep-timer-off"
-            class="mt-1 flex min-h-11 items-center rounded-lg border-t border-neutral-100 px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
-            @click="selectSleepOff"
-          >
-            {{ t('sleepTimer.off') }}
-          </button>
-        </Popover>
-      </div>
-
-      <!-- Playback Controls -->
-      <div class="mt-6 flex items-center justify-center">
-        <PlaybackControls />
-      </div>
-
-      <!-- Volume Control -->
-      <div class="mt-2 w-full max-w-sm">
-        <VolumeControl />
-      </div>
-
-      <!-- Progress Bar -->
-      <div class="mt-2 w-full max-w-sm">
-        <ProgressBar />
       </div>
 
       <div
-        class="mt-4 w-full max-w-sm pb-1"
+        class="mt-4 w-full max-w-sm pb-1 text-left"
         data-testid="queue-preview"
         :aria-label="t('nowPlaying.queuePreviewLabel')"
       >
-        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-neutral-600">
-          {{ t('nowPlaying.upNext') }}
-        </h3>
+        <UpNextHeading button-testid="view-full-queue" @open="navigateToQueue" />
         <ul v-if="playbackStore.queuePreview.length > 0" class="space-y-1">
           <li
             v-for="track in playbackStore.queuePreview"
@@ -308,14 +288,6 @@ const albumPageAriaLabel = computed((): string =>
         <p v-else data-testid="queue-empty" class="text-sm text-neutral-600">
           {{ t('nowPlaying.queueEmpty') }}
         </p>
-        <button
-          type="button"
-          data-testid="view-full-queue"
-          class="mt-2 min-h-11 px-2 text-xs text-neutral-700 underline hover:text-neutral-900 focus:text-neutral-900"
-          @click="navigateToQueue"
-        >
-          {{ t('nowPlaying.viewFullQueue') }}
-        </button>
       </div>
     </div>
 
@@ -351,9 +323,7 @@ const albumPageAriaLabel = computed((): string =>
         data-testid="queued-empty-state"
         :aria-label="t('nowPlaying.queuedTracksLabel')"
       >
-        <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-neutral-600">
-          {{ t('nowPlaying.upNext') }}
-        </h3>
+        <UpNextHeading button-testid="view-full-queue-empty-state" @open="navigateToQueue" />
         <ul class="space-y-1">
           <li
             v-for="track in queuedTracks"
@@ -367,14 +337,6 @@ const albumPageAriaLabel = computed((): string =>
             </p>
           </li>
         </ul>
-        <button
-          type="button"
-          data-testid="view-full-queue-empty-state"
-          class="mt-2 min-h-11 px-2 text-xs text-neutral-700 underline hover:text-neutral-900 focus:text-neutral-900"
-          @click="navigateToQueue"
-        >
-          {{ t('nowPlaying.viewFullQueue') }}
-        </button>
       </div>
     </EmptyState>
 

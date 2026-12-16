@@ -168,7 +168,6 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       PROGRESS_THUMB,
       'view-full-queue',
     ],
-    phone: ['now-playing-queue-shortcut'],
   },
 }
 
@@ -190,11 +189,7 @@ const focusScreens: readonly AppScreen[] = [...appScreens, tagResultsScreen].map
     : screen,
 )
 
-const PHONE_ONLY_TEST_IDS: readonly string[] = [
-  ...BOTTOM_CHROME_TEST_IDS,
-  'filter-summary',
-  'now-playing-queue-shortcut',
-]
+const PHONE_ONLY_TEST_IDS: readonly string[] = [...BOTTOM_CHROME_TEST_IDS, 'filter-summary']
 
 const expectedKeys = (screen: AppScreen, viewport: ViewportName): readonly string[] => {
   const keys = keyTestIds[screen.name]
