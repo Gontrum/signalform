@@ -1,11 +1,6 @@
 @import 'tailwindcss';
 
-/* Semantic surface color — use this instead of hardcoded bg-white for dark-mode compatibility */
-:root {
-  --color-background: #ffffff;
-}
-
-/* Prevent window-level scroll — must be in main.css (base.css is not imported) */
+/* Prevent window-level scroll */
 html,
 body {
   overflow: hidden;
