@@ -80,13 +80,15 @@ const switchState = (
   track: backgrounds(byTestId(wrapper, `${name}-indicator`)),
 })
 
-const ON = { checked: 'true', track: ['bg-neutral-900'] } as const
-const OFF = { checked: 'false', track: ['bg-neutral-200'] } as const
+const ON = { checked: 'true', track: ['bg-selected'] } as const
+const OFF = { checked: 'false', track: ['bg-track'] } as const
 
 const SWITCH_TOKENS =
   'inline-flex min-h-11 w-11 shrink-0 cursor-pointer items-center rounded-lg -my-2.5 hover:opacity-90'
 const TRACK_TOKENS =
   'relative inline-flex h-6 w-11 rounded-full border-2 border-transparent transition-colors'
+const KNOB_TOKENS =
+  'pointer-events-none inline-block h-5 w-5 rounded-full shadow transition-transform'
 
 const SWITCHES = [
   { name: 'personal-radio', configKey: 'personalRadioEnabled', buttonTokens: SWITCH_TOKENS },
@@ -131,9 +133,7 @@ describe('SettingsView — button styles', () => {
       .map((element) => element.attributes('data-testid'))
     const black = form
       .findAll('button')
-      .filter((element) =>
-        element.classes().some((name) => name === 'bg-selected' || name === 'bg-neutral-900'),
-      )
+      .filter((element) => element.classes().includes('bg-selected'))
       .map((element) => element.attributes('data-testid'))
 
     expect(accented).toEqual(['save-button'])
@@ -179,6 +179,37 @@ describe('SettingsView — button styles', () => {
     await flushPromises()
     expect(switchState(wrapper, name)).toEqual(OFF)
   })
+
+  it.each(SWITCHES)(
+    'colours the track and knob of the $name switch by its state',
+    async ({ name }) => {
+      const wrapper = await mountSettings()
+      const toggle = byTestId(wrapper, `${name}-toggle`)
+      const track = byTestId(wrapper, `${name}-indicator`)
+      const knob = track.get('span')
+      const trackAndKnob = (): readonly (readonly string[])[] => [
+        sortedClasses(track),
+        sortedClasses(knob),
+      ]
+      const off = [
+        sortedTokens(TRACK_TOKENS, 'bg-track'),
+        sortedTokens(KNOB_TOKENS, 'translate-x-0 bg-white'),
+      ]
+      const on = [
+        sortedTokens(TRACK_TOKENS, 'bg-selected'),
+        sortedTokens(KNOB_TOKENS, 'translate-x-5 bg-on-selected'),
+      ]
+      expect(trackAndKnob()).toEqual(off)
+
+      await toggle.trigger('click')
+      await flushPromises()
+      expect(trackAndKnob()).toEqual(on)
+
+      await toggle.trigger('click')
+      await flushPromises()
+      expect(trackAndKnob()).toEqual(off)
+    },
+  )
 
   it('keeps the scrobbling switch disabled and off while scrobbling is not available', async () => {
     const wrapper = await mountSettings({ hasListenBrainzToken: false })

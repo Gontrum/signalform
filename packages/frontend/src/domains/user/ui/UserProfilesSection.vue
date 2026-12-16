@@ -26,15 +26,15 @@ const {
 
 <template>
   <section data-testid="users-section">
-    <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-neutral-600">
+    <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-text-muted">
       {{ t('settings.profilesSection') }}
     </h2>
-    <p class="mb-3 text-xs text-neutral-500">{{ t('settings.profilesHint') }}</p>
+    <p class="mb-3 text-xs text-text-faint">{{ t('settings.profilesHint') }}</p>
 
     <div class="space-y-4">
       <ul
         v-if="users.length > 0"
-        class="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white"
+        class="divide-y divide-border-subtle rounded-lg border border-border bg-surface"
       >
         <UserProfileCard
           v-for="user in users"
@@ -56,7 +56,7 @@ const {
 
       <form class="flex items-end gap-2" @submit.prevent="addProfile">
         <div class="min-w-0 flex-1">
-          <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="new-user-name">
+          <label class="mb-1.5 block text-xs font-medium text-text-secondary" for="new-user-name">
             {{ t('settings.profileAddLabel') }}
           </label>
           <input
@@ -66,7 +66,7 @@ const {
             maxlength="64"
             autocomplete="off"
             data-testid="new-user-input"
-            class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+            class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
           />
         </div>
         <button
@@ -82,15 +82,15 @@ const {
       <p
         v-if="scrobbleTargetName !== undefined"
         data-testid="scrobble-target"
-        class="text-xs text-neutral-500"
+        class="text-xs text-text-faint"
       >
         {{ t('settings.scrobbleTarget') }}:
-        <span class="font-medium text-neutral-700">{{ scrobbleTargetName }}</span>
+        <span class="font-medium text-text-secondary">{{ scrobbleTargetName }}</span>
       </p>
       <p
         v-else-if="scrobblesNobody"
         data-testid="scrobble-target-none"
-        class="text-xs text-neutral-500"
+        class="text-xs text-text-faint"
       >
         {{ t('settings.scrobbleTargetNone') }}
       </p>

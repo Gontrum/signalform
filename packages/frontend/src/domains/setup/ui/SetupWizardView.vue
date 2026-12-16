@@ -44,21 +44,21 @@ const connectedMessage = computed(() =>
 </script>
 
 <template>
-  <main class="flex h-full overflow-y-auto bg-neutral-50 p-6" data-testid="setup-wizard">
+  <main class="flex h-full overflow-y-auto bg-canvas p-6" data-testid="setup-wizard">
     <!-- m-auto, not items-center: items-center clips an overflowing card's top edge. -->
-    <div class="m-auto w-full max-w-lg rounded-2xl bg-white p-8 shadow-lg">
+    <div class="m-auto w-full max-w-lg rounded-2xl bg-surface p-8 shadow-lg">
       <div class="mb-8 flex items-center gap-2" data-testid="step-indicator">
         <div
           v-for="(setupStepName, index) in setupSteps"
           :key="setupStepName"
           class="h-2 flex-1 rounded-full transition-colors"
-          :class="setupSteps.indexOf(step) >= index ? 'bg-neutral-900' : 'bg-neutral-200'"
+          :class="setupSteps.indexOf(step) >= index ? 'bg-selected' : 'bg-track'"
         />
       </div>
 
       <div v-if="step === 'server'" data-testid="step-server">
-        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('setup.title') }}</h1>
-        <p class="mb-6 text-sm text-neutral-500">
+        <h1 class="mb-2 text-2xl font-bold text-text">{{ t('setup.title') }}</h1>
+        <p class="mb-6 text-sm text-text-faint">
           {{ t('setup.hint.connection') }}
         </p>
 
@@ -83,31 +83,31 @@ const connectedMessage = computed(() =>
             :key="`${server.host}:${server.port}`"
             type="button"
             data-testid="discovered-server-item"
-            class="flex w-full items-start rounded-lg border p-3 text-left hover:bg-neutral-50"
-            :class="selectedHost === server.host ? 'border-neutral-900' : 'border-neutral-200'"
+            class="flex w-full items-start rounded-lg border p-3 text-left hover:bg-surface-hover"
+            :class="selectedHost === server.host ? 'border-selected' : 'border-border'"
             @click="selectServer(server.host, server.port)"
           >
             <div>
-              <p class="text-sm font-medium text-neutral-900">{{ server.name }}</p>
-              <p class="text-xs text-neutral-500">
+              <p class="text-sm font-medium text-text">{{ server.name }}</p>
+              <p class="text-xs text-text-faint">
                 {{ server.host }}:{{ server.port }} · v{{ server.version }}
               </p>
             </div>
           </button>
         </div>
 
-        <p v-if="scanError" data-testid="scan-error" class="mb-4 text-sm text-neutral-500">
+        <p v-if="scanError" data-testid="scan-error" class="mb-4 text-sm text-text-faint">
           {{ scanError }}
         </p>
 
         <div class="mb-6 space-y-3" data-testid="manual-entry">
-          <p class="text-xs font-medium uppercase tracking-wide text-neutral-600">
+          <p class="text-xs font-medium uppercase tracking-wide text-text-muted">
             {{ t('settings.section.advanced') }}
           </p>
           <div class="flex gap-2">
             <div class="min-w-0 flex-1">
               <label
-                class="mb-1.5 block text-xs font-medium text-neutral-700"
+                class="mb-1.5 block text-xs font-medium text-text-secondary"
                 for="setup-manual-host"
                 >{{ t('settings.hostLabel') }}</label
               >
@@ -117,12 +117,12 @@ const connectedMessage = computed(() =>
                 type="text"
                 placeholder="192.168.1.100"
                 data-testid="manual-host-input"
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
               />
             </div>
             <div class="w-24 shrink-0">
               <label
-                class="mb-1.5 block text-xs font-medium text-neutral-700"
+                class="mb-1.5 block text-xs font-medium text-text-secondary"
                 for="setup-manual-port"
                 >{{ t('settings.portLabel') }}</label
               >
@@ -132,7 +132,7 @@ const connectedMessage = computed(() =>
                 type="number"
                 placeholder="9000"
                 data-testid="manual-port-input"
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
               />
             </div>
           </div>
@@ -150,8 +150,8 @@ const connectedMessage = computed(() =>
       </div>
 
       <div v-else-if="step === 'player'" data-testid="step-player">
-        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('setup.playerTitle') }}</h1>
-        <p class="mb-6 text-sm text-neutral-500">
+        <h1 class="mb-2 text-2xl font-bold text-text">{{ t('setup.playerTitle') }}</h1>
+        <p class="mb-6 text-sm text-text-faint">
           {{ t('setup.hint.player') }}
         </p>
 
@@ -173,13 +173,13 @@ const connectedMessage = computed(() =>
             :key="player.id"
             type="button"
             data-testid="player-item"
-            class="flex w-full items-center justify-between rounded-lg border p-3 text-left hover:bg-neutral-50"
-            :class="selectedPlayerId === player.id ? 'border-neutral-900' : 'border-neutral-200'"
+            class="flex w-full items-center justify-between rounded-lg border p-3 text-left hover:bg-surface-hover"
+            :class="selectedPlayerId === player.id ? 'border-selected' : 'border-border'"
             @click="selectPlayer(player)"
           >
             <div>
-              <p class="text-sm font-medium text-neutral-900">{{ player.name }}</p>
-              <p class="text-xs text-neutral-500">{{ player.model }}</p>
+              <p class="text-sm font-medium text-text">{{ player.name }}</p>
+              <p class="text-xs text-text-faint">{{ player.model }}</p>
             </div>
             <span
               v-if="player.connected"
@@ -207,15 +207,15 @@ const connectedMessage = computed(() =>
       </div>
 
       <div v-else-if="step === 'keys'" data-testid="step-keys">
-        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('setup.keysTitle') }}</h1>
-        <p class="mb-6 text-sm text-neutral-500">
+        <h1 class="mb-2 text-2xl font-bold text-text">{{ t('setup.keysTitle') }}</h1>
+        <p class="mb-6 text-sm text-text-faint">
           {{ t('setup.hint.keys') }}
         </p>
 
         <div class="mb-6 space-y-6">
           <div>
             <label
-              class="mb-1.5 block text-xs font-medium text-neutral-700"
+              class="mb-1.5 block text-xs font-medium text-text-secondary"
               for="setup-fanart-key"
               >{{ t('setup.fanartKeyLabel') }}</label
             >
@@ -225,22 +225,22 @@ const connectedMessage = computed(() =>
               type="text"
               data-testid="fanart-key-input"
               :placeholder="t('setup.fanartKeyPlaceholder')"
-              class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+              class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
             />
-            <p class="mt-1.5 text-xs text-neutral-500">
+            <p class="mt-1.5 text-xs text-text-faint">
               {{ t('setup.hint.fanart') }}
               <a
                 href="https://fanart.tv/profile/"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="underline hover:text-neutral-600"
+                class="underline hover:text-text-muted"
                 >fanart.tv/profile</a
               >.
             </p>
           </div>
           <div>
             <label
-              class="mb-1.5 block text-xs font-medium text-neutral-700"
+              class="mb-1.5 block text-xs font-medium text-text-secondary"
               for="setup-discogs-token"
               >{{ t('settings.discogsTokenLabel') }}</label
             >
@@ -250,15 +250,15 @@ const connectedMessage = computed(() =>
               type="text"
               data-testid="discogs-token-input"
               :placeholder="t('setup.discogsTokenPlaceholder')"
-              class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+              class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
             />
-            <p class="mt-1.5 text-xs text-neutral-500">
+            <p class="mt-1.5 text-xs text-text-faint">
               {{ t('setup.hint.discogs') }}
               <a
                 href="https://www.discogs.com/settings/developers"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="underline hover:text-neutral-600"
+                class="underline hover:text-text-muted"
                 >discogs.com/settings/developers</a
               >.
             </p>
@@ -294,8 +294,8 @@ const connectedMessage = computed(() =>
 
       <div v-else-if="step === 'done'" data-testid="step-done" class="text-center">
         <div class="mb-4 text-5xl">🎵</div>
-        <h1 class="mb-2 text-2xl font-bold text-neutral-900">{{ t('setup.doneTitle') }}</h1>
-        <p data-testid="setup-done-message" class="mb-8 text-sm text-neutral-500">
+        <h1 class="mb-2 text-2xl font-bold text-text">{{ t('setup.doneTitle') }}</h1>
+        <p data-testid="setup-done-message" class="mb-8 text-sm text-text-faint">
           {{ connectedMessage }}
         </p>
         <button

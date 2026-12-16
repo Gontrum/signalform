@@ -32,9 +32,7 @@ const filledButtons = (wrapper: VueWrapper): readonly (string | undefined)[] =>
   wrapper
     .findAll('button')
     .filter((element) =>
-      element
-        .classes()
-        .some((name) => ['bg-accent-fill', 'bg-selected', 'bg-neutral-900'].includes(name)),
+      element.classes().some((name) => ['bg-accent-fill', 'bg-selected'].includes(name)),
     )
     .map((element) => element.attributes('data-testid'))
 
@@ -103,7 +101,7 @@ describe('UserProfileCard — button styles', () => {
     const marker = wrapper.get('[data-testid="this-is-me-marker"]')
 
     expect(marker.element.tagName).toBe('SPAN')
-    expect(marker.classes()).toContain('border-neutral-900')
+    expect(marker.classes()).toEqual(expect.arrayContaining(['border-selected', 'text-text']))
     expect(wrapper.find('[data-testid="this-is-me-button"]').exists()).toBe(false)
   })
 })

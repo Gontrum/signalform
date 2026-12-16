@@ -11,7 +11,7 @@ vi.mock('@/platform/api/configApi', () => ({
 }))
 
 describe('SettingsView — page frame', () => {
-  it('has a white root', async () => {
+  it('has a surface-coloured root', async () => {
     setupTestEnv()
     vi.mocked(getConfig).mockResolvedValue(err({ type: 'NETWORK_ERROR', message: 'offline' }))
     const router = await createTestRouter(
@@ -24,7 +24,7 @@ describe('SettingsView — page frame', () => {
     expect(wrapper.get('[data-testid="settings-view"]').classes()).toEqual([
       'h-full',
       'overflow-y-auto',
-      'bg-white',
+      'bg-surface',
     ])
   })
 })

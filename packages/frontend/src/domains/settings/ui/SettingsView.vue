@@ -55,7 +55,7 @@ const appVersion = __APP_VERSION__
 </script>
 
 <template>
-  <div class="h-full overflow-y-auto bg-white" data-testid="settings-view">
+  <div class="h-full overflow-y-auto bg-surface" data-testid="settings-view">
     <PageHeader v-if="isPhone" :title="t('settings.title')" />
     <h1 v-else class="sr-only">{{ t('settings.title') }}</h1>
 
@@ -70,14 +70,14 @@ const appVersion = __APP_VERSION__
 
       <form v-else data-testid="settings-form" class="space-y-6" @submit.prevent="save">
         <section>
-          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
+          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-text-muted">
             {{ t('settings.section.integration') }}
           </h2>
 
           <div class="space-y-3">
             <div class="flex flex-wrap items-end gap-2 sm:flex-nowrap">
               <div class="min-w-0 flex-1">
-                <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="lms-host">
+                <label class="mb-1.5 block text-xs font-medium text-text-secondary" for="lms-host">
                   {{ t('settings.hostLabel') }}
                 </label>
                 <input
@@ -86,11 +86,11 @@ const appVersion = __APP_VERSION__
                   type="text"
                   data-testid="lms-host-input"
                   placeholder="192.168.1.100"
-                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                  class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
                 />
               </div>
               <div class="w-24">
-                <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="lms-port">
+                <label class="mb-1.5 block text-xs font-medium text-text-secondary" for="lms-port">
                   {{ t('settings.portLabel') }}
                 </label>
                 <input
@@ -99,7 +99,7 @@ const appVersion = __APP_VERSION__
                   type="number"
                   data-testid="lms-port-input"
                   placeholder="9000"
-                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                  class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
                 />
               </div>
               <button
@@ -127,7 +127,7 @@ const appVersion = __APP_VERSION__
 
             <div
               v-if="showServerDropdown && discoveredServers.length > 0"
-              class="rounded-lg border border-neutral-200 bg-white shadow-sm"
+              class="rounded-lg border border-border bg-surface shadow-sm"
               data-testid="server-dropdown"
             >
               <button
@@ -135,16 +135,16 @@ const appVersion = __APP_VERSION__
                 :key="`${server.host}:${server.port}`"
                 type="button"
                 data-testid="server-option"
-                class="flex min-h-11 w-full flex-wrap content-center items-start px-3 py-2 text-left text-sm hover:bg-neutral-50"
+                class="flex min-h-11 w-full flex-wrap content-center items-start px-3 py-2 text-left text-sm hover:bg-surface-hover"
                 @click="selectServer(server)"
               >
-                <span class="font-medium text-neutral-900">{{ server.name }}</span>
-                <span class="ml-2 text-neutral-500">{{ server.host }}:{{ server.port }}</span>
+                <span class="font-medium text-text">{{ server.name }}</span>
+                <span class="ml-2 text-text-faint">{{ server.host }}:{{ server.port }}</span>
               </button>
             </div>
 
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="lms-mac">
+              <label class="mb-1.5 block text-xs font-medium text-text-secondary" for="lms-mac">
                 {{ t('settings.lmsMacAddress') }}
               </label>
               <input
@@ -153,22 +153,22 @@ const appVersion = __APP_VERSION__
                 type="text"
                 data-testid="lms-mac-input"
                 placeholder="aa:bb:cc:dd:ee:ff"
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 font-mono text-base"
+                class="min-h-11 w-full rounded-lg border border-border px-3 py-2 font-mono text-base"
               />
-              <p class="mt-1 text-xs text-neutral-500">{{ t('settings.lmsMacAddressHint') }}</p>
+              <p class="mt-1 text-xs text-text-faint">{{ t('settings.lmsMacAddressHint') }}</p>
             </div>
           </div>
         </section>
 
         <section>
-          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
+          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-text-muted">
             {{ t('settings.section.experience') }}
           </h2>
 
           <div class="space-y-3">
             <div class="flex items-end gap-2">
               <div class="min-w-0 flex-1">
-                <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="player-id">
+                <label class="mb-1.5 block text-xs font-medium text-text-secondary" for="player-id">
                   {{ t('settings.playerIdLabel') }}
                 </label>
                 <input
@@ -177,7 +177,7 @@ const appVersion = __APP_VERSION__
                   type="text"
                   data-testid="player-id-input"
                   placeholder="aa:bb:cc:dd:ee:ff"
-                  class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base font-mono"
+                  class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base font-mono"
                 />
               </div>
               <button
@@ -207,7 +207,7 @@ const appVersion = __APP_VERSION__
 
             <div
               v-if="showPlayerDropdown && players.length > 0"
-              class="rounded-lg border border-neutral-200 bg-white shadow-sm"
+              class="rounded-lg border border-border bg-surface shadow-sm"
               data-testid="player-dropdown"
             >
               <button
@@ -215,31 +215,31 @@ const appVersion = __APP_VERSION__
                 :key="player.id"
                 type="button"
                 data-testid="player-option"
-                class="flex min-h-11 w-full flex-wrap content-center items-start px-3 py-2 text-left text-sm hover:bg-neutral-50"
+                class="flex min-h-11 w-full flex-wrap content-center items-start px-3 py-2 text-left text-sm hover:bg-surface-hover"
                 @click="selectPlayer(player)"
               >
-                <span class="font-medium text-neutral-900">{{ player.name }}</span>
-                <span class="ml-2 text-neutral-500">{{ player.model }}</span>
+                <span class="font-medium text-text">{{ player.name }}</span>
+                <span class="ml-2 text-text-faint">{{ player.model }}</span>
               </button>
             </div>
           </div>
         </section>
 
         <section>
-          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
+          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-text-muted">
             {{ t('settings.languageSection') }}
           </h2>
 
           <div class="space-y-3">
             <div class="flex flex-col gap-2">
-              <label class="text-xs font-medium text-neutral-700" for="language-select">
+              <label class="text-xs font-medium text-text-secondary" for="language-select">
                 {{ t('settings.languageLabel') }}
               </label>
               <select
                 id="language-select"
                 v-model="language"
                 data-testid="language-select"
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
               >
                 <option value="en">{{ t('settings.languageEnglish') }}</option>
                 <option value="de">{{ t('settings.languageGerman') }}</option>
@@ -249,13 +249,13 @@ const appVersion = __APP_VERSION__
         </section>
 
         <section>
-          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
+          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-text-muted">
             {{ t('settings.section.artistImagesAndTags') }}
           </h2>
 
           <div class="space-y-4">
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="fanart-key">
+              <label class="mb-1.5 block text-xs font-medium text-text-secondary" for="fanart-key">
                 {{ t('settings.fanartKeyLabel') }}
                 <span
                   v-if="hasFanartKey"
@@ -274,12 +274,15 @@ const appVersion = __APP_VERSION__
                     ? t('settings.fanartPlaceholderConfigured')
                     : t('settings.fanartPlaceholderEmpty')
                 "
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
               />
             </div>
 
             <div>
-              <label class="mb-1.5 block text-xs font-medium text-neutral-700" for="discogs-token">
+              <label
+                class="mb-1.5 block text-xs font-medium text-text-secondary"
+                for="discogs-token"
+              >
                 {{ t('settings.discogsTokenLabel') }}
                 <span
                   v-if="hasDiscogsToken"
@@ -298,22 +301,22 @@ const appVersion = __APP_VERSION__
                     ? t('settings.discogsPlaceholderConfigured')
                     : t('settings.discogsPlaceholderEmpty')
                 "
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
               />
-              <p class="mt-1 text-xs text-neutral-500">{{ t('settings.discogsTokenHint') }}</p>
+              <p class="mt-1 text-xs text-text-faint">{{ t('settings.discogsTokenHint') }}</p>
             </div>
           </div>
         </section>
 
         <section data-testid="listening-section">
-          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
+          <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-text-muted">
             {{ t('settings.listeningSection') }}
           </h2>
 
           <div class="space-y-4">
             <div>
               <label
-                class="mb-1.5 block text-xs font-medium text-neutral-700"
+                class="mb-1.5 block text-xs font-medium text-text-secondary"
                 for="listenbrainz-username"
               >
                 {{ t('settings.listenBrainzUsernameLabel') }}
@@ -326,16 +329,16 @@ const appVersion = __APP_VERSION__
                 autocapitalize="off"
                 spellcheck="false"
                 data-testid="listenbrainz-username-input"
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
               />
-              <p data-testid="listenbrainz-global-hint" class="mt-1 text-xs text-neutral-500">
+              <p data-testid="listenbrainz-global-hint" class="mt-1 text-xs text-text-faint">
                 {{ t('settings.listenBrainzGlobalHint') }}
               </p>
             </div>
 
             <div>
               <label
-                class="mb-1.5 block text-xs font-medium text-neutral-700"
+                class="mb-1.5 block text-xs font-medium text-text-secondary"
                 for="listenbrainz-token"
               >
                 {{ t('settings.listenBrainzTokenLabel') }}
@@ -359,18 +362,18 @@ const appVersion = __APP_VERSION__
                     ? t('settings.listenBrainzPlaceholderConfigured')
                     : t('settings.listenBrainzPlaceholderEmpty')
                 "
-                class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+                class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
               />
-              <p class="mt-1 text-xs text-neutral-500">{{ t('settings.listenBrainzTokenHint') }}</p>
+              <p class="mt-1 text-xs text-text-faint">{{ t('settings.listenBrainzTokenHint') }}</p>
             </div>
 
             <!-- Personal Radio toggle -->
             <div class="flex items-start justify-between gap-4" data-testid="personal-radio-row">
               <div>
-                <p class="text-sm font-medium text-neutral-900">
+                <p class="text-sm font-medium text-text">
                   {{ t('settings.personalRadio') }}
                 </p>
-                <p class="text-xs text-neutral-500">{{ t('settings.personalRadioHint') }}</p>
+                <p class="text-xs text-text-faint">{{ t('settings.personalRadioHint') }}</p>
               </div>
               <button
                 type="button"
@@ -384,11 +387,15 @@ const appVersion = __APP_VERSION__
                 <span
                   data-testid="personal-radio-indicator"
                   class="relative inline-flex h-6 w-11 rounded-full border-2 border-transparent transition-colors"
-                  :class="personalRadioEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"
+                  :class="personalRadioEnabled ? 'bg-selected' : 'bg-track'"
                 >
                   <span
-                    class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
-                    :class="personalRadioEnabled ? 'translate-x-5' : 'translate-x-0'"
+                    class="pointer-events-none inline-block h-5 w-5 rounded-full shadow transition-transform"
+                    :class="
+                      personalRadioEnabled
+                        ? 'translate-x-5 bg-on-selected'
+                        : 'translate-x-0 bg-white'
+                    "
                   />
                 </span>
               </button>
@@ -400,11 +407,11 @@ const appVersion = __APP_VERSION__
               class="space-y-2"
               data-testid="discovery-slider-section"
             >
-              <label class="text-xs font-medium text-neutral-700" for="discovery-slider">
+              <label class="text-xs font-medium text-text-secondary" for="discovery-slider">
                 {{ t('settings.discoverySlider') }}
               </label>
               <div class="flex items-center gap-2">
-                <span class="text-xs text-neutral-500">{{ t('settings.discoveryComfort') }}</span>
+                <span class="text-xs text-text-faint">{{ t('settings.discoveryComfort') }}</span>
                 <input
                   id="discovery-slider"
                   type="range"
@@ -415,7 +422,7 @@ const appVersion = __APP_VERSION__
                   class="-my-3.5 h-11 flex-1"
                   @change="handleDiscoveryChange(Number(($event.target as HTMLInputElement).value))"
                 />
-                <span class="text-xs text-neutral-500">{{ t('settings.discoveryNew') }}</span>
+                <span class="text-xs text-text-faint">{{ t('settings.discoveryNew') }}</span>
               </div>
             </div>
 
@@ -426,10 +433,10 @@ const appVersion = __APP_VERSION__
               data-testid="scrobbling-row"
             >
               <div>
-                <p class="text-sm font-medium text-neutral-900">
+                <p class="text-sm font-medium text-text">
                   {{ t('settings.scrobbling') }}
                 </p>
-                <p class="text-xs text-neutral-500">{{ t('settings.scrobblingHint') }}</p>
+                <p class="text-xs text-text-faint">{{ t('settings.scrobblingHint') }}</p>
               </div>
               <button
                 type="button"
@@ -444,11 +451,13 @@ const appVersion = __APP_VERSION__
                 <span
                   data-testid="scrobbling-indicator"
                   class="relative inline-flex h-6 w-11 rounded-full border-2 border-transparent transition-colors"
-                  :class="scrobblingEnabled ? 'bg-neutral-900' : 'bg-neutral-200'"
+                  :class="scrobblingEnabled ? 'bg-selected' : 'bg-track'"
                 >
                   <span
-                    class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
-                    :class="scrobblingEnabled ? 'translate-x-5' : 'translate-x-0'"
+                    class="pointer-events-none inline-block h-5 w-5 rounded-full shadow transition-transform"
+                    :class="
+                      scrobblingEnabled ? 'translate-x-5 bg-on-selected' : 'translate-x-0 bg-white'
+                    "
                   />
                 </span>
               </button>
@@ -499,7 +508,7 @@ const appVersion = __APP_VERSION__
         </div>
       </template>
 
-      <p data-testid="app-version" class="mt-8 text-center text-xs text-neutral-500">
+      <p data-testid="app-version" class="mt-8 text-center text-xs text-text-faint">
         Signalform v{{ appVersion }}
       </p>
     </div>

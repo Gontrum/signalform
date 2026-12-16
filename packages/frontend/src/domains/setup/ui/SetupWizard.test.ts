@@ -162,11 +162,12 @@ describe('SetupWizard', () => {
     expect(context.wrapper.find('[data-testid="scan-error"]').exists()).toBe(true)
   })
 
-  it('renders the Advanced label with sufficient-contrast text-neutral-600, not text-neutral-400', async () => {
+  it('renders the Advanced label with sufficient-contrast text-text-muted as its only text colour', async () => {
     const context = await mountWizard()
     const label = context.wrapper.find('[data-testid="manual-entry"] p')
-    expect(label.classes()).toContain('text-neutral-600')
-    expect(label.classes()).not.toContain('text-neutral-400')
+    expect(label.classes().filter((name) => /^text-(text|neutral)(-|$)/.test(name))).toEqual([
+      'text-text-muted',
+    ])
   })
 
   it('proceed-to-player-button disabled when no host selected', async () => {

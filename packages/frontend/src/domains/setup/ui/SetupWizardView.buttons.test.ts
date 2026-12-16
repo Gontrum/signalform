@@ -78,7 +78,7 @@ const buttonsWithClass = (
 const reachedSegments = (wrapper: VueWrapper): readonly boolean[] =>
   wrapper
     .findAll('[data-testid="step-indicator"] > div')
-    .map((segment) => segment.classes().includes('bg-neutral-900'))
+    .map((segment) => segment.classes().includes('bg-selected'))
 
 const PRIMARY_FULL = sortedTokens(BUTTON_PRIMARY_CLASS, 'w-full')
 const PRIMARY_GROWING = sortedTokens(BUTTON_PRIMARY_CLASS, 'flex-1')
@@ -155,7 +155,6 @@ describe('SetupWizardView — button styles', () => {
       expect(visibleSteps(wrapper)).toEqual([step])
       expect(buttonsWithClass(wrapper, 'bg-accent-fill')).toEqual([primary])
       expect(buttonsWithClass(wrapper, 'bg-selected')).toEqual([])
-      expect(buttonsWithClass(wrapper, 'bg-neutral-900')).toEqual([])
       expect(classesOf(wrapper, primary)).toEqual(primaryClasses)
       expect(reachedSegments(wrapper)).toEqual(reached)
     },
@@ -187,10 +186,10 @@ describe('SetupWizardView — button styles', () => {
     const wrapper = await mountWizard()
     await click(wrapper, 'scan-button')
     await click(wrapper, 'discovered-server-item')
-    expect(buttonsWithClass(wrapper, 'border-neutral-900')).toEqual(['discovered-server-item'])
+    expect(buttonsWithClass(wrapper, 'border-selected')).toEqual(['discovered-server-item'])
 
     await click(wrapper, 'proceed-to-player-button')
     await click(wrapper, 'player-item')
-    expect(buttonsWithClass(wrapper, 'border-neutral-900')).toEqual(['player-item'])
+    expect(buttonsWithClass(wrapper, 'border-selected')).toEqual(['player-item'])
   })
 })

@@ -42,15 +42,15 @@ const trapFocus = (event: KeyboardEvent): void => {
 <template>
   <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- deliberate modal focus trap: this keydown handler contains Tab/Shift+Tab inside the dialog (WCAG 2.4.3), the standard way to implement a modal without a dedicated dialog element; role="dialog" is a window/landmark role, not a "widget" role, so this heuristic rule doesn't recognize it as interactive even though it legitimately needs a keyboard handler. -->
   <div
-    class="fixed inset-0 z-overlay flex items-center justify-center bg-neutral-900/40 p-6"
+    class="fixed inset-0 z-overlay flex items-center justify-center bg-scrim p-6"
     data-testid="user-select-dialog"
     role="dialog"
     aria-modal="true"
     aria-labelledby="user-select-title"
     @keydown="trapFocus"
   >
-    <div class="w-full max-w-sm rounded-2xl bg-white p-8 shadow-lg">
-      <h1 id="user-select-title" class="mb-6 text-2xl font-bold text-neutral-900">
+    <div class="w-full max-w-sm rounded-2xl bg-surface-raised p-8 shadow-lg">
+      <h1 id="user-select-title" class="mb-6 text-2xl font-bold text-text">
         {{ t('user.selectTitle') }}
       </h1>
 
@@ -64,7 +64,7 @@ const trapFocus = (event: KeyboardEvent): void => {
           :ref="index === 0 ? setFirstOptionRef : undefined"
           type="button"
           data-testid="user-select-option"
-          class="w-full rounded-lg border border-neutral-200 px-4 py-3 text-left text-sm font-medium text-neutral-900 -outline-offset-2 hover:bg-neutral-50"
+          class="w-full rounded-lg border border-border px-4 py-3 text-left text-sm font-medium text-text -outline-offset-2 hover:bg-surface-hover"
           @click="userStore.selectUser(user.id)"
         >
           {{ user.name }}

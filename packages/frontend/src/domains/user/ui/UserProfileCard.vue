@@ -90,7 +90,7 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
   <li class="space-y-3 px-3 py-3" data-testid="user-row">
     <form class="space-y-3" @submit.prevent="submit">
       <div>
-        <label class="mb-1.5 block text-xs font-medium text-neutral-700" :for="fieldId('name')">
+        <label class="mb-1.5 block text-xs font-medium text-text-secondary" :for="fieldId('name')">
           {{ t('settings.profileNameLabel') }}
         </label>
         <input
@@ -100,13 +100,13 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
           maxlength="64"
           autocomplete="off"
           data-testid="user-name-input"
-          class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+          class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
         />
       </div>
 
       <div>
         <label
-          class="mb-1.5 block text-xs font-medium text-neutral-700"
+          class="mb-1.5 block text-xs font-medium text-text-secondary"
           :for="fieldId('lb-username')"
         >
           {{ t('settings.profileListenBrainzUsernameLabel') }}
@@ -119,12 +119,15 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
           autocapitalize="off"
           spellcheck="false"
           data-testid="user-lb-username-input"
-          class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+          class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
         />
       </div>
 
       <div>
-        <label class="mb-1.5 block text-xs font-medium text-neutral-700" :for="fieldId('lb-token')">
+        <label
+          class="mb-1.5 block text-xs font-medium text-text-secondary"
+          :for="fieldId('lb-token')"
+        >
           {{ t('settings.profileListenBrainzTokenLabel') }}
           <span
             v-if="user.hasListenBrainzToken"
@@ -146,28 +149,28 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
               ? t('settings.listenBrainzPlaceholderConfigured')
               : t('settings.listenBrainzPlaceholderEmpty')
           "
-          class="min-h-11 w-full rounded-lg border border-neutral-200 px-3 py-2 text-base"
+          class="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-base"
         />
       </div>
 
       <p
         v-if="hasOwnAccount && !user.hasListenBrainzToken"
         data-testid="user-no-listenbrainz-token"
-        class="text-xs text-neutral-500"
+        class="text-xs text-text-faint"
       >
         {{ t('settings.profileNoListenBrainzToken') }}
       </p>
       <p
         v-else-if="!hasOwnAccount && hasMultipleProfiles"
         data-testid="user-no-listenbrainz"
-        class="text-xs text-neutral-500"
+        class="text-xs text-text-faint"
       >
         {{ t('settings.profileNoListenBrainz') }}
       </p>
       <p
         v-else-if="!hasOwnAccount"
         data-testid="user-uses-global-listenbrainz"
-        class="text-xs text-neutral-500"
+        class="text-xs text-text-faint"
       >
         {{ t('settings.profileUsesGlobalListenBrainz') }}
       </p>
@@ -188,7 +191,7 @@ const fieldId = (field: string): string => `profile-${props.user.id}-${field}`
         <span
           v-if="isSelected"
           data-testid="this-is-me-marker"
-          class="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-neutral-900 px-3 py-2 text-sm font-medium text-neutral-900"
+          class="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-selected px-3 py-2 text-sm font-medium text-text"
         >
           ✓ {{ t('settings.profileThisIsMe') }}
         </span>

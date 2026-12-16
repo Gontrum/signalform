@@ -400,14 +400,16 @@ describe('SettingsView', () => {
 
   // Section heading contrast (WCAG 1.4.3)
 
-  it('renders section headings with sufficient-contrast text-neutral-600, not text-neutral-400', async () => {
+  it('renders section headings with sufficient-contrast text-text-muted as their only text colour', async () => {
     const router = await createRouter()
     const wrapper = await mountView(router)
 
     const headings = wrapper.findAll('h2')
     expect(headings.length).toBeGreaterThan(0)
-    expect(headings.every((heading) => heading.classes().includes('text-neutral-600'))).toBe(true)
-    expect(headings.every((heading) => !heading.classes().includes('text-neutral-400'))).toBe(true)
+    const textColours = headings.map((heading) =>
+      heading.classes().filter((name) => /^text-(text|neutral)(-|$)/.test(name)),
+    )
+    expect(textColours).toEqual(headings.map(() => ['text-text-muted']))
   })
 
   it('renders the app version footer', async () => {
