@@ -11,6 +11,9 @@ vi.mock('@/app/useResponsiveLayout', () => ({
   useResponsiveLayout: (): { readonly isPhone: typeof isPhone } => ({ isPhone }),
 }))
 
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
 vi.mock('@/platform/api/heroImageApi', async () => {
   const { ok: okResult } = await import('@signalform/shared')
   return { getArtistHeroImage: vi.fn().mockResolvedValue(okResult(null)) }
@@ -149,6 +152,8 @@ describe('SearchPanel — page frame', () => {
       'overflow-y-auto',
       'px-4',
       'sm:px-6',
+      'scroll-pt-18',
+      'has-[.sticky:focus-within]:scroll-pt-0',
     ])
     expect(wrapper.get(`[data-testid="${paneTestId}"] > div`).classes()).toEqual(['py-4'])
   })

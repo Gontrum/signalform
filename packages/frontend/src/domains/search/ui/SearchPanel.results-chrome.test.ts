@@ -14,6 +14,9 @@ const isPhone = ref(false)
 vi.mock('@/app/useResponsiveLayout', () => ({
   useResponsiveLayout: (): { readonly isPhone: typeof isPhone } => ({ isPhone }),
 }))
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
 vi.mock('@/platform/api/heroImageApi', () => ({
   getArtistHeroImage: vi.fn(async () => ok(null)),
 }))

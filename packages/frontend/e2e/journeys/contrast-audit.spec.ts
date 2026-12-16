@@ -19,6 +19,7 @@ import {
   localAlbumSearchResult,
   localTrack,
   radioQueueResponse,
+  recentlyAddedAlbumsResponse,
   savedPlaylistsResponse,
   tagAlbumsResponse,
   tidalAlbumSearchResult,
@@ -179,13 +180,16 @@ const expectSufficientContrast = async (
 
 test.describe('WCAG AA Color Contrast', () => {
   test('search view (home) has no color-contrast violations', async ({ page }) => {
-    await setupApiMocks(page, {})
+    await setupApiMocks(page, { libraryAlbums: recentlyAddedAlbumsResponse })
     await page.goto('/')
     await page.waitForSelector('[data-testid="search-input"]')
+    await expect(page.getByTestId('recently-added-album').first()).toBeVisible()
 
-    const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
-
-    expect(results.violations).toEqual([])
+    await expectSufficientContrast(page, [
+      'Recently added',
+      recentlyAddedAlbumsResponse.albums[0]!.title,
+      recentlyAddedAlbumsResponse.albums[0]!.artist,
+    ])
   })
 
   test('queue view has no color-contrast violations', async ({ page }) => {

@@ -7,6 +7,7 @@ import EmptyState from '@/ui/EmptyState.vue'
 import AutocompleteDropdown from './AutocompleteDropdown.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
+import RecentlyAddedRow from './RecentlyAddedRow.vue'
 import SearchResultsList from './SearchResultsList.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import {
@@ -14,6 +15,8 @@ import {
   BUTTON_SECONDARY_CLASS,
   ICON_BUTTON_CLASS,
 } from '@/platform/ui/buttons'
+import { useHomeScrollMemory } from '../shell/useHomeScrollMemory'
+import { useRecentlyAdded } from '../shell/useRecentlyAdded'
 import { useSearchPanel } from '../shell/useSearchPanel'
 import { useSearchGenreMatch } from '../shell/useSearchGenreMatch'
 
@@ -48,6 +51,7 @@ const {
   handleNavigateTidalAlbum,
   handlePlayAlbum,
   backToSearch,
+  isConfigSettled,
   personalRadioEnabled,
   personalRadioAvailable,
   showProfileListenBrainzHint,
@@ -78,8 +82,19 @@ const suggestionCountLabel = computed(() => {
 })
 
 const paneEl = useTemplateRef<HTMLDivElement>('paneEl')
+const recentlyAddedRow = useTemplateRef('recentlyAddedRow')
+
+const { isHomeShown, isRowShown, isLoading, albums } = useRecentlyAdded(showFullResults)
+
+useHomeScrollMemory({
+  pane: paneEl,
+  row: () => recentlyAddedRow.value?.scroller,
+  isHomeShown,
+  isContentComplete: isConfigSettled,
+})
 
 // A sticky field would pin a list taller than the pane, leaving its last rows out of reach.
+// Its scroll padding is off while it has focus, or every key typed would scroll the page.
 const isFieldSticky = computed(() => showFullResults.value || !searchStore.hasSuggestions)
 
 watch(
@@ -100,6 +115,7 @@ watch(
     <div
       ref="paneEl"
       class="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6"
+      :class="{ 'scroll-pt-18 has-[.sticky:focus-within]:scroll-pt-0': isFieldSticky }"
       :data-testid="showFullResults ? 'full-results-list' : 'search-home'"
     >
       <div class="py-4">
@@ -184,6 +200,14 @@ watch(
             </div>
           </div>
         </div>
+
+        <RecentlyAddedRow
+          v-if="isRowShown"
+          ref="recentlyAddedRow"
+          :albums="albums"
+          :is-loading="isLoading"
+          @select="(albumId) => handleNavigateAlbum({ albumId })"
+        />
 
         <div
           v-if="showFullResults && genreRadioLabel !== undefined"

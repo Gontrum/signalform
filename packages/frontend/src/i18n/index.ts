@@ -46,6 +46,7 @@ export type MessageKey =
   | 'home.emptyState.title'
   | 'home.emptyState.description'
   | 'home.minLengthHint'
+  | 'home.recentlyAdded'
   | 'home.suggestionsOne'
   | 'home.suggestionsOther'
   | 'home.loading'
@@ -475,6 +476,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.searchPlaceholder': 'Search albums, artists or tracks…',
     'home.emptyState.title': 'Nothing here yet',
     'home.emptyState.description': 'Start a search to find music in your library.',
+    'home.recentlyAdded': 'Recently added',
     'home.minLengthHint': 'Type at least 2 characters to see suggestions.',
     'home.suggestionsOne': '{count} suggestion',
     'home.suggestionsOther': '{count} suggestions',
@@ -917,6 +919,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.searchPlaceholder': 'Alben, Künstler oder Titel suchen…',
     'home.emptyState.title': 'Hier ist noch nichts',
     'home.emptyState.description': 'Starte eine Suche, um Musik in deiner Bibliothek zu finden.',
+    'home.recentlyAdded': 'Kürzlich hinzugefügt',
     'home.minLengthHint': 'Gib mindestens 2 Zeichen ein, um Vorschläge zu sehen.',
     'home.suggestionsOne': '{count} Vorschlag',
     'home.suggestionsOther': '{count} Vorschläge',

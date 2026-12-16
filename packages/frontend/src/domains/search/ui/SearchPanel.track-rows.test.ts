@@ -11,6 +11,9 @@ import {
   type PlaybackApiError,
 } from '@/platform/api/playbackApi'
 
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
 vi.mock('@/platform/api/playbackApi', async () => {
   const { mockPlaybackApiModule } = await import('@/test-utils')
   const { ok } = await import('@signalform/shared')

@@ -98,7 +98,9 @@ for (const viewport of [
       expect(box.y + box.height).toBeLessThanOrEqual(pane.y + pane.height)
       await expectUncovered(dropdown)
       await expectNoInnerHorizontalOverflow(page, 'search home with suggestions')
-      expect(await findVerticalScrollers(page)).toContain('search-home')
+      expect(
+        (await findVerticalScrollers(page)).filter((testId) => testId !== 'right-panel'),
+      ).toEqual(['search-home'])
     })
 
     test('the length hint is fully visible above the content', async ({ page }) => {

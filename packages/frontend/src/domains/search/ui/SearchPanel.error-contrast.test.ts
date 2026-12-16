@@ -9,6 +9,9 @@ const { mockGetConfig, mockFetchFullResults } = vi.hoisted(() => ({
   mockFetchFullResults: vi.fn(),
 }))
 
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
 vi.mock('@/platform/api/configApi', () => ({ getConfig: mockGetConfig }))
 vi.mock('@/platform/api/searchApi', () => ({
   fetchAutocomplete: vi.fn(),

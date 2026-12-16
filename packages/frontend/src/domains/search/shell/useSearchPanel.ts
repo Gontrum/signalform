@@ -64,6 +64,7 @@ type UseSearchPanelResult = {
   }) => void
   readonly handlePlayAlbum: (albumId: string) => Promise<void>
   readonly backToSearch: () => Promise<void>
+  readonly isConfigSettled: Ref<boolean>
   readonly personalRadioEnabled: Ref<boolean>
   readonly personalRadioAvailable: ComputedRef<boolean>
   readonly showProfileListenBrainzHint: ComputedRef<boolean>
@@ -90,6 +91,7 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   const isAutocompleteOpen = ref(false)
   const loadingTimer = ref<ReturnType<typeof setTimeout> | null>(null)
   const activeIndex = ref(-1)
+  const isConfigSettled = ref(false)
   const personalRadioEnabled = ref(false)
   const personalRadioLoading = ref(false)
   const lovedRadioLoading = ref(false)
@@ -298,6 +300,7 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   }
 
   const handleNavigateAlbum = ({ albumId }: { readonly albumId: string }): void => {
+    closeAutocomplete()
     void router.push({ name: 'album-detail', params: { albumId } })
   }
 
@@ -410,13 +413,18 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   }
 
   onMounted(async (): Promise<void> => {
+    const focusedOnArrival = document.activeElement
     const configResult = await getConfig()
     if (configResult.ok) {
       personalRadioEnabled.value = configResult.value.personalRadioEnabled ?? false
       globalListenBrainz.value = toGlobalListenBrainz(configResult.value)
     }
+    isConfigSettled.value = true
 
-    focusSearchInputUnlessTouch()
+    const focused = document.activeElement
+    if (focused === document.body || focused === focusedOnArrival) {
+      focusSearchInputUnlessTouch()
+    }
   })
 
   const searchPath = route.path
@@ -484,6 +492,7 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     handleNavigateTidalAlbum,
     handlePlayAlbum,
     backToSearch,
+    isConfigSettled,
     personalRadioEnabled,
     personalRadioAvailable,
     showProfileListenBrainzHint,

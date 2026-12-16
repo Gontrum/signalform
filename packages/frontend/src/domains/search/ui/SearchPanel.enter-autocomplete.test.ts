@@ -6,6 +6,9 @@ import { createTestRouter, setupTestEnv } from '@/test-utils'
 import { useSearchStore } from '../shell/useSearchStore'
 import SearchPanel from './SearchPanel.vue'
 
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
 vi.mock('@/platform/api/heroImageApi', () => ({
   getArtistHeroImage: vi.fn(async () => ok(null)),
 }))

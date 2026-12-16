@@ -331,6 +331,20 @@ export const pagedLibraryAlbumsResponse = {
   hasMore: true,
 }
 
+/** Long German names: the row has to cut them, not wrap them or widen its tiles. */
+export const recentlyAddedAlbumsResponse = {
+  albums: Array.from({ length: 20 }, (_, index) => ({
+    id: String(index + 1),
+    title: `${String(index + 1)}. Sinfonie der Donaudampfschifffahrtsgesellschaft`,
+    artist: 'Rundfunk-Sinfonieorchester Mecklenburg-Vorpommern',
+    trackCount: 3,
+    coverArtUrl: 'http://localhost:3000/music/1/cover.jpg',
+    releaseYear: 2020,
+    genre: null,
+  })),
+  hasMore: true,
+}
+
 export const playingStatusResponse = {
   status: 'playing' as const,
   currentTime: 42,

@@ -8,6 +8,7 @@ const DELIBERATE_HORIZONTAL_SCROLLERS = [
   'sort-chip-row',
   'decade-chip-row',
   'genre-chips',
+  'recently-added-list',
 ] as const
 
 type HorizontalOverflow = {

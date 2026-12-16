@@ -30,6 +30,9 @@ vi.mock('@/app/useResponsiveLayout', () => ({
   }),
 }))
 
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
 vi.mock('@/platform/api/heroImageApi', async () => {
   const { ok: okResult } = await import('@signalform/shared')
   return { getArtistHeroImage: vi.fn().mockResolvedValue(okResult(null)) }

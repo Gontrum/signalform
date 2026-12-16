@@ -4,6 +4,9 @@ import { ok } from '@signalform/shared'
 import { createTestRouter, setupTestEnv } from '@/test-utils'
 import SearchPanel from './SearchPanel.vue'
 
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
 vi.mock('@/platform/api/heroImageApi', () => ({
   getArtistHeroImage: vi.fn(async () => ok(null)),
 }))
@@ -88,6 +91,23 @@ describe('SearchPanel — home layout', () => {
     expect(wrapper.find(SUGGESTION).exists()).toBe(false)
     expect(wrapper.get(FIELD).classes()).toEqual(expect.arrayContaining(STICKY))
     expect(wrapper.get(HOME).element.scrollTop).toBe(0)
+  })
+
+  it('drops the scroll padding while suggestions are open on home', async () => {
+    const PADDING = ['scroll-pt-18', 'has-[.sticky:focus-within]:scroll-pt-0']
+    const wrapper = await mountPanel('/')
+    expect(wrapper.get(HOME).classes()).toEqual(expect.arrayContaining(PADDING))
+
+    await openSuggestions(wrapper)
+    expect(
+      wrapper
+        .get(HOME)
+        .classes()
+        .filter((name) => name.includes('scroll-pt')),
+    ).toEqual([])
+
+    await wrapper.get(INPUT).trigger('keydown', { key: 'Escape' })
+    expect(wrapper.get(HOME).classes()).toEqual(expect.arrayContaining(PADDING))
   })
 
   it('keeps the field and the scroll position when suggestions open over results', async () => {

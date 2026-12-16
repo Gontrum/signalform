@@ -14,6 +14,7 @@ import {
   playingStatusResponse,
   populatedSearchResponse,
   radioQueueResponse,
+  recentlyAddedAlbumsResponse,
   savedPlaylistsResponse,
   similarArtistsResponse,
   tagAlbumsResponse,
@@ -43,8 +44,10 @@ export const appScreens: readonly AppScreen[] = [
   {
     name: '/',
     path: '/',
+    mocks: { libraryAlbums: recentlyAddedAlbumsResponse },
     expectedTestIds: [
       'search-input',
+      'recently-added-album',
       'personal-radio-button',
       'loved-radio-button',
       ...BOTTOM_CHROME_TEST_IDS,

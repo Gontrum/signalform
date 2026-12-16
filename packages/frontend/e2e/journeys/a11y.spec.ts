@@ -18,6 +18,7 @@ import {
   emptyAutocompleteResponse,
   localTrack,
   populatedSearchResponse,
+  recentlyAddedAlbumsResponse,
   singleTrackQueueResponse,
   twoUsersResponse,
 } from '../helpers/fixtures.ts'
@@ -51,7 +52,12 @@ for (const breakpoint of breakpoints) {
         const isSearchRoute = route.path === '/'
         const isNowPlayingRoute = route.path === '/now-playing'
         await setupApiMocks(page, {
-          ...(isSearchRoute ? { autocomplete: populatedAutocompleteResponse } : {}),
+          ...(isSearchRoute
+            ? {
+                autocomplete: populatedAutocompleteResponse,
+                libraryAlbums: recentlyAddedAlbumsResponse,
+              }
+            : {}),
           ...(isNowPlayingRoute ? { playbackStatus: playingStatusWithProgressResponse } : {}),
         })
         await page.goto(route.path)
@@ -74,6 +80,12 @@ for (const breakpoint of breakpoints) {
         // state in which `<ul role="listbox">` is rendered and needs its
         // `aria-input-field-name` rule (moved-onto-listbox `aria-label`) checked.
         if (isSearchRoute) {
+          await expect(page.getByTestId('recently-added-album')).toHaveCount(
+            recentlyAddedAlbumsResponse.albums.length,
+          )
+          const homeResults = await analyzeA11y(page)
+          expect(homeResults.violations).toEqual([])
+
           await page.getByTestId('search-input').fill('nov')
           await page.waitForSelector('ul[role="listbox"]')
         }

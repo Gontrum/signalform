@@ -119,16 +119,21 @@ help — for two separate reasons, both of which have to hold:
   kept its own scroller would lose the position, because the component itself
   is gone. Restoring means persisting the number outside the component.
 
-Any screen that needs its position back after a push-and-return must save and
-restore its own container's `scrollTop` — see `useQueueScrollMemory` for the
-worked example. Two constraints that are easy to miss:
+Any screen that needs its position back after a push-and-return uses
+`createPushReturnMemory` (`src/app/pushReturnMemory.ts`); the queue
+(`useQueueScrollMemory`) and home (`useHomeScrollMemory`) are the worked
+examples. It takes care of two constraints that are easy to miss:
 
-- **Scope the restore to a push return** (`route.meta.depth > 1`, read in
+- **The restore is scoped to a push return** (`route.meta.depth > 1`, read in
   `onBeforeUnmount` where the route is already the destination). An
   unconditional restore silently disables a screen's own arrival behaviour —
   the queue's "centre the current track" broke exactly this way.
 - **Read and clear.** A saved position belongs to one round trip. Keeping it
   makes every later arrival snap back to a stale offset.
+
+The screen itself still has to pick the moment: restore only once the content
+is tall enough to scroll that far, and only if that content is still the one
+shown — the user may have started a search in the meantime.
 
 Decide this explicitly per screen. Silently losing a list position after
 drilling in and coming back is a regression the tests will not catch.

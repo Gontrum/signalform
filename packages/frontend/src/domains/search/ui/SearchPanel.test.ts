@@ -32,6 +32,10 @@ vi.mock('@/app/useResponsiveLayout', () => ({
   }),
 }))
 
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
+
 // SearchPanel renders AutocompleteDropdown which uses useArtistImages → getArtistHeroImage
 vi.mock('@/platform/api/heroImageApi', async () => {
   const { ok } = await import('@signalform/shared')

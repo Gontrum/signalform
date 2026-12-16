@@ -7,6 +7,9 @@ import { searchTags, startGenreRadio } from '@/platform/api/genreRadioApi'
 import { createTestRouter, setupTestEnv } from '@/test-utils'
 import SearchPanel from './SearchPanel.vue'
 
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
 vi.mock('@/platform/api/configApi', () => ({
   getConfig: vi.fn(async () => ok({ personalRadioEnabled: false })),
 }))

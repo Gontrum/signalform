@@ -36,7 +36,9 @@ const PROGRESS_THUMB = 'now-playing-panel > slider'
 const NAV_LINKS = ['nav-search', 'nav-library', 'nav-queue', 'nav-settings'] as const
 
 const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
-  '/': { both: ['search-input', 'personal-radio-button', 'loved-radio-button'] },
+  '/': {
+    both: ['search-input', 'recently-added-album', 'personal-radio-button', 'loved-radio-button'],
+  },
   'search results': {
     both: [
       'back-button',

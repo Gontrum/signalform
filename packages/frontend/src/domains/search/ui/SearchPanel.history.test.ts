@@ -6,6 +6,9 @@ import { fetchAutocomplete, fetchFullResults } from '@/platform/api/searchApi'
 import { setupTestEnv } from '@/test-utils'
 import SearchPanel from './SearchPanel.vue'
 
+vi.mock('@/platform/api/libraryApi', () => ({
+  getLibraryAlbums: vi.fn(async () => ok({ albums: [], hasMore: false })),
+}))
 vi.mock('@/platform/api/heroImageApi', () => ({
   getArtistHeroImage: vi.fn(async () => ok(null)),
 }))
