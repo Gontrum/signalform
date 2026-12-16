@@ -53,7 +53,10 @@ export const appScreens: readonly AppScreen[] = [
   {
     name: 'search results',
     path: '/?q=nova&full=true',
-    mocks: { search: populatedSearchResponse },
+    mocks: {
+      search: populatedSearchResponse,
+      genreTags: { tags: [{ name: 'nova', count: 0, url: 'https://example.com' }] },
+    },
     expectedTestIds: [
       'back-button',
       'genre-radio-from-search-button',

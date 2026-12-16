@@ -10,7 +10,6 @@ export type MessageKey =
   | 'settings.saving'
   | 'settings.saveButton'
   | 'settings.runSetupAgain'
-  | 'settings.fullResultsBack'
   | 'settings.discoverScanning'
   | 'settings.discoverButton'
   | 'settings.discoverNone'
@@ -49,7 +48,6 @@ export type MessageKey =
   | 'home.minLengthHint'
   | 'home.suggestionsOne'
   | 'home.suggestionsOther'
-  | 'home.resultsFor'
   | 'home.loading'
   | 'home.searching'
   | 'home.artistsSection'
@@ -200,7 +198,9 @@ export type MessageKey =
   | 'artist.genreRadioError'
   | 'search.genreRadio'
   | 'search.genreRadioPlaceholder'
+  | 'search.clear'
   | 'search.genreRadioStart'
+  | 'search.genreRadioFor'
   | 'search.genreRadioSearching'
   | 'search.tagsSection'
   | 'search.tagAlbumCountOne'
@@ -405,7 +405,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.saving': 'Saving…',
     'settings.saveButton': 'Save settings',
     'settings.runSetupAgain': 'Run setup wizard again',
-    'settings.fullResultsBack': 'Back',
     'settings.discoverScanning': 'Scanning…',
     'settings.discoverButton': 'Discover',
     'settings.discoverNone': 'No LMS servers found on the network.',
@@ -446,7 +445,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.minLengthHint': 'Type at least 2 characters to see suggestions.',
     'home.suggestionsOne': '{count} suggestion',
     'home.suggestionsOther': '{count} suggestions',
-    'home.resultsFor': 'Results for',
     'home.loading': 'Loading…',
     'home.searching': 'Searching…',
     'home.artistsSection': 'Artists',
@@ -599,7 +597,9 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'artist.genreRadioError': 'Could not start radio',
     'search.genreRadio': 'Genre Radio',
     'search.genreRadioPlaceholder': 'Type a genre (e.g. Jazz, Punk)…',
+    'search.clear': 'Clear search',
     'search.genreRadioStart': 'Start Radio',
+    'search.genreRadioFor': 'Start "{name}" radio',
     'search.genreRadioSearching': 'Searching…',
     'search.tagsSection': 'Tags',
     'search.tagAlbumCountOne': '{count} album',
@@ -813,7 +813,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.saving': 'Speichern…',
     'settings.saveButton': 'Einstellungen speichern',
     'settings.runSetupAgain': 'Setup-Assistent erneut ausführen',
-    'settings.fullResultsBack': 'Zurück',
     'settings.discoverScanning': 'Netzwerk wird durchsucht…',
     'settings.discoverButton': 'Server suchen',
     'settings.discoverNone': 'Keine LMS-Server im Netzwerk gefunden.',
@@ -854,7 +853,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.minLengthHint': 'Gib mindestens 2 Zeichen ein, um Vorschläge zu sehen.',
     'home.suggestionsOne': '{count} Vorschlag',
     'home.suggestionsOther': '{count} Vorschläge',
-    'home.resultsFor': 'Ergebnisse für',
     'home.loading': 'Wird geladen…',
     'home.searching': 'Suche läuft…',
     'home.artistsSection': 'Künstler',
@@ -1010,7 +1008,9 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'artist.genreRadioError': 'Radio konnte nicht gestartet werden',
     'search.genreRadio': 'Genre-Radio',
     'search.genreRadioPlaceholder': 'Genre eingeben (z. B. Jazz, Punk)…',
+    'search.clear': 'Suche leeren',
     'search.genreRadioStart': 'Radio starten',
+    'search.genreRadioFor': 'Radio „{name}“ starten',
     'search.genreRadioSearching': 'Suche läuft…',
     'search.tagsSection': 'Tags',
     'search.tagAlbumCountOne': '{count} Album',

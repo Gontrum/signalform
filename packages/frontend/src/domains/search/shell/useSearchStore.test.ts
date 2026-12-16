@@ -6,6 +6,17 @@ import { ok, err } from '@signalform/shared'
 
 vi.mock('@/platform/api/searchApi')
 
+type FullResultsAnswer = Awaited<ReturnType<typeof searchApi.fetchFullResults>>
+
+const fullResultsFor = (query: string): searchApi.SearchResultsResponse => ({
+  tracks: [],
+  albums: [],
+  artists: [],
+  tags: [],
+  query,
+  totalResults: 0,
+})
+
 describe('searchStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -129,6 +140,23 @@ describe('searchStore', () => {
     await thenAutocompleteErrorIsNull(store)
   })
 
+  it('drops an autocomplete answer that arrives after its request was aborted', async () => {
+    const controller = new AbortController()
+    vi.mocked(searchApi.fetchAutocomplete).mockImplementation(async () => {
+      controller.abort()
+      return ok({
+        suggestions: [{ id: '1', type: 'artist', artist: 'Miles Davis' }],
+        query: 'miles',
+      })
+    })
+    const store = whenSearchStoreIsCreated()
+
+    await store.fetchAutocompleteSuggestions('miles', { signal: controller.signal })
+
+    expect(store.autocompleteSuggestions).toEqual([])
+    expect(store.isAutocompleteLoading).toBe(false)
+  })
+
   it('clears autocomplete suggestions', async () => {
     await givenAutocompleteApiReturnsResults()
     const store = whenSearchStoreIsCreated()
@@ -156,6 +184,58 @@ describe('searchStore', () => {
     await whenSearchFullResultsIsCalled(store, 'Pink Floyd')
 
     await thenShowTidalWarningIs(store, true)
+  })
+
+  it('keeps the results of the newest full search when an older one answers last', async () => {
+    const older = Promise.withResolvers<FullResultsAnswer>()
+    const newer = Promise.withResolvers<FullResultsAnswer>()
+    vi.mocked(searchApi.fetchFullResults)
+      .mockReturnValueOnce(older.promise)
+      .mockReturnValueOnce(newer.promise)
+    const store = whenSearchStoreIsCreated()
+    const olderSearch = store.searchFullResults('miles')
+    const newerSearch = store.searchFullResults('jazz')
+
+    older.resolve(err({ type: 'SERVER_ERROR', status: 500, message: 'boom' }))
+    await olderSearch
+    expect(store.isFullResultsLoading).toBe(true)
+    expect(store.fullResultsError).toBeNull()
+
+    newer.resolve(ok(fullResultsFor('jazz')))
+    await newerSearch
+    expect(store.isFullResultsLoading).toBe(false)
+    expect(store.fullResults?.query).toBe('jazz')
+  })
+
+  it('drops an older full search that answers after the newest one', async () => {
+    const older = Promise.withResolvers<FullResultsAnswer>()
+    vi.mocked(searchApi.fetchFullResults)
+      .mockReturnValueOnce(older.promise)
+      .mockResolvedValueOnce(ok(fullResultsFor('jazz')))
+    const store = whenSearchStoreIsCreated()
+    const olderSearch = store.searchFullResults('miles')
+    await store.searchFullResults('jazz')
+
+    older.resolve(ok(fullResultsFor('miles')))
+    await olderSearch
+
+    expect(store.fullResults?.query).toBe('jazz')
+    expect(store.searchQuery).toBe('jazz')
+  })
+
+  it('ends loading and ignores the running request when full results are cleared', async () => {
+    const running = Promise.withResolvers<FullResultsAnswer>()
+    vi.mocked(searchApi.fetchFullResults).mockReturnValueOnce(running.promise)
+    const store = whenSearchStoreIsCreated()
+    const search = store.searchFullResults('miles')
+
+    store.clearFullResults()
+    expect(store.isFullResultsLoading).toBe(false)
+
+    running.resolve(ok(fullResultsFor('miles')))
+    await search
+    expect(store.fullResults).toBeNull()
+    expect(store.isFullResultsLoading).toBe(false)
   })
 
   it('resets tidalAvailable when full results are cleared', async () => {

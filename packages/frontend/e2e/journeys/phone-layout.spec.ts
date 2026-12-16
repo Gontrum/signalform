@@ -6,7 +6,11 @@
  */
 import { test, expect, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
-import { listenBrainzConfig } from '../helpers/fixtures.ts'
+import {
+  listenBrainzConfig,
+  populatedSearchResponse,
+  tagAlbumsResponse,
+} from '../helpers/fixtures.ts'
 
 test.describe('Phone Layout (375px)', () => {
   test.use({ viewport: { width: 375, height: 812 } })
@@ -401,9 +405,6 @@ test.describe('Phone Layout (375px)', () => {
       })
     }
 
-    // The one case that fails without the fix: the tag chip row only sits
-    // inside the full-results pane once a search ran, and no other spec
-    // reaches that state.
     test('nothing scrolls sideways in the full search results', async ({ page }) => {
       await setupApiMocks(page, { search: remasteredSearchResponse })
       await page.goto('/')
@@ -413,9 +414,22 @@ test.describe('Phone Layout (375px)', () => {
       await searchInput.press('Enter')
 
       await expect(page.getByTestId('full-results-list')).toBeVisible({ timeout: 5000 })
-      await expect(page.getByTestId('tag-chip-row')).toBeVisible()
+      await expect(page.getByTestId('tag-chip-row')).toHaveCount(0)
 
       await expectNoInnerHorizontalOverflow(page, 'full search results')
+    })
+
+    // The one case that fails without the fix: the tag chip row only sits
+    // inside the full-results pane once a tag is selected.
+    test('nothing scrolls sideways in the tag results', async ({ page }) => {
+      await setupApiMocks(page, { tagAlbums: tagAlbumsResponse })
+      await page.goto('/?tag=sacd&full=true')
+
+      await expect(page.getByTestId('full-results-list')).toBeVisible()
+      await expect(page.getByTestId('tag-chip-row')).toBeVisible()
+      await expect(page.getByTestId('tag-album-card').first()).toBeVisible()
+
+      await expectNoInnerHorizontalOverflow(page, 'tag results')
     })
   })
 
@@ -742,7 +756,7 @@ test.describe('Phone Layout (375px)', () => {
     await expectNoInnerHorizontalOverflow(page, 'full search results')
   })
 
-  test('the results header sticks to the top edge of the scrolled results', async ({ page }) => {
+  test('the search field sticks to the top edge of the scrolled results', async ({ page }) => {
     const tracks = Array.from({ length: 20 }, (_, index) => ({
       id: `track-sticky-${String(index + 1)}`,
       title: `Result Track ${String(index + 1)}`,
@@ -769,10 +783,27 @@ test.describe('Phone Layout (375px)', () => {
     expect(await results.evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
 
     const resultsBox = await results.boundingBox()
-    const headerBox = await page.getByTestId('scroll-header').boundingBox()
+    const fieldBox = await page.getByTestId('search-field').boundingBox()
     expect(resultsBox).not.toBeNull()
-    expect(headerBox).not.toBeNull()
-    expect(Math.abs((headerBox?.y ?? 0) - (resultsBox?.y ?? 0))).toBeLessThanOrEqual(1)
+    expect(fieldBox).not.toBeNull()
+    expect(Math.abs((fieldBox?.y ?? 0) - (resultsBox?.y ?? 0))).toBeLessThanOrEqual(1)
+  })
+
+  test('the first hit starts in the top 40% of the screen below the genre button', async ({
+    page,
+  }) => {
+    const genreTags = { tags: [{ name: 'nova', count: 0, url: 'https://example.com' }] }
+    await setupApiMocks(page, { search: populatedSearchResponse, genreTags })
+    await page.goto('/?q=nova&full=true')
+    await expect(page.getByTestId('genre-radio-from-search-button')).toBeVisible()
+
+    const firstHit = page.getByTestId('artist-result-item').first()
+    await expect(firstHit).toBeVisible()
+    const hitBox = await firstHit.boundingBox()
+
+    expect(hitBox).not.toBeNull()
+    expect(hitBox?.y ?? Infinity).toBeLessThan(812 * 0.4)
+    expect(await findPageScrollers(page)).toEqual(['full-results-list'])
   })
 
   test('the search page header spans the full phone width', async ({ page }) => {

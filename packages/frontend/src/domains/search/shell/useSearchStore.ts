@@ -26,6 +26,7 @@ export const useSearchStore = defineStore('search', () => {
   const isFullResultsLoading = ref(false)
   const fullResultsError = ref<string | null>(null)
   const tidalAvailable = ref<boolean | undefined>(undefined)
+  const latestFullSearch = ref(0)
 
   const hasResults = computed(() => searchResults.value.length > 0)
   const resultCount = computed(() => searchResults.value.length)
@@ -69,6 +70,11 @@ export const useSearchStore = defineStore('search', () => {
 
     const result = await fetchAutocomplete(query, options)
 
+    if (options?.signal?.aborted === true) {
+      isAutocompleteLoading.value = false
+      return
+    }
+
     if (!result.ok) {
       // Ignore AbortError (expected when user types fast)
       if (result.error.type !== 'ABORT_ERROR') {
@@ -88,11 +94,17 @@ export const useSearchStore = defineStore('search', () => {
   }
 
   const searchFullResults = async (query: string): Promise<void> => {
+    const requestId = latestFullSearch.value + 1
+    latestFullSearch.value = requestId
     searchQuery.value = query
     isFullResultsLoading.value = true
     fullResultsError.value = null
 
     const result = await fetchFullResults(query)
+
+    if (latestFullSearch.value !== requestId) {
+      return
+    }
 
     if (!result.ok) {
       fullResultsError.value = mapSearchErrorMessage(result.error)
@@ -107,6 +119,8 @@ export const useSearchStore = defineStore('search', () => {
   }
 
   const clearFullResults = (): void => {
+    latestFullSearch.value += 1
+    isFullResultsLoading.value = false
     fullResults.value = null
     fullResultsError.value = null
     tidalAvailable.value = undefined

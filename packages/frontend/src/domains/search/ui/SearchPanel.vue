@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import Banner from '@/ui/Banner.vue'
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
@@ -11,8 +11,13 @@ import SearchResultsList from './SearchResultsList.vue'
 import TagChipRow from './TagChipRow.vue'
 import TagAlbumGrid from '@/domains/tags/ui/TagAlbumGrid.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
-import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
+import {
+  BUTTON_PRIMARY_CLASS,
+  BUTTON_SECONDARY_CLASS,
+  ICON_BUTTON_CLASS,
+} from '@/platform/ui/buttons'
 import { useSearchPanel } from '../shell/useSearchPanel'
+import { useSearchGenreMatch } from '../shell/useSearchGenreMatch'
 import { useTagAlbums } from '@/domains/tags/shell/useTagAlbums'
 
 const { isPhone } = useResponsiveLayout()
@@ -24,12 +29,14 @@ const {
   searchStore,
   searchQuery,
   searchInputEl,
+  focusSearchInputUnlessTouch,
   showMinLengthHint,
   showLoadingIndicator,
   showAutocomplete,
   activeIndex,
   showFullResults,
   activeTagId,
+  submittedText,
   selectTag,
   displayedTracks,
   displayedAlbums,
@@ -47,9 +54,6 @@ const {
   handleNavigateTidalAlbum,
   handlePlayAlbum,
   backToSearch,
-  genreRadioLoading,
-  genreRadioError,
-  handleGenreRadioStart,
   personalRadioEnabled,
   personalRadioAvailable,
   showProfileListenBrainzHint,
@@ -61,6 +65,14 @@ const {
   lovedRadioError,
   startLovedRadioMode,
 } = useSearchPanel()
+
+const { matchedGenre, genreRadioLoading, genreRadioError, handleGenreRadioStart } =
+  useSearchGenreMatch(submittedText)
+
+const genreRadioLabel = computed(() => {
+  const name = matchedGenre.value
+  return name === undefined ? undefined : t('search.genreRadioFor').replace('{name}', () => name)
+})
 
 const {
   status: tagStatus,
@@ -102,8 +114,25 @@ watch(
   { flush: 'post' },
 )
 
+const showTagChips = computed(() => !showFullResults.value || activeTagId.value !== undefined)
+
+const tagChipRow = useTemplateRef<InstanceType<typeof TagChipRow>>('tagChipRow')
+
+watch(showTagChips, async (shown): Promise<void> => {
+  const row: unknown = tagChipRow.value?.$el
+  if (shown || !(row instanceof HTMLElement) || !row.contains(document.activeElement)) {
+    return
+  }
+  await nextTick()
+  focusSearchInputUnlessTouch()
+})
+
 const columnClass = computed(() =>
   showFullResults.value ? 'w-full py-4' : 'm-auto w-full max-w-2xl py-4',
+)
+
+const searchFieldClass = computed(() =>
+  showFullResults.value ? 'sticky top-0 z-raised mb-2 bg-white py-2' : 'mb-4',
 )
 </script>
 
@@ -117,98 +146,112 @@ const columnClass = computed(() =>
       :data-testid="showFullResults ? 'full-results-list' : 'search-home'"
     >
       <div :class="columnClass">
-        <div
-          v-if="showFullResults"
-          data-testid="scroll-header"
-          class="sticky top-0 z-raised mb-4 flex flex-col rounded-xl border border-neutral-200 bg-neutral-50/95 px-3 py-3 shadow-sm backdrop-blur-sm"
-        >
-          <div class="flex items-center gap-3">
+        <TagChipRow
+          v-if="showTagChips"
+          ref="tagChipRow"
+          class="mb-4"
+          :active-tag-id="activeTagId"
+          @select="selectTag"
+        />
+
+        <div data-testid="search-field" :class="searchFieldClass">
+          <div class="relative">
+            <input
+              ref="searchInputEl"
+              v-model="searchQuery"
+              type="text"
+              :class="showFullResults ? 'pl-4 pr-12' : 'px-4'"
+              class="w-full rounded-lg border border-neutral-300 bg-white py-3 text-base text-neutral-900 placeholder:text-neutral-500 transition-all duration-200 ease-out focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500"
+              :placeholder="t('home.searchPlaceholder')"
+              :aria-label="t('home.searchPlaceholder')"
+              role="combobox"
+              :aria-expanded="searchStore.hasSuggestions"
+              :aria-activedescendant="
+                activeIndex >= 0 ? `suggestion-item-${activeIndex}` : undefined
+              "
+              aria-controls="autocomplete-dropdown"
+              data-testid="search-input"
+              autocomplete="off"
+              @input="handleQueryChange"
+              @keydown.enter.prevent="handleEnterKey"
+              @keydown.down.prevent="handleArrowDown"
+              @keydown.up.prevent="handleArrowUp"
+              @keydown.esc="handleEscapeKey"
+            />
+
             <button
+              v-if="showFullResults"
               type="button"
-              :class="[BUTTON_SECONDARY_CLASS, 'shrink-0']"
               data-testid="back-button"
+              :aria-label="t('search.clear')"
+              :class="[ICON_BUTTON_CLASS, 'absolute right-1 top-1/2 -translate-y-1/2']"
               @click="backToSearch"
             >
-              ← {{ t('settings.fullResultsBack') }}
+              <svg
+                class="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
             </button>
-            <h2 v-if="searchQuery !== ''" class="min-w-0 text-xl font-semibold text-neutral-900">
-              {{ t('home.resultsFor') }} "{{ searchQuery }}"
-            </h2>
-          </div>
 
-          <!-- Genre Radio action for current query -->
-          <div v-if="searchQuery !== ''" class="mt-2 flex items-center gap-2">
-            <button
-              type="button"
-              data-testid="genre-radio-from-search-button"
-              :disabled="genreRadioLoading"
-              :class="BUTTON_SECONDARY_CLASS"
-              @click="handleGenreRadioStart"
+            <AutocompleteDropdown
+              v-if="showAutocomplete"
+              :suggestions="searchStore.autocompleteSuggestions"
+              :is-loading="showLoadingIndicator"
+              :is-empty="
+                !searchStore.hasSuggestions &&
+                searchQuery.trim().length >= 2 &&
+                !searchStore.isAutocompleteLoading
+              "
+              :error="searchStore.autocompleteError"
+              :query="searchQuery"
+              :active-index="activeIndex"
+              @select="handleSelect"
+              @search="handleEnterKey"
+            />
+
+            <!-- Minimum length hint -->
+            <div
+              v-if="showMinLengthHint"
+              class="absolute top-full z-raised mt-1 w-full rounded-lg bg-neutral-100 p-3 text-center text-xs text-neutral-600 shadow-sm"
+              role="status"
+              aria-live="polite"
+              data-testid="min-length-hint"
             >
-              {{
-                genreRadioLoading ? t('search.genreRadioSearching') : t('search.genreRadioStart')
-              }}
-              "{{ searchQuery }}"
-            </button>
-            <span
-              v-if="genreRadioError"
-              class="text-xs text-error-content"
-              data-testid="genre-radio-search-error"
-            >
-              {{ t('artist.genreRadioError') }}
-            </span>
+              {{ t('home.minLengthHint') }}
+            </div>
           </div>
         </div>
 
-        <TagChipRow class="mb-4" :active-tag-id="activeTagId" @select="selectTag" />
-
-        <div class="relative mb-4">
-          <input
-            ref="searchInputEl"
-            v-model="searchQuery"
-            type="text"
-            class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-500 transition-all duration-200 ease-out focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500"
-            :placeholder="t('home.searchPlaceholder')"
-            :aria-label="t('home.searchPlaceholder')"
-            role="combobox"
-            :aria-expanded="searchStore.hasSuggestions"
-            :aria-activedescendant="activeIndex >= 0 ? `suggestion-item-${activeIndex}` : undefined"
-            aria-controls="autocomplete-dropdown"
-            data-testid="search-input"
-            autocomplete="off"
-            @input="handleQueryChange"
-            @keydown.enter.prevent="handleEnterKey"
-            @keydown.down.prevent="handleArrowDown"
-            @keydown.up.prevent="handleArrowUp"
-            @keydown.esc="handleEscapeKey"
-          />
-
-          <AutocompleteDropdown
-            v-if="showAutocomplete"
-            :suggestions="searchStore.autocompleteSuggestions"
-            :is-loading="showLoadingIndicator"
-            :is-empty="
-              !searchStore.hasSuggestions &&
-              searchQuery.trim().length >= 2 &&
-              !searchStore.isAutocompleteLoading
-            "
-            :error="searchStore.autocompleteError"
-            :query="searchQuery"
-            :active-index="activeIndex"
-            @select="handleSelect"
-            @search="handleEnterKey"
-          />
-
-          <!-- Minimum length hint -->
-          <div
-            v-if="showMinLengthHint"
-            class="absolute top-full z-raised mt-1 w-full rounded-lg bg-neutral-100 p-3 text-center text-xs text-neutral-600 shadow-sm"
-            role="status"
-            aria-live="polite"
-            data-testid="min-length-hint"
+        <div
+          v-if="showFullResults && genreRadioLabel !== undefined"
+          class="mb-4 flex flex-wrap items-center gap-2"
+        >
+          <button
+            type="button"
+            data-testid="genre-radio-from-search-button"
+            :disabled="genreRadioLoading"
+            :class="BUTTON_SECONDARY_CLASS"
+            @click="handleGenreRadioStart"
           >
-            {{ t('home.minLengthHint') }}
-          </div>
+            {{ genreRadioLoading ? t('search.genreRadioSearching') : genreRadioLabel }}
+          </button>
+          <span
+            v-if="genreRadioError"
+            class="text-xs text-error-content"
+            data-testid="genre-radio-search-error"
+          >
+            {{ t('artist.genreRadioError') }}
+          </span>
         </div>
 
         <!-- Results Count (for autocomplete) -->

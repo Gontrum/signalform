@@ -44,9 +44,8 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
   'search results': {
     both: [
       'back-button',
-      'genre-radio-from-search-button',
-      'tag-chip-sacd',
       'search-input',
+      'genre-radio-from-search-button',
       'artist-result-item > button',
       'tag-result-item > button',
       'track-row-play',

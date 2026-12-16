@@ -94,6 +94,10 @@ const { mockGetConfig, mockStartLovedRadio, mockStartPersonalRadio } = vi.hoiste
   mockStartPersonalRadio: vi.fn(),
 }))
 
+vi.mock('@/platform/api/genreRadioApi', () => ({
+  startGenreRadio: vi.fn(),
+  searchTags: vi.fn(async () => []),
+}))
 vi.mock('@/platform/api/configApi', () => ({
   getConfig: mockGetConfig,
 }))

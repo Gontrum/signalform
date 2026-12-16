@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
@@ -14,7 +14,6 @@ import {
 import { useListenBrainzAvailability } from '@/domains/user/shell/useListenBrainzAvailability'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 import { playAlbum } from '@/platform/api/playbackApi'
-import { startGenreRadio } from '@/platform/api/genreRadioApi'
 import { startPersonalRadio } from '@/platform/api/personalRadioApi'
 import { startLovedRadio } from '@/platform/api/lovedRadioApi'
 import { useSearchStore } from './useSearchStore'
@@ -33,12 +32,14 @@ type UseSearchPanelResult = {
   readonly searchStore: ReturnType<typeof useSearchStore>
   readonly searchQuery: Ref<string>
   readonly searchInputEl: Ref<HTMLInputElement | null>
+  readonly focusSearchInputUnlessTouch: () => void
   readonly showMinLengthHint: Ref<boolean>
   readonly showLoadingIndicator: Ref<boolean>
   readonly showAutocomplete: ComputedRef<boolean>
   readonly activeIndex: Ref<number>
   readonly showFullResults: ComputedRef<boolean>
   readonly activeTagId: ComputedRef<string | undefined>
+  readonly submittedText: ComputedRef<string | undefined>
   readonly selectTag: (tagId: string | undefined) => void
   readonly displayedTracks: ComputedRef<readonly TrackResult[]>
   readonly displayedAlbums: ComputedRef<SearchResultsResponse['albums']>
@@ -65,9 +66,6 @@ type UseSearchPanelResult = {
   }) => void
   readonly handlePlayAlbum: (albumId: string) => Promise<void>
   readonly backToSearch: () => Promise<void>
-  readonly genreRadioLoading: Ref<boolean>
-  readonly genreRadioError: Ref<boolean>
-  readonly handleGenreRadioStart: () => Promise<void>
   readonly personalRadioEnabled: Ref<boolean>
   readonly personalRadioAvailable: ComputedRef<boolean>
   readonly showProfileListenBrainzHint: ComputedRef<boolean>
@@ -94,8 +92,6 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   const isAutocompleteOpen = ref(false)
   const loadingTimer = ref<ReturnType<typeof setTimeout> | null>(null)
   const activeIndex = ref(-1)
-  const genreRadioLoading = ref(false)
-  const genreRadioError = ref(false)
   const personalRadioEnabled = ref(false)
   const personalRadioLoading = ref(false)
   const personalRadioError = ref(false)
@@ -126,6 +122,8 @@ export const useSearchPanel = (): UseSearchPanelResult => {
       tagId: activeTagId.value,
     }),
   )
+
+  const submittedText = computed(() => routeQuery.value.q)
 
   const showFullResults = computed(() => routeQuery.value.full === 'true')
 
@@ -164,6 +162,10 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   )
 
   const debouncedAutocomplete = useDebounceFn(async (): Promise<void> => {
+    if (!isAutocompleteOpen.value) {
+      return
+    }
+
     const query = searchQuery.value.trim()
 
     if (query.length < 2) {
@@ -287,9 +289,7 @@ export const useSearchPanel = (): UseSearchPanelResult => {
       return
     }
 
-    searchStore.clearAutocompleteSuggestions()
-    activeIndex.value = -1
-    isAutocompleteOpen.value = false
+    closeAutocomplete()
 
     const tagId = activeTagId.value
     const nextQuery = buildSearchRouteQuery({ text: query, tagId })
@@ -356,24 +356,30 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     }
   }
 
-  const backToSearch = async (): Promise<void> => {
+  const closeAutocomplete = (): void => {
+    abortControllerRef.value?.abort()
+    if (loadingTimer.value !== null) {
+      clearTimeout(loadingTimer.value)
+      loadingTimer.value = null
+    }
+    showLoadingIndicator.value = false
+    searchStore.clearAutocompleteSuggestions()
+    activeIndex.value = -1
+    showMinLengthHint.value = false
     isAutocompleteOpen.value = false
+  }
+
+  const backToSearch = async (): Promise<void> => {
+    // iOS opens the keyboard only for a focus inside the tap itself, before any await.
+    searchInputEl.value?.focus()
+    closeAutocomplete()
+    searchQuery.value = ''
 
     try {
       await router.replace({ query: {} })
     } finally {
       searchStore.clearFullResults()
     }
-  }
-
-  const handleGenreRadioStart = async (): Promise<void> => {
-    genreRadioLoading.value = true
-    genreRadioError.value = false
-    const result = await startGenreRadio(searchQuery.value)
-    if (result === null) {
-      genreRadioError.value = true
-    }
-    genreRadioLoading.value = false
   }
 
   const handlePersonalRadioStart = async (): Promise<void> => {
@@ -402,14 +408,8 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     lovedRadioLoading.value = false
   }
 
-  onMounted(async (): Promise<void> => {
-    const configResult = await getConfig()
-    if (configResult.ok) {
-      personalRadioEnabled.value = configResult.value.personalRadioEnabled ?? false
-      globalListenBrainz.value = toGlobalListenBrainz(configResult.value)
-    }
-
-    // Auto-focus the search input only when the primary input is not touch —
+  const focusSearchInputUnlessTouch = (): void => {
+    // Focus the search input only when the primary input is not touch —
     // avoid popping the virtual keyboard on phone/tablet load, which is a bad
     // mobile UX pattern. Uses the CSS Media Queries Level 4 `pointer` feature
     // (native platform primitive for input modality) rather than viewport
@@ -423,6 +423,40 @@ export const useSearchPanel = (): UseSearchPanelResult => {
         : true
     if (!hasCoarsePointer) {
       searchInputEl.value?.focus()
+    }
+  }
+
+  onMounted(async (): Promise<void> => {
+    const configResult = await getConfig()
+    if (configResult.ok) {
+      personalRadioEnabled.value = configResult.value.personalRadioEnabled ?? false
+      globalListenBrainz.value = toGlobalListenBrainz(configResult.value)
+    }
+
+    focusSearchInputUnlessTouch()
+  })
+
+  const searchPath = route.path
+
+  const hasSearchedFor = (text: string): boolean =>
+    searchStore.searchQuery === text &&
+    (searchStore.fullResults !== null ||
+      searchStore.isFullResultsLoading ||
+      searchStore.fullResultsError !== null)
+
+  watch([submittedText, activeTagId], ([text = '', tagId]) => {
+    // Leaving for another page changes the query before this component unmounts.
+    if (route.path !== searchPath) {
+      return
+    }
+
+    if (searchQuery.value.trim() !== text) {
+      closeAutocomplete()
+      searchQuery.value = text
+    }
+
+    if (text !== '' && tagId === undefined && !hasSearchedFor(text)) {
+      loadFullResults(text)
     }
   })
 
@@ -447,12 +481,14 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     searchStore,
     searchQuery,
     searchInputEl,
+    focusSearchInputUnlessTouch,
     showMinLengthHint,
     showLoadingIndicator,
     showAutocomplete,
     activeIndex,
     showFullResults,
     activeTagId,
+    submittedText,
     selectTag,
     displayedTracks,
     displayedAlbums,
@@ -470,9 +506,6 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     handleNavigateTidalAlbum,
     handlePlayAlbum,
     backToSearch,
-    genreRadioLoading,
-    genreRadioError,
-    handleGenreRadioStart,
     personalRadioEnabled,
     personalRadioAvailable,
     showProfileListenBrainzHint,

@@ -3,7 +3,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { err, ok } from '@signalform/shared'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
-import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
+import {
+  BUTTON_PRIMARY_CLASS,
+  BUTTON_SECONDARY_CLASS,
+  ICON_BUTTON_CLASS,
+} from '@/platform/ui/buttons'
 import SearchPanel from './SearchPanel.vue'
 
 const { mockGetConfig, mockFetchFullResults } = vi.hoisted(() => ({
@@ -12,6 +16,10 @@ const { mockGetConfig, mockFetchFullResults } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/platform/api/configApi', () => ({ getConfig: mockGetConfig }))
+vi.mock('@/platform/api/genreRadioApi', () => ({
+  startGenreRadio: vi.fn(),
+  searchTags: vi.fn(async () => [{ name: 'nova', count: 0, url: 'https://example.com' }]),
+}))
 vi.mock('@/platform/api/searchApi', () => ({
   fetchAutocomplete: vi.fn(),
   fetchFullResults: mockFetchFullResults,
@@ -50,13 +58,18 @@ describe('SearchPanel — button styles', () => {
     expect(classes).not.toContain('bg-neutral-900')
   })
 
-  it('styles the back button as a secondary button that a long heading cannot squeeze', async () => {
+  it('styles the clear button as an icon button inside the right edge of the field', async () => {
     const wrapper = await mountPanel('/?q=nova&full=true')
 
     const classes = wrapper.get('[data-testid="back-button"]').classes()
-    expect(classes).toEqual([...BUTTON_SECONDARY_CLASS.split(' '), 'shrink-0'])
-    expect(classes).toContain('shrink-0')
-    expect(classes).not.toContain('bg-neutral-900')
+    expect(classes).toEqual([
+      ...ICON_BUTTON_CLASS.split(' '),
+      'absolute',
+      'right-1',
+      'top-1/2',
+      '-translate-y-1/2',
+    ])
+    expect(classes).toEqual(expect.arrayContaining(['min-h-11', 'min-w-11']))
   })
 
   it('styles the retry button as the primary action and searches again on click', async () => {

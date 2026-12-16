@@ -16,7 +16,7 @@ vi.mock('@/platform/api/searchApi', () => ({
 }))
 vi.mock('@/platform/api/genreRadioApi', () => ({
   startGenreRadio: vi.fn().mockResolvedValue(null),
-  searchTags: vi.fn(),
+  searchTags: vi.fn(async () => [{ name: 'nova', count: 0, url: 'https://example.com' }]),
 }))
 vi.mock('@/platform/api/personalRadioApi', () => ({
   startPersonalRadio: vi.fn().mockResolvedValue(null),

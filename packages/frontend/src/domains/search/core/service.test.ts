@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { shouldShowTidalWarning, mapSearchErrorMessage } from './service'
+import { findExactGenreName, shouldShowTidalWarning, mapSearchErrorMessage } from './service'
 import type { SearchResultsResponse } from './types'
 
 describe('shouldShowTidalWarning', () => {
@@ -63,5 +63,46 @@ describe('mapSearchErrorMessage', () => {
     expect(
       mapSearchErrorMessage({ type: 'SERVER_ERROR', status: 503, message: 'LMS not reachable' }),
     ).toBe('Music server not reachable')
+  })
+})
+
+describe('findExactGenreName', () => {
+  it('returns the genre that equals the query', () => {
+    expect(findExactGenreName('jazz', [{ name: 'jazz' }])).toBe('jazz')
+  })
+
+  it.each([
+    ['JAZZ', 'jazz'],
+    ['trip hop', 'Trip-Hop'],
+    ['triphop', 'Trip-Hop'],
+    ['Trip-Hop', 'trip hop'],
+    ['  trip   hop ', 'Trip-Hop'],
+    ['musica popular', 'Música Popular'],
+    ['Forró', 'forro'],
+    ['drum & bass', 'drum and bass'],
+    ['the blues', 'blues'],
+  ])('matches "%s" and returns the genre spelling "%s"', (query, name) => {
+    expect(findExactGenreName(query, [{ name }])).toBe(name)
+  })
+
+  it.each(['jaz', 'azz', 'jazz fusion'])(
+    'returns undefined for the partial match "%s"',
+    (query) => {
+      expect(findExactGenreName(query, [{ name: 'jazz' }, { name: 'acid jazz' }])).toBeUndefined()
+    },
+  )
+
+  it('finds the exact match when it is not first in the list', () => {
+    const genres = [{ name: 'jazz fusion' }, { name: 'acid jazz' }, { name: 'Jazz' }]
+
+    expect(findExactGenreName('jazz', genres)).toBe('Jazz')
+  })
+
+  it('returns undefined for an empty list', () => {
+    expect(findExactGenreName('jazz', [])).toBeUndefined()
+  })
+
+  it.each(['', '   ', '-!?'])('returns undefined for the query "%s" without letters', (query) => {
+    expect(findExactGenreName(query, [{ name: '---' }, { name: 'jazz' }])).toBeUndefined()
   })
 })

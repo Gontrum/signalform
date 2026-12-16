@@ -54,6 +54,10 @@ vi.mock('@/platform/api/queueApi', async () => {
 })
 
 vi.mock('@/platform/api/configApi', () => ({ getConfig: vi.fn() }))
+vi.mock('@/platform/api/genreRadioApi', () => ({
+  startGenreRadio: vi.fn(),
+  searchTags: vi.fn(async () => []),
+}))
 vi.mock('@/platform/api/lovedRadioApi', () => ({ startLovedRadio: vi.fn() }))
 vi.mock('@/platform/api/personalRadioApi', () => ({ startPersonalRadio: vi.fn() }))
 

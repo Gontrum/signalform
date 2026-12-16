@@ -104,6 +104,11 @@ vi.mock('@/platform/api/configApi', () => ({
   getConfig: mockGetConfig,
 }))
 
+vi.mock('@/platform/api/genreRadioApi', () => ({
+  startGenreRadio: vi.fn(),
+  searchTags: vi.fn(async () => []),
+}))
+
 vi.mock('@/platform/api/lovedRadioApi', () => ({
   startLovedRadio: mockStartLovedRadio,
 }))
@@ -1304,7 +1309,7 @@ describe('SearchPanel', () => {
       expect(backButtonInContainer.exists()).toBe(true)
     })
 
-    it('scroll header inside container has sticky, top-0, and z-raised classes', async (): Promise<void> => {
+    it('search field inside container has sticky, top-0, z-raised and an opaque background', async (): Promise<void> => {
       vi.mocked(searchApi.fetchFullResults).mockResolvedValue(
         ok({ tracks: [], albums: [], artists: [], query: 'test', tags: [], totalResults: 0 }),
       )
@@ -1317,15 +1322,11 @@ describe('SearchPanel', () => {
       await new Promise((resolve) => setTimeout(resolve, 50))
 
       const fullResultsList = context.wrapper.find('[data-testid="full-results-list"]')
-      const scrollHeader = fullResultsList.find('[data-testid="scroll-header"]')
-      expect(scrollHeader.exists()).toBe(true)
-      expect(scrollHeader.classes()).toContain('sticky')
-      expect(scrollHeader.classes()).toContain('top-0')
-      expect(scrollHeader.classes()).toContain('z-raised')
-      expect(scrollHeader.classes()).toContain('bg-neutral-50/95')
-      expect(scrollHeader.classes()).toContain('backdrop-blur-sm')
-      expect(scrollHeader.classes()).toContain('border')
-      expect(scrollHeader.classes()).toContain('rounded-xl')
+      const searchField = fullResultsList.find('[data-testid="search-field"]')
+      expect(searchField.exists()).toBe(true)
+      expect(searchField.classes()).toEqual(
+        expect.arrayContaining(['sticky', 'top-0', 'z-raised', 'bg-white', 'py-2']),
+      )
     })
 
     it('full results list has overflow-y-auto and min-h-0 for scroll containment', async (): Promise<void> => {

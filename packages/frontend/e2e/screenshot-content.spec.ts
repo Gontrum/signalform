@@ -463,7 +463,7 @@ test('screenshot: search results', async ({ page }) => {
   await input.fill('nova')
   await input.press('Enter')
 
-  await page.getByTestId('scroll-header').waitFor({ state: 'visible' })
+  await page.getByTestId('search-field').waitFor({ state: 'visible' })
   await page.waitForTimeout(300)
 
   await page.screenshot({ path: path.join(DOCS, 'search-results.png') })

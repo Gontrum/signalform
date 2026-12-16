@@ -75,13 +75,20 @@ vi.mock('@/platform/api/queueApi', async () => {
   }
 })
 
-const { mockGetConfig, mockGetTagAlbumsPage, mockResolveAlbum } = vi.hoisted(() => ({
-  mockGetConfig: vi.fn(),
-  mockGetTagAlbumsPage: vi.fn(),
-  mockResolveAlbum: vi.fn(),
-}))
+const { mockGetConfig, mockGetTagAlbumsPage, mockResolveAlbum, mockSearchTags } = vi.hoisted(
+  () => ({
+    mockSearchTags: vi.fn(),
+    mockGetConfig: vi.fn(),
+    mockGetTagAlbumsPage: vi.fn(),
+    mockResolveAlbum: vi.fn(),
+  }),
+)
 
 vi.mock('@/platform/api/configApi', () => ({ getConfig: mockGetConfig }))
+vi.mock('@/platform/api/genreRadioApi', () => ({
+  startGenreRadio: vi.fn(),
+  searchTags: mockSearchTags,
+}))
 vi.mock('@/platform/api/tagsApi', () => ({ getTagAlbumsPage: mockGetTagAlbumsPage }))
 vi.mock('@/platform/api/tidalAlbumsApi', () => ({ resolveAlbum: mockResolveAlbum }))
 
@@ -118,6 +125,7 @@ describe('SearchPanel — tag filter', () => {
     vi.clearAllMocks()
     mockGetConfig.mockResolvedValue(ok({ personalRadioEnabled: false }))
     mockResolveAlbum.mockResolvedValue(ok({ albumId: null }))
+    mockSearchTags.mockResolvedValue([])
     mockGetTagAlbumsPage.mockResolvedValue(
       ok({
         albums: [
@@ -170,12 +178,12 @@ describe('SearchPanel — tag filter', () => {
     expect(mockGetTagAlbumsPage).toHaveBeenCalledWith('sacd', 'miles', 0, 12)
   })
 
-  it('keeps the current text when a chip is selected', async () => {
-    const { wrapper, pushSpy } = await mountPanel('/?q=miles&full=true')
+  it('keeps the current text when another chip is selected', async () => {
+    const { wrapper, pushSpy } = await mountPanel('/?q=miles&tag=sacd&full=true')
 
-    await wrapper.get('[data-testid="tag-chip-sacd"]').trigger('click')
+    await wrapper.get('[data-testid="tag-chip-qsound"]').trigger('click')
 
-    expect(pushSpy).toHaveBeenCalledWith({ query: { q: 'miles', full: 'true', tag: 'sacd' } })
+    expect(pushSpy).toHaveBeenCalledWith({ query: { q: 'miles', full: 'true', tag: 'qsound' } })
   })
 
   it('keeps the current text and drops the tag when the active chip is cleared', async () => {
@@ -205,20 +213,21 @@ describe('SearchPanel — tag filter', () => {
     expect(pushSpy).toHaveBeenCalledWith({ query: { q: 'sting', tag: 'sacd', full: 'true' } })
   })
 
-  it('offers the search header and the way back while only a tag is set', async () => {
+  it('offers the search field and the way back while only a tag is set', async () => {
     const { wrapper } = await mountPanel('/?tag=sacd')
 
-    expect(wrapper.find('[data-testid="scroll-header"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="search-field"]').classes()).toContain('sticky')
     expect(wrapper.find('[data-testid="back-button"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="tag-albums-grid"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="genre-radio-from-search-button"]').exists()).toBe(false)
   })
 
   it('offers genre radio for the text a tag search is narrowed by', async () => {
-    const { wrapper } = await mountPanel('/?q=miles&tag=sacd&full=true')
+    mockSearchTags.mockResolvedValue([{ name: 'jazz', count: 0, url: 'https://example.com' }])
+    const { wrapper } = await mountPanel('/?q=jazz&tag=sacd&full=true')
 
-    expect(wrapper.get('[data-testid="genre-radio-from-search-button"]').text()).toContain(
-      '"miles"',
+    expect(wrapper.get('[data-testid="genre-radio-from-search-button"]').text()).toBe(
+      'Start "jazz" radio',
     )
   })
 
@@ -246,11 +255,11 @@ describe('SearchPanel — tag filter', () => {
     expect(inputFollowsChipRow(wrapper)).toBe(true)
   })
 
-  it('puts the chip row ahead of the search input over the search results', async () => {
+  it('shows no chip row over the results of a text search', async () => {
     const { wrapper } = await mountPanel('/?q=miles&full=true')
 
     expect(wrapper.find('[data-testid="results-list"]').exists()).toBe(true)
-    expect(inputFollowsChipRow(wrapper)).toBe(true)
+    expect(wrapper.find('[data-testid="tag-chip-row"]').exists()).toBe(false)
   })
 
   it('puts the chip row ahead of the search input over the tag grid', async () => {

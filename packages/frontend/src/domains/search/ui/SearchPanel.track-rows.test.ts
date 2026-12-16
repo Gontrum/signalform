@@ -22,6 +22,10 @@ vi.mock('@/platform/api/playbackApi', async () => {
   }
 })
 
+vi.mock('@/platform/api/genreRadioApi', () => ({
+  startGenreRadio: vi.fn(),
+  searchTags: vi.fn(async () => []),
+}))
 vi.mock('@/platform/api/configApi', async () => {
   const { ok } = await import('@signalform/shared')
   return { getConfig: vi.fn().mockResolvedValue(ok({ personalRadioEnabled: false })) }

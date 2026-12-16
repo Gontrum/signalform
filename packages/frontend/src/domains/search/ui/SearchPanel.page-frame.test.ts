@@ -45,6 +45,10 @@ vi.mock('@/platform/api/searchApi', async () => {
 const { mockGetConfig } = vi.hoisted(() => ({ mockGetConfig: vi.fn() }))
 
 vi.mock('@/platform/api/configApi', () => ({ getConfig: mockGetConfig }))
+vi.mock('@/platform/api/genreRadioApi', () => ({
+  startGenreRadio: vi.fn(),
+  searchTags: vi.fn(async () => []),
+}))
 
 const MODES = [
   { mode: 'home', path: '/', paneTestId: 'search-home' },
