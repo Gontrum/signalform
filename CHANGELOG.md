@@ -5,6 +5,56 @@ All notable changes to Signalform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-17
+
+### Added
+
+- dark mode. It follows the system setting; there is no switch in the app
+- tapping a track in the search, on an album or among an artist's top tracks
+  plays it without replacing the queue. On an album, the tracks after it follow
+- removing a track from the queue can be undone, and adding tracks is confirmed
+  with a short message
+- home shows recently added albums, explains the radio modes and keeps the
+  search field at the top
+- the library links to the playlists
+- the mini player shows the cover, a "next track" button and playback errors
+- albums, artists and the library show placeholders while they load, so the page
+  moves less
+
+### Changed
+
+- now playing has a larger cover and a new order, and search results show little
+  more than the search field above the hits
+- on a desktop, the library filters are collapsed into one row
+- settings are grouped by what they configure
+- format tags (SACD, HDCD, …) moved from the search to the library, where they
+  filter the albums
+- the search offers genre radio only when the text is exactly a known genre
+- the queue is reached through its tab or "Up Next" in now playing. Its back
+  arrow on the phone, the floating queue button in now playing and the queue
+  button in the mini player are gone
+- in the queue, the handle and the remove button are larger and further apart
+- black marks what is selected, blue what can be tapped and what is playing
+- quality badges are coloured only when the quality was actually measured
+
+### Fixed
+
+- buttons, switches and text fields are large enough to tap, and text fields no
+  longer fall below the size at which iOS zooms in
+- the library list offers its play and queue buttons on touch devices
+- each step of the setup wizard shows its own text, in the language of the
+  browser
+- playback and queue errors appear in the chosen language
+- failed radio starts, settings that could not be saved and playlists or tag
+  albums that could not be loaded are reported
+- an artist page no longer shows top tracks of the artist visited before
+- the tab you came from stays active on album and artist pages
+- long words no longer push album and artist pages past the edge
+- the heart of a loved track is red, the current track in the queue is blue and
+  the muted volume is tinted red
+- menus can be used with the arrow keys; low-contrast texts, missing focus
+  outlines and several screen reader labels are corrected
+
 ## [1.5.2] - 2026-12-14
 
 ### Fixed

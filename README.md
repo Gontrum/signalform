@@ -154,7 +154,7 @@ docker run -d \
   --restart unless-stopped \
   -p 3001:3001 \
   -v "$(pwd)/signalform-config:/app/config" \
-  ghcr.io/gontrum/signalform:v1.5.2
+  ghcr.io/gontrum/signalform:v1.6.0
 ```
 
 ### Installer options
