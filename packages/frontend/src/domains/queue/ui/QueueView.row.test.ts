@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { ok, type QueueTrack } from '@signalform/shared'
 import QueueView from './QueueView.vue'
-import { getQueue } from '@/platform/api/queueApi'
+import { getQueue, removeFromQueue } from '@/platform/api/queueApi'
 import type { Language } from '@/types/i18n'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 
@@ -240,6 +240,27 @@ describe('QueueView – track row', () => {
       elementFromPoint.mockRestore()
     },
   )
+
+  it.each([
+    { row: 'normal', index: NORMAL_ROW, hover: 'hover:bg-surface-hover' },
+    { row: 'current', index: CURRENT_ROW, hover: 'hover:bg-accent-tint-strong' },
+    { row: 'radio', index: RADIO_ROW, hover: 'hover:bg-surface-hover' },
+  ])('gives a $row row one hover background, and none while busy', async ({ index, hover }) => {
+    vi.mocked(removeFromQueue).mockReturnValue(new Promise(() => {}))
+    const wrapper = await mountQueue()
+    const row = rowAt(wrapper, index)
+    const hoverBackgrounds = (): readonly string[] =>
+      row
+        .get('[data-testid="queue-track-jump"]')
+        .classes()
+        .filter((name) => name.startsWith('hover:bg-'))
+
+    expect(hoverBackgrounds()).toEqual([hover])
+
+    await row.get('[data-testid="queue-track-remove"]').trigger('click')
+    expect(row.attributes('data-busy')).toBe('true')
+    expect(hoverBackgrounds()).toEqual([])
+  })
 
   it('toggles a track once when the area around its checkbox is tapped', async () => {
     const wrapper = await mountQueue()

@@ -505,7 +505,9 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                     'min-h-10 min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left -outline-offset-2',
                     isRowBusy(getTrackKey(track)) || isMutatingQueue
                       ? 'cursor-not-allowed opacity-70'
-                      : 'hover:bg-surface-hover',
+                      : track.isCurrent
+                        ? 'hover:bg-accent-tint-strong'
+                        : 'hover:bg-surface-hover',
                   ]"
                   :aria-current="track.isCurrent ? 'true' : undefined"
                   :disabled="isRowBusy(getTrackKey(track)) || isMutatingQueue"

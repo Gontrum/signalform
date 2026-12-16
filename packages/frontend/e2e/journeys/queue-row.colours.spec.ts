@@ -6,6 +6,7 @@ import { describeInBothSchemes, expectSufficientContrast } from '../helpers/cont
 import { setupApiMocks } from '../helpers/mockApi.ts'
 
 const TITLES = ['Airbag', 'Karma Police', 'Lucky', 'No Surprises', 'Let Down'] as const
+const TRANSPARENT = 'rgba(0, 0, 0, 0)'
 const NORMAL_INDEX = 0
 const CURRENT_INDEX = 1
 const RADIO_INDEX = 3
@@ -16,7 +17,7 @@ const queue = {
     id: `queue-${index}`,
     position: index + 1,
     title,
-    artist: 'Radiohead',
+    artist: `Artist ${String(index + 1)}`,
     album: 'OK Computer',
     duration: 261,
     isCurrent: index === CURRENT_INDEX,
@@ -82,5 +83,20 @@ describeInBothSchemes('Queue row colours', (colours) => {
     await moveMouseTo(page, handle)
     await page.mouse.up()
     await expect(page.getByTestId('queue-drag-state')).toHaveCount(0)
+  })
+
+  test('hovering the current row deepens its blue instead of greying it', async ({ page }) => {
+    const currentJump = rowAt(page, CURRENT_INDEX).getByTestId('queue-track-jump')
+    const normalJump = rowAt(page, NORMAL_INDEX).getByTestId('queue-track-jump')
+    await expect(currentJump).toHaveCSS('background-color', TRANSPARENT)
+
+    await normalJump.hover()
+    await expect(normalJump).toHaveCSS('background-color', colours.surfaceHover)
+
+    await currentJump.hover()
+    await expect(currentJump).toHaveCSS('background-color', colours.accentTintStrong)
+
+    await expectSufficientContrast(page, [TITLES[CURRENT_INDEX], 'Artist 2 · 4:21'], currentJump)
+    await expect(currentJump).toHaveCSS('background-color', colours.accentTintStrong)
   })
 })
