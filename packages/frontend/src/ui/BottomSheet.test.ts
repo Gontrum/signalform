@@ -3,10 +3,9 @@
  * opens, gives it back to the trigger when it closes, keeps Tab inside while
  * it is open, and closes on Escape as well as on a tap outside.
  *
- * The focus-return case is the one that has already gone wrong once (see
- * Popover.vue): on macOS/WebKit a mouse click on a <button> does not focus it,
- * so a sheet that only remembers `document.activeElement` at open time
- * remembers <body> and drops the focus on close.
+ * On macOS/WebKit a mouse click on a <button> does not focus it, so a sheet
+ * that only remembers `document.activeElement` at open time remembers <body>
+ * and drops the focus on close.
  */
 
 import { describe, it, expect } from 'vitest'

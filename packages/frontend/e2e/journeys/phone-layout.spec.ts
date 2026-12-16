@@ -267,10 +267,9 @@ test.describe('Phone Layout (375px)', () => {
     expect(genreOverflow).toBeGreaterThan(0)
   })
 
-  // The sheet is opened by a tap here on purpose. Popover.vue remembers
-  // `document.activeElement` at open time, which on macOS/WebKit is <body>
-  // after a click on a <button>; the sheet is handed its trigger instead, and
-  // this is the case that proves it.
+  // The sheet is opened by a tap here on purpose. `document.activeElement` is
+  // <body> on macOS/WebKit after a click on a <button>; the sheet is handed
+  // its trigger instead, and this is the case that proves it.
   test('the filter sheet returns focus to the summary line it was opened from', async ({
     page,
   }) => {

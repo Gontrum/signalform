@@ -410,18 +410,20 @@ for (const viewport of VIEWPORTS) {
         await openFocusScreen(page, screenNamed(menu.screenName), viewport.name)
         await page.getByTestId(menu.trigger).focus()
         await page.keyboard.press('Enter')
-        await expect(page.getByTestId(menu.panel)).toBeVisible()
+        await expect(page.getByTestId(menu.items[0])).toBeFocused()
         const itemCount = await page.getByTestId(menu.panel).getByRole('menuitem').count()
 
         const items: FocusedElement[] = []
         for (let index = 0; index < itemCount; index += 1) {
+          if (index > 0) {
+            await page.keyboard.press('ArrowDown')
+          }
           expect(await outlineStyleOf(page, menu.panel)).toBe('none')
-          await page.keyboard.press('Tab')
           items.push(await readFocus(page))
         }
 
-        expect(await outlineStyleOf(page, menu.panel)).toBe('none')
         expect(describeProblems(items)).toEqual([])
+        expect(items.some(({ isRepeat }) => isRepeat)).toBe(false)
         expect(labelsOf(items)).toEqual(expect.arrayContaining([...menu.items]))
       })
     }

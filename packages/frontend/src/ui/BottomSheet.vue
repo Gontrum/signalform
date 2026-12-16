@@ -5,11 +5,11 @@ const props = defineProps<{
   readonly open: boolean
   readonly title: string
   readonly closeLabel: string
-  // The element focus returns to on close. Popover.vue derives this from
-  // `document.activeElement` at open time, which is `<body>` whenever the
-  // sheet was opened by a mouse click on macOS/WebKit — a click there does not
-  // focus a <button>. So the trigger is passed in, and activeElement is only
-  // the fallback for a keyboard-opened sheet whose consumer holds no ref.
+  // The element focus returns to on close. `document.activeElement` at open
+  // time is `<body>` whenever the sheet was opened by a mouse click on
+  // macOS/WebKit — a click there does not focus a <button>. So the trigger is
+  // passed in, and activeElement is only the fallback for a keyboard-opened
+  // sheet whose consumer holds no ref.
   readonly returnFocusTo?: HTMLElement | null
 }>()
 

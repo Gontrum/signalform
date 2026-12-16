@@ -237,7 +237,7 @@ packages/frontend/src/
 ├── platform/api/          HTTP/API clients (shell layer)
 ├── ui/                    generic reusable UI components
 ├── domains/
-│   ├── shared/core/       cross-domain pure types (api-errors.ts, etc.)
+│   ├── shared/core/       cross-domain pure types and functions (api-errors.ts, etc.)
 │   └── {domain}/
 │       ├── core/          pure logic: no Vue imports, no I/O
 │       ├── shell/         composables, stores, API calls
@@ -290,7 +290,8 @@ graph TD
 
 `domains/shared/core/` holds cross-domain pure types (e.g. `BaseApiError`,
 `NotFoundError`) that domain cores import instead of repeating the same union
-literals. It is not a shell layer — no Vue imports, no I/O.
+literals, and pure functions used by generic `ui` (e.g. `nextMenuItemIndex`).
+It is not a shell layer — no Vue imports, no I/O.
 
 ### Frontend dependency rules
 
@@ -309,6 +310,7 @@ literals. It is not a shell layer — no Vue imports, no I/O.
   - same-domain `core`
   - same-domain `shell`
   - generic `ui`
+- generic `ui/**` may import `domains/shared/core`
 - generic `ui/**` may not import:
   - `platform/api`
   - domain stores directly

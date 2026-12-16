@@ -10,7 +10,7 @@
  * effect of silently allowing any new, unlisted-rule violation to pass —
  * `.exclude()` removes the noise without shrinking what's checked.
  */
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { analyzeA11y, breakpoints, playingStatusWithProgressResponse } from '../helpers/a11y.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import {
@@ -219,48 +219,42 @@ test.describe('Autocomplete footer — keyboard navigation survives the DOM move
   })
 })
 
-// Behavioral regression for Popover.vue's Escape-to-close + focus-return
-// fix. This is not an axe scan — axe cannot detect missing keyboard-close
-// behavior or lost focus, so it's a separate,
-// targeted test rather than a widened rule set on an existing route case
-// above. Driven through the queue overflow menu (Popover consumer in
-// QueueActions.vue) since /queue is already an existing route case and
-// setupApiMocks defaults the queue mock to a single track.
-test.describe('Popover — Escape closes and returns focus', () => {
+test.describe('Popover — Escape and Tab close the menu without losing focus', () => {
+  const openQueueMenuByKeyboard = async (page: Page): Promise<void> => {
+    await setupApiMocks(page, { queue: singleTrackQueueResponse })
+    await page.goto('/queue')
+    await expect(page.getByTestId('queue-track-reorder')).toBeVisible()
+
+    const trigger = page.getByTestId('queue-menu')
+    await trigger.focus()
+    await trigger.press('Enter')
+
+    await expect(page.getByTestId('queue-menu-panel')).toBeVisible()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByTestId('playlists-toggle')).toBeFocused()
+  }
+
   test('queue overflow menu, opened by keyboard, closes on Escape and refocuses its trigger', async ({
     page,
   }) => {
-    await setupApiMocks(page, { queue: singleTrackQueueResponse })
-    await page.goto('/queue')
-    await page.waitForSelector('[data-testid="queue-view"]')
-
-    // Opened by keyboard, not by click: Popover.vue remembers
-    // `document.activeElement` at open time and refocuses it on close. On
-    // macOS WebKit a mouse click on a <button> deliberately does not focus it
-    // (platform convention), so a click-opened popover records <body> and has
-    // nothing to return focus to. The promise this test guards — Escape
-    // returns focus to the trigger — is the keyboard user's promise, so drive
-    // it with the keyboard and it holds in all three browsers.
-    const trigger = page.getByTestId('queue-menu')
-    await trigger.focus()
-    await expect(trigger).toBeFocused()
-    await trigger.press('Enter')
-
-    const panel = page.getByTestId('queue-menu-panel')
-    await expect(panel).toBeVisible()
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-
-    // The keydown handler that closes the popover lives on the panel div
-    // itself (role="menu"), so Escape only closes it while focus is inside
-    // the panel — Tab from the trigger lands on the first menu item.
-    await page.keyboard.press('Tab')
-    await expect(page.getByTestId('playlists-toggle')).toBeFocused()
+    await openQueueMenuByKeyboard(page)
 
     await page.keyboard.press('Escape')
 
-    await expect(panel).toBeHidden()
+    const trigger = page.getByTestId('queue-menu')
+    await expect(page.getByTestId('queue-menu-panel')).toHaveCount(0)
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await expect(trigger).toBeFocused()
+  })
+
+  test('Tab closes the menu and moves on to the control after the trigger', async ({ page }) => {
+    await openQueueMenuByKeyboard(page)
+
+    await page.keyboard.press('Tab')
+
+    await expect(page.getByTestId('queue-menu-panel')).toHaveCount(0)
+    await expect(page.getByTestId('queue-menu')).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByTestId('queue-track-reorder')).toBeFocused()
   })
 })
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import Popover from '@/ui/Popover.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
@@ -21,6 +22,8 @@ const emit = defineEmits<{
   (event: 'toggle-select-mode'): void
   (event: 'clear-queue'): void
 }>()
+
+const menuTrigger = useTemplateRef<HTMLButtonElement>('menuTrigger')
 
 const i18nStore = useI18nStore()
 const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
@@ -64,6 +67,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
 
   <div class="relative">
     <button
+      ref="menuTrigger"
       type="button"
       data-testid="queue-menu"
       class="-outline-offset-2"
@@ -82,6 +86,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
 
     <Popover
       :open="isMenuOpen"
+      :return-focus-to="menuTrigger"
       data-testid="queue-menu-panel"
       :aria-label="t('queue.menu')"
       panel-class="absolute right-0 top-full mt-1 flex w-48 flex-col"
@@ -91,7 +96,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
         type="button"
         role="menuitem"
         data-testid="playlists-toggle"
-        class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
+        class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus-visible:bg-neutral-100"
         @click="emit('open-playlists')"
       >
         <span>{{ t('playlists.title') }}</span>
@@ -102,7 +107,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
           type="button"
           role="menuitem"
           data-testid="queue-select-mode-toggle"
-          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus-visible:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="isSelectToggleDisabled"
           @click="emit('toggle-select-mode')"
         >
@@ -114,7 +119,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
           type="button"
           role="menuitem"
           data-testid="queue-clear-button"
-          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm hover:bg-neutral-100 focus:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm hover:bg-neutral-100 focus-visible:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
           :class="isClearConfirmPending ? 'text-error-content' : 'text-neutral-800'"
           :disabled="isClearDisabled"
           @click="emit('clear-queue')"

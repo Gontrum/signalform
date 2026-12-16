@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { formatSeconds } from '@signalform/shared'
 import AlbumCover from '@/ui/AlbumCover.vue'
 import QualityBadge from '@/ui/QualityBadge.vue'
@@ -33,6 +33,7 @@ const { canLove, isLoved, isLoving, toggleLove } = useLoveTrack()
 
 const { remainingSeconds, isActive: isSleepTimerActive, setTimer, cancel } = useSleepTimer()
 const isSleepMenuOpen = ref(false)
+const sleepTimerButton = useTemplateRef<HTMLButtonElement>('sleepTimerButton')
 
 const sleepPresets: ReadonlyArray<{ minutes: number; key: import('@/i18n').MessageKey }> = [
   { minutes: 15, key: 'sleepTimer.min15' },
@@ -174,6 +175,7 @@ const albumPageAriaLabel = computed((): string =>
         <!-- Sleep Timer -->
         <div class="relative flex items-center justify-center">
           <button
+            ref="sleepTimerButton"
             type="button"
             data-testid="sleep-timer-button"
             :aria-expanded="isSleepMenuOpen"
@@ -209,6 +211,7 @@ const albumPageAriaLabel = computed((): string =>
 
           <Popover
             v-model:open="isSleepMenuOpen"
+            :return-focus-to="sleepTimerButton"
             data-testid="sleep-timer-menu"
             :aria-label="t('sleepTimer.label')"
             panel-class="absolute bottom-full left-1/2 mb-2 flex w-40 -translate-x-1/2 flex-col"
@@ -219,7 +222,7 @@ const albumPageAriaLabel = computed((): string =>
               type="button"
               role="menuitem"
               :data-testid="`sleep-timer-preset-${preset.minutes}`"
-              class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
+              class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus-visible:bg-neutral-100"
               @click="selectSleepPreset(preset.minutes)"
             >
               {{ t(preset.key) }}
@@ -229,7 +232,7 @@ const albumPageAriaLabel = computed((): string =>
               type="button"
               role="menuitem"
               data-testid="sleep-timer-off"
-              class="mt-1 flex min-h-11 items-center rounded-lg border-t border-neutral-100 px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"
+              class="mt-1 flex min-h-11 items-center rounded-lg border-t border-neutral-100 px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus-visible:bg-neutral-100"
               @click="selectSleepOff"
             >
               {{ t('sleepTimer.off') }}
