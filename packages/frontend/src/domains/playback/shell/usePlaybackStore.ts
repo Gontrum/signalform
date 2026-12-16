@@ -14,7 +14,6 @@ import {
   setShuffleMode as apiSetShuffleMode,
   setRepeatMode as apiSetRepeatMode,
 } from '@/platform/api/playbackApi'
-import { mapPlaybackErrorMessage } from '@/utils/errorMessages'
 import { useWebSocket } from '@/app/useWebSocket'
 import { useI18nStore } from '@/app/i18nStore'
 import { getApiUrl } from '@/utils/runtimeUrls'
@@ -27,6 +26,7 @@ import type {
   ShuffleMode,
 } from '@signalform/shared'
 import { nextRepeatMode, nextShuffleMode } from '@signalform/shared'
+import type { MessageKey } from '@/i18n'
 import {
   calculateProgressPercent,
   getPlaybackState,
@@ -36,6 +36,7 @@ import {
   validateSeekPosition,
   validateVolumeLevel,
 } from '@/domains/playback/core/service'
+import { createPlaybackErrorMessage } from '@/domains/playback/core/error-messages'
 import type { TrackInfo } from '@/domains/playback/core/types'
 
 const ERROR_DISMISS_TIMEOUT_MS = 5000
@@ -55,6 +56,7 @@ const invokeGlobalPlaybackSync = (): void => {
  */
 export const usePlaybackStore = defineStore('playback', () => {
   const i18nStore = useI18nStore()
+  const t = (key: MessageKey): string => i18nStore.t(key)
 
   const currentTrack = ref<TrackInfo | null>(null)
   const isPlaying = ref(false)
@@ -106,10 +108,10 @@ export const usePlaybackStore = defineStore('playback', () => {
   // and the language itself arrives from the server config after this store
   // has already been created.
   const lmsError = computed<string | null>(() =>
-    isLmsDisconnected.value ? i18nStore.t('player.lmsDisconnected') : null,
+    isLmsDisconnected.value ? t('player.lmsDisconnected') : null,
   )
   const playerError = computed<string | null>(() =>
-    isPlayerDisconnected.value ? i18nStore.t('player.disconnected') : null,
+    isPlayerDisconnected.value ? t('player.disconnected') : null,
   )
   // A silent speaker is worth reporting only while the server itself answers —
   // once LMS is gone that is the cause the user has to act on, and saying "the
@@ -124,7 +126,7 @@ export const usePlaybackStore = defineStore('playback', () => {
       return null
     }
 
-    return i18nStore.t('player.statusUnavailable')
+    return t('player.statusUnavailable')
   })
   const hasPlayerAlert = computed(() => playerAlert.value !== null)
   const progressPercent = computed(() =>
@@ -270,7 +272,7 @@ export const usePlaybackStore = defineStore('playback', () => {
     const result = await apiGetCurrentTime()
 
     if (!result.ok) {
-      setError(mapPlaybackErrorMessage(result.error, 'time'))
+      setError(createPlaybackErrorMessage(t, result.error, 'time'))
       return false
     }
 
@@ -287,7 +289,7 @@ export const usePlaybackStore = defineStore('playback', () => {
     if (!result.ok) {
       pendingSeekTarget.value = null
       queuedSeekTarget.value = null
-      setError(mapPlaybackErrorMessage(result.error, 'seek'))
+      setError(createPlaybackErrorMessage(t, result.error, 'seek'))
       await fetchCurrentTime()
       return
     }
@@ -416,7 +418,7 @@ export const usePlaybackStore = defineStore('playback', () => {
     const result = await insertAndPlay([track.url, ...followingUrls])
 
     if (!result.ok) {
-      setError(mapPlaybackErrorMessage(result.error))
+      setError(createPlaybackErrorMessage(t, result.error))
       isLoading.value = false
       return
     }
@@ -440,7 +442,7 @@ export const usePlaybackStore = defineStore('playback', () => {
 
     if (!result.ok) {
       const didReconcile = await reconcileTransportState('paused')
-      setError(didReconcile ? null : mapPlaybackErrorMessage(result.error, 'pause'))
+      setError(didReconcile ? null : createPlaybackErrorMessage(t, result.error, 'pause'))
       isLoading.value = false
       return
     }
@@ -463,7 +465,7 @@ export const usePlaybackStore = defineStore('playback', () => {
 
     if (!result.ok) {
       const didReconcile = await reconcileTransportState('playing')
-      setError(didReconcile ? null : mapPlaybackErrorMessage(result.error, 'resume'))
+      setError(didReconcile ? null : createPlaybackErrorMessage(t, result.error, 'resume'))
       isLoading.value = false
       return
     }
@@ -503,7 +505,7 @@ export const usePlaybackStore = defineStore('playback', () => {
     const result = await nextTrack()
 
     if (!result.ok) {
-      setError(mapPlaybackErrorMessage(result.error, 'next'))
+      setError(createPlaybackErrorMessage(t, result.error, 'next'))
       isLoading.value = false
       return
     }
@@ -522,7 +524,7 @@ export const usePlaybackStore = defineStore('playback', () => {
     const result = await previousTrack()
 
     if (!result.ok) {
-      setError(mapPlaybackErrorMessage(result.error, 'previous'))
+      setError(createPlaybackErrorMessage(t, result.error, 'previous'))
       isLoading.value = false
       return
     }
@@ -549,7 +551,7 @@ export const usePlaybackStore = defineStore('playback', () => {
       if (shuffleMode.value === targetMode) {
         shuffleMode.value = previousMode
       }
-      setError(mapPlaybackErrorMessage(result.error, 'shuffle'))
+      setError(createPlaybackErrorMessage(t, result.error, 'shuffle'))
     }
   }
 
@@ -571,7 +573,7 @@ export const usePlaybackStore = defineStore('playback', () => {
       if (repeatMode.value === targetMode) {
         repeatMode.value = previousMode
       }
-      setError(mapPlaybackErrorMessage(result.error, 'repeat'))
+      setError(createPlaybackErrorMessage(t, result.error, 'repeat'))
     }
   }
 
@@ -582,7 +584,7 @@ export const usePlaybackStore = defineStore('playback', () => {
   const setVolumeOptimistic = (level: number): void => {
     const validationError = validateVolumeLevel(level)
     if (validationError !== null) {
-      setError(validationError)
+      setError(t(validationError))
       return
     }
 
@@ -597,14 +599,14 @@ export const usePlaybackStore = defineStore('playback', () => {
   const setVolume = async (level: number): Promise<void> => {
     const validationError = validateVolumeLevel(level)
     if (validationError !== null) {
-      setError(validationError)
+      setError(t(validationError))
       return
     }
 
     const result = await apiSetVolume(level)
 
     if (!result.ok) {
-      setError(mapPlaybackErrorMessage(result.error, 'volume'))
+      setError(createPlaybackErrorMessage(t, result.error, 'volume'))
       // Rollback on error - fetch current volume
       const rollbackResult = await fetchCurrentVolume()
       if (!rollbackResult) {
@@ -628,7 +630,7 @@ export const usePlaybackStore = defineStore('playback', () => {
     const result = await apiGetVolume()
 
     if (!result.ok) {
-      setError(mapPlaybackErrorMessage(result.error, 'volume'))
+      setError(createPlaybackErrorMessage(t, result.error, 'volume'))
       currentVolume.value = 50 // Default fallback
       return false
     }
@@ -664,7 +666,7 @@ export const usePlaybackStore = defineStore('playback', () => {
   const seekToPosition = async (seconds: number): Promise<void> => {
     const validationError = validateSeekPosition(seconds, trackDuration.value)
     if (validationError !== null) {
-      setError(validationError)
+      setError(t(validationError))
       return
     }
 

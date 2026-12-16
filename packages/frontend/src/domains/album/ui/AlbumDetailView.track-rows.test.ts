@@ -231,7 +231,7 @@ describe('AlbumDetailView — a tap on a track row', () => {
 
     expect(wrapper.find('[aria-busy="true"]').exists()).toBe(false)
     expect(wrapper.find('[aria-current="true"]').exists()).toBe(false)
-    expect(usePlaybackStore().error).toBe('Could not start playback - cannot connect to server')
+    expect(usePlaybackStore().error).toBe('Play: no connection')
   })
 
   it.each([

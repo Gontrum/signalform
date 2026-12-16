@@ -388,6 +388,27 @@ export type MessageKey =
   | 'nowPlaying.skipNext'
   | 'nowPlaying.playbackTime'
   | 'nowPlaying.playbackPosition'
+  | 'nowPlaying.error.message'
+  | 'nowPlaying.error.action.play'
+  | 'nowPlaying.error.action.next'
+  | 'nowPlaying.error.action.previous'
+  | 'nowPlaying.error.action.pause'
+  | 'nowPlaying.error.action.resume'
+  | 'nowPlaying.error.action.volume'
+  | 'nowPlaying.error.action.seek'
+  | 'nowPlaying.error.action.time'
+  | 'nowPlaying.error.action.shuffle'
+  | 'nowPlaying.error.action.repeat'
+  | 'nowPlaying.error.reason.timeout'
+  | 'nowPlaying.error.reason.network'
+  | 'nowPlaying.error.reason.unreachable'
+  | 'nowPlaying.error.reason.failed'
+  | 'nowPlaying.error.reason.invalidRequest'
+  | 'nowPlaying.error.reason.cancelled'
+  | 'nowPlaying.error.reason.retry'
+  | 'nowPlaying.error.volumeRange'
+  | 'nowPlaying.error.seekDurationUnknown'
+  | 'nowPlaying.error.seekOutOfRange'
   | 'quality.ariaLabel'
   | 'quality.ariaLabelLossless'
   | 'quality.sourceAriaLabel'
@@ -796,6 +817,27 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.skipNext': 'Skip to next track',
     'nowPlaying.playbackTime': 'Playback time: {time}',
     'nowPlaying.playbackPosition': 'Playback position: {time}',
+    'nowPlaying.error.message': '{action}: {reason}',
+    'nowPlaying.error.action.play': 'Play',
+    'nowPlaying.error.action.next': 'Next',
+    'nowPlaying.error.action.previous': 'Previous',
+    'nowPlaying.error.action.pause': 'Pause',
+    'nowPlaying.error.action.resume': 'Resume',
+    'nowPlaying.error.action.volume': 'Volume',
+    'nowPlaying.error.action.seek': 'Seek',
+    'nowPlaying.error.action.time': 'Position',
+    'nowPlaying.error.action.shuffle': 'Shuffle',
+    'nowPlaying.error.action.repeat': 'Repeat',
+    'nowPlaying.error.reason.timeout': 'server not responding',
+    'nowPlaying.error.reason.network': 'no connection',
+    'nowPlaying.error.reason.unreachable': 'server not reachable',
+    'nowPlaying.error.reason.failed': 'failed',
+    'nowPlaying.error.reason.invalidRequest': 'invalid request',
+    'nowPlaying.error.reason.cancelled': 'cancelled',
+    'nowPlaying.error.reason.retry': 'try again',
+    'nowPlaying.error.volumeRange': 'Volume: must be 0 to 100',
+    'nowPlaying.error.seekDurationUnknown': 'Seek: track length unknown',
+    'nowPlaying.error.seekOutOfRange': 'Seek: position outside the track',
     'quality.ariaLabel': 'Quality: {quality}',
     'quality.ariaLabelLossless': 'Quality: {quality} (lossless)',
     'quality.sourceAriaLabel': 'Source: {source}',
@@ -1209,6 +1251,27 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.skipNext': 'Zum nächsten Titel springen',
     'nowPlaying.playbackTime': 'Wiedergabezeit: {time}',
     'nowPlaying.playbackPosition': 'Wiedergabeposition: {time}',
+    'nowPlaying.error.message': '{action}: {reason}',
+    'nowPlaying.error.action.play': 'Abspielen',
+    'nowPlaying.error.action.next': 'Weiter',
+    'nowPlaying.error.action.previous': 'Zurück',
+    'nowPlaying.error.action.pause': 'Pause',
+    'nowPlaying.error.action.resume': 'Fortsetzen',
+    'nowPlaying.error.action.volume': 'Lautstärke',
+    'nowPlaying.error.action.seek': 'Spulen',
+    'nowPlaying.error.action.time': 'Laufzeit',
+    'nowPlaying.error.action.shuffle': 'Zufall',
+    'nowPlaying.error.action.repeat': 'Wiederholen',
+    'nowPlaying.error.reason.timeout': 'Server antwortet nicht',
+    'nowPlaying.error.reason.network': 'keine Verbindung',
+    'nowPlaying.error.reason.unreachable': 'Server nicht erreichbar',
+    'nowPlaying.error.reason.failed': 'fehlgeschlagen',
+    'nowPlaying.error.reason.invalidRequest': 'ungültige Anfrage',
+    'nowPlaying.error.reason.cancelled': 'abgebrochen',
+    'nowPlaying.error.reason.retry': 'erneut versuchen',
+    'nowPlaying.error.volumeRange': 'Lautstärke: nur 0 bis 100 möglich',
+    'nowPlaying.error.seekDurationUnknown': 'Spulen: Titellänge unbekannt',
+    'nowPlaying.error.seekOutOfRange': 'Spulen: Position außerhalb des Titels',
     'quality.ariaLabel': 'Qualität: {quality}',
     'quality.ariaLabelLossless': 'Verlustfreie Qualität: {quality}',
     'quality.sourceAriaLabel': 'Quelle: {source}',

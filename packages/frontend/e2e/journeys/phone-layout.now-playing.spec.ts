@@ -95,7 +95,7 @@ const expectNamesEllipsisedInsidePanel = async (page: Page): Promise<void> => {
 }
 
 const MAX_TRANSPORT_SHIFT_PX = 44
-const SKIP_FAILURE = 'Could not skip to next track - music server did not respond in time'
+const SKIP_FAILURE = 'Weiter: Server antwortet nicht'
 
 const failSkip = async (page: Page): Promise<void> => {
   await page.route(

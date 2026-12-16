@@ -31,8 +31,14 @@ vi.mock('@/app/useResponsiveLayout', () => ({
   }),
 }))
 
-const NEXT_ERROR = 'Could not skip to next track - music server did not respond in time'
-const PLAY_ERROR = 'Could not start playback - music server did not respond in time'
+const NEXT_ERROR = {
+  en: 'Next: server not responding',
+  de: 'Weiter: Server antwortet nicht',
+} as const
+const PLAY_ERROR = {
+  en: 'Play: server not responding',
+  de: 'Abspielen: Server antwortet nicht',
+} as const
 
 const serverTimeout = err({
   type: 'SERVER_ERROR' as const,
@@ -98,7 +104,7 @@ describe('MiniPlayer playback error', () => {
 
       await failSkip(wrapper)
 
-      expect(wrapper.get(ERROR).text()).toBe(NEXT_ERROR)
+      expect(wrapper.get(ERROR).text()).toBe(NEXT_ERROR[language])
       expect(wrapper.find(ARTIST).exists()).toBe(false)
       expect(wrapper.get(TITLE).text()).toBe('Test Track')
       expect(wrapper.findAll('button')).toHaveLength(3)
@@ -124,7 +130,7 @@ describe('MiniPlayer playback error', () => {
       await nextTick()
 
       expect(wrapper.get(TITLE).text()).toBe(title)
-      expect(wrapper.get(ERROR).text()).toBe(PLAY_ERROR)
+      expect(wrapper.get(ERROR).text()).toBe(PLAY_ERROR[language])
       expect(wrapper.find(ARTIST).exists()).toBe(false)
 
       usePlaybackStore().clearError()
@@ -144,7 +150,7 @@ describe('MiniPlayer playback error', () => {
     await failSkip(wrapper)
 
     expect(wrapper.get(ALERT).element).toBe(region.element)
-    expect(region.text()).toBe(NEXT_ERROR)
+    expect(region.text()).toBe(NEXT_ERROR.en)
     expect(wrapper.find('button [role="alert"], button [aria-live]').exists()).toBe(false)
 
     usePlaybackStore().clearError()

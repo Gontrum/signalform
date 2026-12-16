@@ -72,7 +72,7 @@ describe('usePlaybackStore play', () => {
     expect(store.currentTrack).toEqual(makeTrack('a'))
     expect(store.isPlaying).toBe(true)
     expect(store.isLoading).toBe(false)
-    expect(store.error).toBe('Could not start playback')
+    expect(store.error).toBe('Play: failed')
   })
 
   it('clears the error of a failed attempt on the next successful play', async () => {

@@ -189,7 +189,7 @@ describe('cycleShuffleMode', () => {
 
     expect(mockSetShuffleMode).toHaveBeenCalledWith('off')
     expect(store.shuffleMode).toBe('albums')
-    expect(store.error).toContain('change shuffle mode')
+    expect(store.error).toBe('Shuffle: no connection')
   })
 
   it('keeps a mode another client set while the failing call was in flight', async () => {
@@ -216,7 +216,7 @@ describe('cycleShuffleMode', () => {
     await pending
 
     expect(store.shuffleMode).toBe('albums')
-    expect(store.error).toContain('change shuffle mode')
+    expect(store.error).toBe('Shuffle: no connection')
   })
 })
 
@@ -254,7 +254,7 @@ describe('cycleRepeatMode', () => {
 
     expect(mockSetRepeatMode).toHaveBeenCalledWith('off')
     expect(store.repeatMode).toBe('track')
-    expect(store.error).toContain('change repeat mode')
+    expect(store.error).toBe('Repeat: no connection')
   })
 
   it('keeps a mode another client set while the failing call was in flight', async () => {
@@ -281,7 +281,7 @@ describe('cycleRepeatMode', () => {
     await pending
 
     expect(store.repeatMode).toBe('track')
-    expect(store.error).toContain('change repeat mode')
+    expect(store.error).toBe('Repeat: no connection')
   })
 
   it('leaves shuffle untouched', async () => {

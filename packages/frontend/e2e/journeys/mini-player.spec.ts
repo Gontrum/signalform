@@ -37,6 +37,8 @@ const failPlaybackAction = async (
   )
 }
 
+const NARROW_VIEWPORT = { width: 320, height: 812 }
+
 const barHeight = async (page: Page): Promise<number | undefined> =>
   (await page.getByTestId('mini-player-bar').boundingBox())?.height
 
@@ -115,7 +117,7 @@ test.describe('Mini player on a phone (375px)', () => {
 
     const error = page.getByTestId('mini-player-error')
     await expect(error).toBeVisible()
-    await expect(error).toHaveText('Could not pause playback')
+    await expect(error).toHaveText('Pause: fehlgeschlagen')
     await expect(page.getByTestId('mini-player-artist')).toHaveCount(0)
     await expect(page.getByTestId('mini-player-title')).toHaveText(LONG_TITLE)
     expect(await barHeight(page)).toBe(MAX_BAR_HEIGHT_PX)
@@ -126,8 +128,26 @@ test.describe('Mini player on a phone (375px)', () => {
     expect(await barHeight(page)).toBe(MAX_BAR_HEIGHT_PX)
   })
 
-  test('an error longer than the line is ellipsised and announced in full', async ({ page }) => {
-    const message = 'Could not skip to next track - music server did not respond in time'
+  test('a server timeout while skipping is fully shown beside the cover', async ({ page }) => {
+    await setupApiMocks(page, longGermanTrack)
+    await failPlaybackAction(page, 'next', SERVER_TIMEOUT)
+    await page.goto('/library')
+    await expect(page.getByTestId('mini-player-cover')).toBeVisible()
+
+    await page.getByTestId('mini-player-next').tap()
+
+    await expect(page.getByTestId('mini-player-error')).toHaveText('Weiter: Server antwortet nicht')
+    await expect(page.getByTestId('mini-player-cover')).toBeVisible()
+    const { full, shown } = await textWidths(page, 'mini-player-error')
+    expect(full).toBeLessThanOrEqual(shown)
+    expect(await barHeight(page)).toBe(MAX_BAR_HEIGHT_PX)
+  })
+
+  test('an error longer than the line at 320px is ellipsised and announced in full', async ({
+    page,
+  }) => {
+    await page.setViewportSize(NARROW_VIEWPORT)
+    const message = 'Weiter: Server antwortet nicht'
     await setupApiMocks(page, longGermanTrack)
     await failPlaybackAction(page, 'next', SERVER_TIMEOUT)
     await page.goto('/library')

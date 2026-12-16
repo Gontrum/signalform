@@ -1,4 +1,5 @@
 import type { PlayerStatusPayload, QueuePreviewItem, QueueTrack } from '@signalform/shared'
+import type { MessageKey } from '@/i18n'
 import { getSourceLabel, type SourceTranslator } from '@/utils/sourceInfo'
 import type { PlaybackSnapshot, PlaybackStatus, TrackInfo, TrackPlaybackState } from './types'
 
@@ -97,9 +98,9 @@ export const createAlsoAvailableText = (t: SourceTranslator, track: TrackInfo | 
     : ''
 }
 
-export const validateVolumeLevel = (level: number): string | null => {
+export const validateVolumeLevel = (level: number): MessageKey | null => {
   if (level < 0 || level > 100) {
-    return 'Volume must be between 0 and 100'
+    return 'nowPlaying.error.volumeRange'
   }
 
   return null
@@ -108,17 +109,13 @@ export const validateVolumeLevel = (level: number): string | null => {
 export const validateSeekPosition = (
   seconds: number,
   trackDuration: number | null,
-): string | null => {
+): MessageKey | null => {
   if (!trackDuration || trackDuration <= 0) {
-    return 'Cannot seek: track duration unknown'
+    return 'nowPlaying.error.seekDurationUnknown'
   }
 
-  if (seconds < 0) {
-    return 'Seek position must be >= 0'
-  }
-
-  if (seconds > trackDuration) {
-    return 'Seek position exceeds track duration'
+  if (seconds < 0 || seconds > trackDuration) {
+    return 'nowPlaying.error.seekOutOfRange'
   }
 
   return null

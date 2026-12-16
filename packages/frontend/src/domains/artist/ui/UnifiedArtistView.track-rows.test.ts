@@ -206,7 +206,7 @@ describe('UnifiedArtistView — top track rows', () => {
 
     expect(rowAttributes(wrapper, 'aria-busy')).toEqual([undefined, undefined, undefined])
     expect(rowAttributes(wrapper, 'aria-current')).toEqual([undefined, undefined, undefined])
-    expect(usePlaybackStore().error).toBe('Could not start playback - cannot connect to server')
+    expect(usePlaybackStore().error).toBe('Play: no connection')
   })
 
   it('disables row and "+" of a track without a url and sends nothing', async () => {

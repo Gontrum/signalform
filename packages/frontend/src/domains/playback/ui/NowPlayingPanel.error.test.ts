@@ -12,7 +12,7 @@ vi.mock('@/platform/api/playbackApi', async () => {
 
 type PanelState = Partial<ReturnType<typeof usePlaybackStore>['$state']>
 
-const ERROR = 'Could not pause playback'
+const ERROR = 'Pause: failed'
 const BANNER = '[data-testid="playback-error"]'
 const SOURCE_INFO = '[data-testid="source-info"]'
 

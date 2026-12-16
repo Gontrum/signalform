@@ -313,20 +313,20 @@ describe('SearchResultsList — the spoken playback announcement', () => {
     expect(announcementOf(wrapper)).toBe('Pausiert: Teardrop')
   })
 
-  // The message itself still comes out of the store in English — the prefix is
-  // all this view owns.
   it('prefixes a playback error in both languages', async () => {
     const wrapper = await mountWith({
       currentTrack: null,
       isPlaying: false,
       isPaused: false,
-      error: 'Could not start playback',
+      error: 'Play: failed',
     })
-    expect(announcementOf(wrapper)).toBe('Error: Could not start playback')
+    expect(announcementOf(wrapper)).toBe('Error: Play: failed')
 
     await switchTo('de')
+    usePlaybackStore().$patch({ error: 'Abspielen: fehlgeschlagen' })
+    await nextTick()
 
-    expect(announcementOf(wrapper)).toBe('Fehler: Could not start playback')
+    expect(announcementOf(wrapper)).toBe('Fehler: Abspielen: fehlgeschlagen')
   })
 
   it('says nothing while playback is stopped', async () => {
@@ -343,10 +343,10 @@ describe('SearchResultsList — the spoken playback announcement', () => {
       currentTrack: null,
       isPlaying: true,
       isPaused: false,
-      error: 'Could not start playback',
+      error: 'Play: failed',
     })
 
-    expect(announcementOf(wrapper)).toBe('Error: Could not start playback')
+    expect(announcementOf(wrapper)).toBe('Error: Play: failed')
   })
 })
 

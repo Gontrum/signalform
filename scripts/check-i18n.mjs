@@ -471,10 +471,9 @@ export const findFrozenTranslatorViolations = (file, content) => {
 //   - a literal passed as an *argument* (`mapQueueMutationError(error, 'Failed
 //     to remove track')`). Locally undecidable: the callee may well translate
 //     the fallback it is handed, and the guard cannot see which.
-//   - a `return` of prose from any function that no computed calls
-//     (`mapPlaybackErrorMessage`, `validateSeekPosition`). Measured on this
-//     tree: 18 such returns, of which 1 is user-facing — a rule with that
-//     ratio is a rule nobody keeps.
+//   - a `return` of prose from any function that no computed calls. Nearly
+//     all such returns never reach the screen, and a rule with that ratio is a
+//     rule nobody keeps.
 //   - `.vue` script blocks. Measured: the Tailwind class-list computeds in
 //     Banner.vue, QualityBadge.vue and friends are indistinguishable from
 //     prose to a literal scanner, and there are 17 of them.
@@ -624,9 +623,9 @@ export const findRenderedTextViolations = (file, content, readModule) => {
 // or nothing but interpolations, at either threshold.
 //
 // Outside the boundary on purpose: what an interpolation *evaluates to*.
-// `{{ playbackStore.error }}` speaks an English sentence out of the store and
-// the template cannot show that; it is rule 4's territory, and behind it a
-// declared blind spot of that rule (`mapPlaybackErrorMessage`).
+// `{{ playbackStore.error }}` would speak an English sentence out of the store
+// and the template cannot show that; it is rule 4's territory, and behind it a
+// declared blind spot of that rule (prose returned outside a computed).
 const TAG_NAME = /^<\/?([A-Za-z][\w.-]*)/;
 const TAG_NAME_LIMIT = 40;
 // The lookbehind keeps Tailwind's `not-sr-only`, which *shows* an element, from

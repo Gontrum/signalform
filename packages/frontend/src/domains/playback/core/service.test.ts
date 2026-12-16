@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getMessage } from '@/i18n'
+import { getMessage, type MessageKey } from '@/i18n'
 import type { SourceTranslator } from '@/utils/sourceInfo'
 import type { QueueTrack } from '@signalform/shared'
 import {
@@ -7,11 +7,16 @@ import {
   createTrackAnnouncement,
   getTrackPlaybackState,
   mapQueueTracksToQueuePreview,
+  validateSeekPosition,
+  validateVolumeLevel,
 } from './service'
 import type { TrackInfo } from './types'
 
 const english: SourceTranslator = (key) => getMessage('en', key)
 const german: SourceTranslator = (key) => getMessage('de', key)
+
+const inBothLanguages = (key: MessageKey | null): readonly string[] =>
+  key === null ? [] : [english(key), german(key)]
 
 const trackWith = (
   source: TrackInfo['source'],
@@ -227,5 +232,38 @@ describe('getTrackPlaybackState', () => {
 
   it.each([playing, paused])('returns undefined without a current track (%o)', (playback) => {
     expect(getTrackPlaybackState(url, { ...playback, currentTrackUrl: undefined })).toBeUndefined()
+  })
+})
+
+describe('validateVolumeLevel', () => {
+  it.each([0, 1, 50, 100])('accepts %d', (level) => {
+    expect(validateVolumeLevel(level)).toBeNull()
+  })
+
+  it.each([-1, 101])('rejects %d with the allowed range', (level) => {
+    expect(inBothLanguages(validateVolumeLevel(level))).toEqual([
+      'Volume: must be 0 to 100',
+      'Lautstärke: nur 0 bis 100 möglich',
+    ])
+  })
+})
+
+describe('validateSeekPosition', () => {
+  it.each([0, 90, 180])('accepts %d seconds in a track of 180 seconds', (seconds) => {
+    expect(validateSeekPosition(seconds, 180)).toBeNull()
+  })
+
+  it.each([-1, 181])('rejects %d seconds as outside a track of 180 seconds', (seconds) => {
+    expect(inBothLanguages(validateSeekPosition(seconds, 180))).toEqual([
+      'Seek: position outside the track',
+      'Spulen: Position außerhalb des Titels',
+    ])
+  })
+
+  it.each([null, 0, -5])('rejects any position when the duration is %s', (duration) => {
+    expect(inBothLanguages(validateSeekPosition(0, duration))).toEqual([
+      'Seek: track length unknown',
+      'Spulen: Titellänge unbekannt',
+    ])
   })
 })

@@ -17,9 +17,9 @@ vi.mock('@/app/useWebSocket', () => ({
   }),
 }))
 
-const NEXT_ERROR = 'Could not skip to next track - cannot connect to server'
-const PLAY_ERROR = 'Could not start playback - cannot connect to server'
-const VOLUME_ERROR = 'Could not change volume - cannot connect to server'
+const NEXT_ERROR = 'Next: no connection'
+const PLAY_ERROR = 'Play: no connection'
+const VOLUME_ERROR = 'Volume: no connection'
 
 const networkError = err({ type: 'NETWORK_ERROR' as const, message: 'offline' })
 
