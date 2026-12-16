@@ -4,6 +4,8 @@ import { useDebounceFn } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { findTag } from '@signalform/shared'
 import { getConfig } from '@/platform/api/configApi'
+import { useI18nStore } from '@/app/i18nStore'
+import { useToastStore } from '@/app/toastStore'
 import type { MessageKey } from '@/i18n'
 import { LISTENBRAINZ_NOT_CONFIGURED } from '@/platform/api/listenBrainzNotConfigured'
 import {
@@ -71,10 +73,8 @@ type UseSearchPanelResult = {
   readonly showProfileListenBrainzHint: ComputedRef<boolean>
   readonly listenBrainzHintKey: ComputedRef<MessageKey>
   readonly personalRadioLoading: Ref<boolean>
-  readonly personalRadioError: Ref<boolean>
   readonly handlePersonalRadioStart: () => Promise<void>
   readonly lovedRadioLoading: Ref<boolean>
-  readonly lovedRadioError: Ref<boolean>
   readonly startLovedRadioMode: () => Promise<void>
 }
 
@@ -83,6 +83,8 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   const route = useRoute()
   const searchStore = useSearchStore()
   const playbackStore = usePlaybackStore()
+  const i18nStore = useI18nStore()
+  const toastStore = useToastStore()
 
   const searchQuery = ref('')
   const searchInputEl = ref<HTMLInputElement | null>(null)
@@ -94,9 +96,7 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   const activeIndex = ref(-1)
   const personalRadioEnabled = ref(false)
   const personalRadioLoading = ref(false)
-  const personalRadioError = ref(false)
   const lovedRadioLoading = ref(false)
-  const lovedRadioError = ref(false)
   const radioListenBrainzMissing = ref(false)
   const globalListenBrainz = ref(NO_GLOBAL_LISTENBRAINZ)
   const { listenBrainz, hasMultipleProfiles } = useListenBrainzAvailability(globalListenBrainz)
@@ -382,28 +382,38 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     }
   }
 
+  const showRadioError = (key: MessageKey): void => {
+    toastStore.show({ message: i18nStore.t(key), variant: 'error' })
+  }
+
+  const dismissRadioError = (key: MessageKey): void => {
+    if (toastStore.current?.message === i18nStore.t(key)) {
+      toastStore.dismiss()
+    }
+  }
+
   const handlePersonalRadioStart = async (): Promise<void> => {
     personalRadioLoading.value = true
-    personalRadioError.value = false
+    dismissRadioError('home.personalRadioError')
     radioListenBrainzMissing.value = false
     const result = await startPersonalRadio()
     if (result === LISTENBRAINZ_NOT_CONFIGURED) {
       radioListenBrainzMissing.value = true
     } else if (result === null) {
-      personalRadioError.value = true
+      showRadioError('home.personalRadioError')
     }
     personalRadioLoading.value = false
   }
 
   const startLovedRadioMode = async (): Promise<void> => {
     lovedRadioLoading.value = true
-    lovedRadioError.value = false
+    dismissRadioError('home.lovedRadioError')
     radioListenBrainzMissing.value = false
     const result = await startLovedRadio()
     if (result === LISTENBRAINZ_NOT_CONFIGURED) {
       radioListenBrainzMissing.value = true
     } else if (result === null) {
-      lovedRadioError.value = true
+      showRadioError('home.lovedRadioError')
     }
     lovedRadioLoading.value = false
   }
@@ -511,10 +521,8 @@ export const useSearchPanel = (): UseSearchPanelResult => {
     showProfileListenBrainzHint,
     listenBrainzHintKey,
     personalRadioLoading,
-    personalRadioError,
     handlePersonalRadioStart,
     lovedRadioLoading,
-    lovedRadioError,
     startLovedRadioMode,
   }
 }

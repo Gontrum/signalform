@@ -59,10 +59,8 @@ const {
   showProfileListenBrainzHint,
   listenBrainzHintKey,
   personalRadioLoading,
-  personalRadioError,
   handlePersonalRadioStart,
   lovedRadioLoading,
-  lovedRadioError,
   startLovedRadioMode,
 } = useSearchPanel()
 
@@ -288,13 +286,6 @@ const searchFieldClass = computed(() =>
             >
               {{ personalRadioLoading ? t('home.personalRadioStarting') : t('home.personalRadio') }}
             </button>
-            <span
-              v-if="personalRadioError"
-              class="text-xs text-error-content"
-              data-testid="personal-radio-error"
-            >
-              {{ t('home.personalRadioError') }}
-            </span>
             <button
               type="button"
               data-testid="loved-radio-button"
@@ -304,13 +295,6 @@ const searchFieldClass = computed(() =>
             >
               {{ lovedRadioLoading ? t('home.lovedRadioStarting') : t('home.lovedRadio') }}
             </button>
-            <span
-              v-if="lovedRadioError"
-              class="text-xs text-error-content"
-              data-testid="loved-radio-error"
-            >
-              {{ t('home.lovedRadioError') }}
-            </span>
           </template>
         </div>
 

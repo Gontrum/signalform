@@ -20,17 +20,21 @@ export const startPersonalRadio = async (): Promise<
   | ListenBrainzNotConfigured
   | null
 > => {
-  const response = await fetch(
-    getApiUrl('/api/personal-radio/start'),
-    withUserHeader({
-      method: 'POST',
-      signal: AbortSignal.timeout(30000),
-    }),
-  )
-  if (!response.ok) {
-    return (await isListenBrainzNotConfigured(response)) ? LISTENBRAINZ_NOT_CONFIGURED : null
+  try {
+    const response = await fetch(
+      getApiUrl('/api/personal-radio/start'),
+      withUserHeader({
+        method: 'POST',
+        signal: AbortSignal.timeout(30000),
+      }),
+    )
+    if (!response.ok) {
+      return (await isListenBrainzNotConfigured(response)) ? LISTENBRAINZ_NOT_CONFIGURED : null
+    }
+    const raw: unknown = await response.json()
+    const parsed = PersonalRadioResultSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
   }
-  const raw: unknown = await response.json()
-  const parsed = PersonalRadioResultSchema.safeParse(raw)
-  return parsed.success ? parsed.data : null
 }

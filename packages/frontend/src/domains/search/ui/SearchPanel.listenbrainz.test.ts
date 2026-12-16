@@ -7,6 +7,7 @@ import SearchPanel from './SearchPanel.vue'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
 import { useUserStore } from '@/domains/user/shell/useUserStore'
 import { useI18nStore } from '@/app/i18nStore'
+import { useToastStore } from '@/app/toastStore'
 import type { ApiUser } from '@/platform/api/usersApi'
 
 vi.mock('@/app/useResponsiveLayout', () => ({
@@ -160,11 +161,11 @@ describe('SearchPanel — radio per profile', () => {
   })
 
   it.each([
-    ['personal-radio-button', 'personal-radio-error', mockStartPersonalRadio],
-    ['loved-radio-button', 'loved-radio-error', mockStartLovedRadio],
+    ['personal-radio-button', mockStartPersonalRadio],
+    ['loved-radio-button', mockStartLovedRadio],
   ])(
-    'shows the account hint instead of the generic error when %s is rejected for a missing account',
-    async (buttonId, errorId, startMock) => {
+    'shows the account hint instead of an error toast when %s is rejected for a missing account',
+    async (buttonId, startMock) => {
       startMock.mockResolvedValue('listenbrainz-not-configured')
       const wrapper = await mountPanel('shared_lb', [], undefined)
       expect(exists(wrapper, 'radio-profile-listenbrainz-hint')).toBe(false)
@@ -172,7 +173,7 @@ describe('SearchPanel — radio per profile', () => {
       await wrapper.find(`[data-testid="${buttonId}"]`).trigger('click')
       await flushPromises()
 
-      expect(exists(wrapper, errorId)).toBe(false)
+      expect(useToastStore().current).toBeUndefined()
       expect(wrapper.find('[data-testid="radio-profile-listenbrainz-hint"]').text()).toBe(
         SETUP_HINT,
       )

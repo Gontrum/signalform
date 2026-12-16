@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { ok } from '@signalform/shared'
 import { createPinia, setActivePinia } from 'pinia'
+import { useToastStore } from '@/app/toastStore'
 
 const { mockStartLovedRadio, mockStartPersonalRadio, mockStartGenreRadio, mockGetConfig } =
   vi.hoisted(() => ({
@@ -78,7 +79,7 @@ describe('useSearchPanel — startLovedRadioMode', () => {
   it('calls the loved-radio API and clears loading on success', async () => {
     mockStartLovedRadio.mockResolvedValue({ tracksAdded: 5 })
 
-    const { startLovedRadioMode, lovedRadioLoading, lovedRadioError } = useSearchPanel()
+    const { startLovedRadioMode, lovedRadioLoading } = useSearchPanel()
 
     const pending = startLovedRadioMode()
     expect(lovedRadioLoading.value).toBe(true)
@@ -87,31 +88,45 @@ describe('useSearchPanel — startLovedRadioMode', () => {
 
     expect(mockStartLovedRadio).toHaveBeenCalledOnce()
     expect(lovedRadioLoading.value).toBe(false)
-    expect(lovedRadioError.value).toBe(false)
+    expect(useToastStore().current).toBeUndefined()
   })
 
-  it('sets lovedRadioError when the API returns null', async () => {
+  it('shows an error toast when the API returns null', async () => {
     mockStartLovedRadio.mockResolvedValue(null)
 
-    const { startLovedRadioMode, lovedRadioLoading, lovedRadioError } = useSearchPanel()
+    const { startLovedRadioMode, lovedRadioLoading } = useSearchPanel()
 
     await startLovedRadioMode()
 
     expect(mockStartLovedRadio).toHaveBeenCalledOnce()
     expect(lovedRadioLoading.value).toBe(false)
-    expect(lovedRadioError.value).toBe(true)
+    expect(useToastStore().current).toMatchObject({
+      message: 'Could not start Loved Tracks Radio',
+      variant: 'error',
+    })
   })
 
-  it('resets a previous error before a new attempt', async () => {
+  it('closes its previous error toast before a new attempt', async () => {
     mockStartLovedRadio.mockResolvedValueOnce(null)
 
     const panel = useSearchPanel()
     await panel.startLovedRadioMode()
-    expect(panel.lovedRadioError.value).toBe(true)
+    expect(useToastStore().current).toBeDefined()
 
     mockStartLovedRadio.mockResolvedValueOnce({ tracksAdded: 2 })
-    await panel.startLovedRadioMode()
+    const pending = panel.startLovedRadioMode()
+    expect(useToastStore().current).toBeUndefined()
+    await pending
 
-    expect(panel.lovedRadioError.value).toBe(false)
+    expect(useToastStore().current).toBeUndefined()
+  })
+
+  it('leaves a toast from elsewhere alone when a start succeeds', async () => {
+    mockStartLovedRadio.mockResolvedValue({ tracksAdded: 2 })
+    useToastStore().show({ message: 'Removed', variant: 'info' })
+
+    await useSearchPanel().startLovedRadioMode()
+
+    expect(useToastStore().current?.message).toBe('Removed')
   })
 })

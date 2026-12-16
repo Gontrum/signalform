@@ -20,21 +20,25 @@ const TagsResponseSchema = z.object({
 export const startGenreRadio = async (
   genreName: string,
 ): Promise<{ readonly genreName: string; readonly tracksAdded: number } | null> => {
-  const response = await fetch(
-    getApiUrl('/api/genre-radio/start'),
-    withUserHeader({
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ genreName }),
-      signal: AbortSignal.timeout(30000),
-    }),
-  )
-  if (!response.ok) {
+  try {
+    const response = await fetch(
+      getApiUrl('/api/genre-radio/start'),
+      withUserHeader({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ genreName }),
+        signal: AbortSignal.timeout(30000),
+      }),
+    )
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = GenreRadioResultSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
     return null
   }
-  const raw: unknown = await response.json()
-  const parsed = GenreRadioResultSchema.safeParse(raw)
-  return parsed.success ? parsed.data : null
 }
 
 export const searchTags = async (

@@ -1751,15 +1751,5 @@ describe('SearchPanel', () => {
 
       expect(mockStartLovedRadio).toHaveBeenCalledOnce()
     })
-
-    it('shows the loved-radio error indicator when the API returns null', async (): Promise<void> => {
-      mockStartLovedRadio.mockResolvedValue(null)
-      const wrapper = await mountWithRadioEnabled()
-
-      await wrapper.find('[data-testid="loved-radio-button"]').trigger('click')
-      await flushPromises()
-
-      expect(wrapper.find('[data-testid="loved-radio-error"]').exists()).toBe(true)
-    })
   })
 })

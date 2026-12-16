@@ -63,6 +63,21 @@ describe('personalRadioApi', () => {
       expect(await startPersonalRadio()).toBeNull()
     })
 
+    it.each([
+      ['the network fails', new TypeError('Failed to fetch')],
+      ['the request times out', new DOMException('Timed out', 'TimeoutError')],
+    ])('returns null when %s', async (_, failure) => {
+      fetchMock.mockRejectedValue(failure)
+
+      expect(await startPersonalRadio()).toBeNull()
+    })
+
+    it('returns null when the body is not valid JSON', async () => {
+      fetchMock.mockResolvedValue(new Response('<html>', { status: 200 }))
+
+      expect(await startPersonalRadio()).toBeNull()
+    })
+
     it('returns null when the response shape does not match the schema', async () => {
       fetchMock.mockResolvedValue({
         ok: true,

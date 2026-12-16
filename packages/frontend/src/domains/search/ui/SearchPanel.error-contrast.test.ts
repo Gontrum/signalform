@@ -61,8 +61,6 @@ describe('SearchPanel — error text contrast', () => {
       button: 'genre-radio-from-search-button',
       error: 'genre-radio-search-error',
     },
-    { path: '/', button: 'personal-radio-button', error: 'personal-radio-error' },
-    { path: '/', button: 'loved-radio-button', error: 'loved-radio-error' },
   ])('shows $error in the dark error colour', async ({ path, button, error }) => {
     const wrapper = await mountPanel(path)
     await wrapper.get(`[data-testid="${button}"]`).trigger('click')

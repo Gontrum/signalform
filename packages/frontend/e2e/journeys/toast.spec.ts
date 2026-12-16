@@ -107,6 +107,59 @@ test.describe('Toast on a phone (375px)', () => {
     await expect(toast).toBeVisible()
     release()
   })
+
+  for (const { button, path, message } of [
+    {
+      button: 'personal-radio-button',
+      path: '/api/personal-radio/start',
+      message: 'Persönliches Radio konnte nicht gestartet werden',
+    },
+    {
+      button: 'loved-radio-button',
+      path: '/api/loved-radio/start',
+      message: 'Lieblingstitel-Radio konnte nicht gestartet werden',
+    },
+  ]) {
+    test(`shows the whole message when ${button} fails`, async ({ page }) => {
+      await setupApiMocks(page, {
+        config: { language: 'de', personalRadioEnabled: true, listenBrainzUsername: 'ada_lb' },
+        playbackStatus: playingStatusResponse,
+      })
+      await page.route(`**${path}`, (route) => route.fulfill({ status: 503, json: {} }))
+      await page.goto('/')
+
+      await page.getByTestId(button).click()
+
+      const toast = page.getByTestId('toast')
+      await expect(toast).toHaveText(message)
+      await expect(toast).toBeInViewport({ ratio: 1 })
+      const box = await settledBox(toast)
+      const miniPlayer = await settledBox(page.getByTestId('mini-player'))
+      expect(box.bottom).toBeLessThanOrEqual(miniPlayer.top)
+      const hiddenPx = await page
+        .getByTestId('toast-message')
+        .evaluate((element) => element.scrollHeight - element.clientHeight)
+      expect(hiddenPx).toBe(0)
+    })
+  }
+
+  test('appears and releases the button when the radio request is aborted', async ({ page }) => {
+    await setupApiMocks(page, {
+      config: { language: 'de', personalRadioEnabled: true, listenBrainzUsername: 'ada_lb' },
+      playbackStatus: playingStatusResponse,
+    })
+    await page.route('**/api/personal-radio/start', (route) => route.abort())
+    await page.goto('/')
+    const button = page.getByTestId('personal-radio-button')
+
+    await button.click()
+
+    const toast = page.getByTestId('toast')
+    await expect(toast).toHaveText('Persönliches Radio konnte nicht gestartet werden')
+    await expect(toast).toBeInViewport({ ratio: 1 })
+    await expect(button).toBeEnabled()
+    await expect(button).toHaveText('Persönliches Radio')
+  })
 })
 
 test.describe('Toast on a desktop (1280px)', () => {
