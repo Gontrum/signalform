@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { captureRequest, setupApiMocks } from '../helpers/mockApi.ts'
 import { playingStatusResponse } from '../helpers/fixtures.ts'
 import { expectNoInnerHorizontalOverflow } from '../helpers/phoneLayout.ts'
@@ -11,24 +11,51 @@ const LONG_TITLE =
   'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft'
 const LONG_ARTIST = 'Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz Orchester'
 
+const SERVER_TIMEOUT = 'Music server did not respond in time. Please try again.'
+
+const longGermanTrack = {
+  config: { language: 'de' },
+  playbackStatus: {
+    ...playingStatusResponse,
+    currentTrack: {
+      ...playingStatusResponse.currentTrack,
+      title: LONG_TITLE,
+      artist: LONG_ARTIST,
+      coverArtUrl: COVER_URL,
+    },
+  },
+}
+
+const failPlaybackAction = async (
+  page: Page,
+  action: 'next' | 'pause',
+  message: string,
+): Promise<void> => {
+  await page.route(
+    (url: URL) => url.pathname === `/api/playback/${action}`,
+    (route) => route.fulfill({ status: 503, json: { message } }),
+  )
+}
+
+const barHeight = async (page: Page): Promise<number | undefined> =>
+  (await page.getByTestId('mini-player-bar').boundingBox())?.height
+
+const textWidths = async (
+  page: Page,
+  testid: string,
+): Promise<{ readonly full: number; readonly shown: number }> =>
+  await page.getByTestId(testid).evaluate((element) => ({
+    full: element.scrollWidth,
+    shown: element.clientWidth,
+  }))
+
 test.describe('Mini player on a phone (375px)', () => {
   test.use({ viewport: VIEWPORT, hasTouch: true, isMobile: true })
 
   test('a long German track with a cover fits the bar and next skips in place', async ({
     page,
   }) => {
-    await setupApiMocks(page, {
-      config: { language: 'de' },
-      playbackStatus: {
-        ...playingStatusResponse,
-        currentTrack: {
-          ...playingStatusResponse.currentTrack,
-          title: LONG_TITLE,
-          artist: LONG_ARTIST,
-          coverArtUrl: COVER_URL,
-        },
-      },
-    })
+    await setupApiMocks(page, longGermanTrack)
     await page.goto('/library')
     await expect(page.getByTestId('mini-player')).toHaveAccessibleName(
       `Läuft gerade ${LONG_TITLE} ${LONG_ARTIST}`,
@@ -52,10 +79,7 @@ test.describe('Mini player on a phone (375px)', () => {
     for (const testid of ['mini-player-title', 'mini-player-artist']) {
       const text = page.getByTestId(testid)
       await expect(text).toHaveCSS('text-overflow', 'ellipsis')
-      const { full, shown } = await text.evaluate((element) => ({
-        full: element.scrollWidth,
-        shown: element.clientWidth,
-      }))
+      const { full, shown } = await textWidths(page, testid)
       expect(full, testid).toBeGreaterThan(shown)
       expect(shown, testid).toBeGreaterThan(100)
     }
@@ -79,5 +103,60 @@ test.describe('Mini player on a phone (375px)', () => {
 
     const bar = await page.getByTestId('mini-player-bar').boundingBox()
     expect(bar?.height).toBe(MAX_BAR_HEIGHT_PX)
+  })
+
+  test('a failed pause takes the place of the artist until it expires', async ({ page }) => {
+    await setupApiMocks(page, longGermanTrack)
+    await failPlaybackAction(page, 'pause', 'unreachable')
+    await page.goto('/library')
+    await expect(page.getByTestId('mini-player-artist')).toHaveText(LONG_ARTIST)
+
+    await page.getByTestId('mini-player-playpause').tap()
+
+    const error = page.getByTestId('mini-player-error')
+    await expect(error).toBeVisible()
+    await expect(error).toHaveText('Could not pause playback')
+    await expect(page.getByTestId('mini-player-artist')).toHaveCount(0)
+    await expect(page.getByTestId('mini-player-title')).toHaveText(LONG_TITLE)
+    expect(await barHeight(page)).toBe(MAX_BAR_HEIGHT_PX)
+    await expectNoInnerHorizontalOverflow(page, 'mini player with an error')
+
+    await expect(error).toHaveCount(0, { timeout: 7000 })
+    await expect(page.getByTestId('mini-player-artist')).toHaveText(LONG_ARTIST)
+    expect(await barHeight(page)).toBe(MAX_BAR_HEIGHT_PX)
+  })
+
+  test('an error longer than the line is ellipsised and announced in full', async ({ page }) => {
+    const message = 'Could not skip to next track - music server did not respond in time'
+    await setupApiMocks(page, longGermanTrack)
+    await failPlaybackAction(page, 'next', SERVER_TIMEOUT)
+    await page.goto('/library')
+    const alert = page.getByTestId('mini-player-bar').getByRole('alert')
+    await expect(alert).toHaveText('')
+
+    await page.getByTestId('mini-player-next').tap()
+
+    const error = page.getByTestId('mini-player-error')
+    await expect(error).toHaveText(message)
+    await expect(error).toHaveCSS('text-overflow', 'ellipsis')
+    const { full, shown } = await textWidths(page, 'mini-player-error')
+    expect(full).toBeGreaterThan(shown)
+    expect(shown).toBeGreaterThan(100)
+    await expect(alert).toHaveText(message)
+    expect(await barHeight(page)).toBe(MAX_BAR_HEIGHT_PX)
+    await expectNoInnerHorizontalOverflow(page, 'mini player with a long error')
+  })
+
+  test('an error carried over to Now Playing expires there', async ({ page }) => {
+    await setupApiMocks(page, longGermanTrack)
+    await failPlaybackAction(page, 'pause', 'unreachable')
+    await page.goto('/library')
+    await page.getByTestId('mini-player-playpause').tap()
+    await page.getByTestId('mini-player-error').tap()
+
+    await expect(page).toHaveURL(/\/now-playing$/)
+    const banner = page.getByTestId('playback-error')
+    await expect(banner).toBeVisible()
+    await expect(banner).toHaveCount(0, { timeout: 7000 })
   })
 })

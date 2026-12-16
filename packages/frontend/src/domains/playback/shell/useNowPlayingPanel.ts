@@ -1,12 +1,10 @@
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted } from 'vue'
 import type { ComputedRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { getSourceTooltip } from '@/utils/sourceInfo'
 import { createAlsoAvailableText, createTrackAnnouncement } from '@/domains/playback/core/service'
 import { useI18nStore } from '@/app/i18nStore'
 import { usePlaybackStore } from './usePlaybackStore'
-
-const ERROR_DISMISS_TIMEOUT_MS = 5000
 
 type UseNowPlayingPanelResult = {
   readonly playbackStore: ReturnType<typeof usePlaybackStore>
@@ -29,19 +27,6 @@ export const useNowPlayingPanel = (): UseNowPlayingPanelResult => {
   onMounted(() => {
     void playbackStore.fetchCurrentStatus()
   })
-
-  watch(
-    () => playbackStore.error,
-    (error, _oldValue, onCleanup) => {
-      if (error) {
-        const timeoutId = setTimeout(() => {
-          playbackStore.clearError()
-        }, ERROR_DISMISS_TIMEOUT_MS)
-
-        onCleanup(() => clearTimeout(timeoutId))
-      }
-    },
-  )
 
   const navigateToArtist = (): void => {
     const artist = playbackStore.currentTrack?.artist

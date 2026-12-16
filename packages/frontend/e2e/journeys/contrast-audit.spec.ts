@@ -501,3 +501,17 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     await expectSufficientContrast(page, ['data-testid="players-error"'])
   })
 })
+
+test.describe('WCAG AA Color Contrast on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } })
+
+  test('mini player with a failed pause', async ({ page }) => {
+    await setupApiMocks(page, { playbackStatus: playingStatus })
+    await failRequest(page, '/api/playback/pause')
+    await page.goto('/library')
+    await page.getByTestId('mini-player-playpause').click()
+    await expect(page.getByTestId('mini-player-error')).toBeVisible()
+
+    await expectSufficientContrast(page, ['data-testid="mini-player-error"'])
+  })
+})

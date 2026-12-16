@@ -55,7 +55,14 @@ watch([() => playbackStore.currentTrack?.id, () => playbackStore.currentTrack?.c
         <p data-testid="mini-player-title" class="truncate text-sm font-medium text-neutral-900">
           {{ playbackStore.currentTrack?.title ?? t('nav.queue') }}
         </p>
-        <p data-testid="mini-player-artist" class="truncate text-xs text-neutral-500">
+        <p
+          v-if="playbackStore.error"
+          data-testid="mini-player-error"
+          class="truncate text-xs text-error-content"
+        >
+          {{ playbackStore.error }}
+        </p>
+        <p v-else data-testid="mini-player-artist" class="truncate text-xs text-neutral-500">
           {{
             playbackStore.currentTrack?.artist ??
             (hasQueuedTracks ? t('nowPlaying.viewFullQueue') : t('nowPlaying.queueEmpty'))
@@ -111,5 +118,7 @@ watch([() => playbackStore.currentTrack?.id, () => playbackStore.currentTrack?.c
         <path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z" />
       </svg>
     </button>
+
+    <p data-testid="mini-player-alert" role="alert" class="sr-only">{{ playbackStore.error }}</p>
   </div>
 </template>
