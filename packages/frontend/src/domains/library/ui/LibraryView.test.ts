@@ -280,13 +280,13 @@ describe('LibraryView', () => {
     expect(context.wrapper.find('[data-testid="list-view-button"]').exists()).toBe(true)
   })
 
-  it('does NOT show view-toggle during loading state', async () => {
+  it('keeps the view-toggle while local albums load', async () => {
     const { getLibraryAlbums } = await import('@/platform/api/libraryApi')
     vi.mocked(getLibraryAlbums).mockReturnValue(new Promise(() => {}))
 
     const context = await mountView()
 
-    expect(context.wrapper.find('[data-testid="view-toggle"]').exists()).toBe(false)
+    expect(context.wrapper.find('[data-testid="view-toggle"]').exists()).toBe(true)
   })
 
   it('does NOT show view-toggle during error state', async () => {

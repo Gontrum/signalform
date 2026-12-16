@@ -3,11 +3,14 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
 import PageHeader from '@/ui/PageHeader.vue'
-import LoadingSpinner from '@/ui/LoadingSpinner.vue'
+import LoadingArea from '@/ui/LoadingArea.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import BottomSheet from '@/ui/BottomSheet.vue'
 import AlbumCard from '@/domains/library/ui/AlbumCard.vue'
+import AlbumCardGridSkeleton from '@/domains/library/ui/AlbumCardGridSkeleton.vue'
 import AlbumListRow from '@/domains/library/ui/AlbumListRow.vue'
+import AlbumListSkeleton from '@/domains/library/ui/AlbumListSkeleton.vue'
+import ArtistListSkeleton from '@/domains/library/ui/ArtistListSkeleton.vue'
 import FilterAdjustedMessage from '@/domains/library/ui/FilterAdjustedMessage.vue'
 import LibraryFilterControls from '@/domains/library/ui/LibraryFilterControls.vue'
 import LibraryFilterPopover from '@/domains/library/ui/LibraryFilterPopover.vue'
@@ -26,9 +29,9 @@ import {
   buildAlbumRows,
   filterControlPresentation,
   nextRovingTabIndex,
-  showsAlbumContent as showsAlbumContentFor,
   showsEmptyLibrary as showsEmptyLocalLibrary,
   showsTidalFeatured as showsTidalFeaturedFor,
+  showsViewToggle as showsViewToggleFor,
   showsYearHeadings,
 } from '../core/service'
 import type { Source } from '../core/types'
@@ -201,8 +204,8 @@ const showsTidalFeatured = computed(() =>
   showsTidalFeaturedFor(activeSource.value, tidalAlbumsForDisplay.value.length),
 )
 
-const showsAlbumContent = computed(() =>
-  showsAlbumContentFor({
+const showsViewToggle = computed(() =>
+  showsViewToggleFor({
     status: currentStatus.value,
     artistBrowser: showsArtistBrowser.value,
     emptyLibrary: showsEmptyLibrary.value,
@@ -405,12 +408,10 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
              control here that is pure icon, so it is the one that gives up its
              bordered box on a phone; both buttons stay, at full 44px height.
              ml-auto, not justify-end on the row: the controls before it stay
-             left and it sits right, whichever of them are rendered. It carries
-             the branch condition the album list gets from its `v-else`, and in
-             artist mode it goes away entirely — that list is text, it has no
-             grid. -->
+             left and it sits right, whichever of them are rendered. In artist
+             mode it goes away entirely — that list is text, it has no grid. -->
         <div
-          v-if="showsAlbumContent"
+          v-if="showsViewToggle"
           data-testid="view-toggle"
           class="ml-auto flex flex-shrink-0 rounded-lg sm:border sm:border-neutral-200 sm:p-1"
         >
@@ -598,13 +599,11 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         @album-click="handleTagAlbumClick"
       />
 
-      <div
-        v-else-if="currentStatus === 'loading'"
-        data-testid="loading-state"
-        class="flex justify-center py-20"
-      >
-        <LoadingSpinner size="lg" color="accent-400" />
-      </div>
+      <LoadingArea v-else-if="currentStatus === 'loading'" data-testid="loading-state">
+        <ArtistListSkeleton v-if="showsArtistBrowser" />
+        <AlbumCardGridSkeleton v-else-if="viewMode === 'grid'" :has-heading="showYearHeadings" />
+        <AlbumListSkeleton v-else :has-heading="showYearHeadings" />
+      </LoadingArea>
 
       <!-- Error state (source-specific message) -->
       <div
@@ -666,18 +665,9 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
 
       <!-- No Tidal favorites → show Featured Albums (Neu bei Tidal) -->
       <div v-else-if="showsTidalFeatured" data-testid="tidal-featured-section">
-        <!-- Featured loading -->
-        <div
-          v-if="featuredStatus === 'loading'"
-          data-testid="featured-loading-state"
-          class="flex justify-center py-20"
-        >
-          <LoadingSpinner size="lg" color="accent-400" />
-        </div>
-
         <!-- Featured error -->
         <div
-          v-else-if="featuredStatus === 'error'"
+          v-if="featuredStatus === 'error'"
           data-testid="tidal-empty-state"
           class="py-20 text-center text-neutral-500"
         >
@@ -689,7 +679,11 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
           <h2 class="mb-4 text-lg font-semibold text-neutral-700">
             {{ t('library.featuredTidal') }}
           </h2>
+          <LoadingArea v-if="featuredStatus === 'loading'" data-testid="featured-loading-state">
+            <AlbumCardGridSkeleton />
+          </LoadingArea>
           <div
+            v-else
             data-testid="featured-album-grid"
             class="grid grid-cols-2 gap-6 lg:grid-cols-3 lg:gap-8"
           >

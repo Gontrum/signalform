@@ -1,8 +1,9 @@
 /**
  * Journey: loading placeholders pulse, and stand still under prefers-reduced-motion
  */
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import { appScreens, mockAppScreen, type AppScreen } from '../helpers/appScreens.ts'
+import { animationNamesIn, holdResponse } from '../helpers/loadingPlaceholders.ts'
 
 const screenAt = (name: string): AppScreen => {
   const screen = appScreens.find((candidate) => candidate.name === name)
@@ -38,28 +39,6 @@ const placeholders = [
     bars: 3,
   },
 ] as const
-
-const holdResponse = async (page: Page, path: string): Promise<() => void> => {
-  let release = (): void => {}
-  const released = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route(
-    (url: URL) => url.pathname === path,
-    async (route) => {
-      await released
-      await route.fallback()
-    },
-  )
-  return release
-}
-
-const animationNamesIn = (placeholder: Locator): Promise<readonly string[]> =>
-  placeholder.evaluate((root) =>
-    [root, ...root.querySelectorAll('*')]
-      .map((element) => getComputedStyle(element).animationName)
-      .filter((name) => name !== 'none'),
-  )
 
 for (const { screen, heldPath, testId, bars } of placeholders) {
   for (const reducedMotion of ['reduce', 'no-preference'] as const) {

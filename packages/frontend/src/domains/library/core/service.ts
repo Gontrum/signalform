@@ -250,19 +250,14 @@ export const libraryControlVisibility = (input: {
   }
 }
 
-// The controls row sits above the state chain, so the view toggle needs the
-// condition the album branch gets for free from its `v-else`: exactly the
-// states none of the branches before it claims. Spelled out as the two
-// statuses those branches take, not as `=== 'success'`, so a fourth status
-// would reach the album list here and in the template alike.
-export const showsAlbumContent = (input: {
+// Stays while loading: the row sits above the list, which would jump without it.
+export const showsViewToggle = (input: {
   readonly status: LoadingStatus
   readonly artistBrowser: boolean
   readonly emptyLibrary: boolean
   readonly tidalFeatured: boolean
   readonly tagBrowser?: boolean
 }): boolean =>
-  input.status !== 'loading' &&
   input.status !== 'error' &&
   !input.artistBrowser &&
   !input.emptyLibrary &&

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Banner from '@/ui/Banner.vue'
+import AlbumGridSkeleton from '@/ui/AlbumGridSkeleton.vue'
+import LoadingArea from '@/ui/LoadingArea.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import QualityBadge from '@/ui/QualityBadge.vue'
+import SkeletonTextLine from '@/ui/SkeletonTextLine.vue'
+import { SKELETON_CLASS } from '@/platform/ui/skeleton'
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
 import type { TagAlbum } from '../shell/useTagAlbums'
@@ -46,9 +50,14 @@ const albumKey = (album: TagAlbum, index: number): string =>
 
 <template>
   <div>
-    <div v-if="status === 'loading'" data-testid="loading-state" class="flex justify-center py-20">
-      <LoadingSpinner size="lg" color="accent-400" />
-    </div>
+    <LoadingArea v-if="status === 'loading'" data-testid="loading-state">
+      <AlbumGridSkeleton>
+        <SkeletonTextLine class="mt-2" size="sm" bar-class="w-3/4" />
+        <SkeletonTextLine size="sm" bar-class="w-1/2" />
+        <SkeletonTextLine size="xs" bar-class="w-8" />
+        <div :class="[SKELETON_CLASS, 'mt-1 h-5 w-14 rounded-full']" />
+      </AlbumGridSkeleton>
+    </LoadingArea>
 
     <Banner v-else-if="status === 'error'" variant="error" class="my-4" data-testid="error-state">
       {{ errorMessage }}

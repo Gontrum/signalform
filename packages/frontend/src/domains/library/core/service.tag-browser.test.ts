@@ -3,11 +3,11 @@ import { getMessage } from '@/i18n'
 import {
   buildFilterSummary,
   libraryControlVisibility,
-  showsAlbumContent,
   showsDecadeScopeNotice,
   showsEmptyLibrary,
   showsLoadMore,
   showsRecentlyAddedCapNotice,
+  showsViewToggle,
 } from './service'
 import type { BrowseMode, Source } from './types'
 
@@ -71,17 +71,20 @@ describe.each([
   { tagBrowser: false, shown: true },
   { tagBrowser: true, shown: false },
 ])('album list states with tagBrowser $tagBrowser', ({ tagBrowser, shown }) => {
-  it(`answers ${shown} for the album content`, () => {
-    expect(
-      showsAlbumContent({
-        status: 'success',
-        artistBrowser: false,
-        emptyLibrary: false,
-        tidalFeatured: false,
-        tagBrowser,
-      }),
-    ).toBe(shown)
-  })
+  it.each(['success', 'loading'] as const)(
+    `answers ${shown} for the view toggle on %s`,
+    (status) => {
+      expect(
+        showsViewToggle({
+          status,
+          artistBrowser: false,
+          emptyLibrary: false,
+          tidalFeatured: false,
+          tagBrowser,
+        }),
+      ).toBe(shown)
+    },
+  )
 
   it(`answers ${shown} for the empty library`, () => {
     expect(showsEmptyLibrary('local', 'success', 0, false, tagBrowser)).toBe(shown)
