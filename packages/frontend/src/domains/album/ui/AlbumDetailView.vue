@@ -82,7 +82,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
 </script>
 
 <template>
-  <div class="h-full min-h-0 overflow-y-auto bg-white" data-testid="album-detail-view">
+  <div class="h-full min-h-0 overflow-y-auto bg-surface" data-testid="album-detail-view">
     <PageHeader ref="header" :title="album?.title ?? t('album.titleFallback')" :show-back="true" />
 
     <div class="@container px-4 py-4 sm:px-6">
@@ -95,7 +95,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
       <div
         v-else-if="status === 'error-not-found'"
         data-testid="error-not-found"
-        class="py-20 text-center text-neutral-500"
+        class="py-20 text-center text-text-faint"
       >
         <p class="text-lg">
           {{ t('album.errorNotFoundTitle') }}
@@ -112,7 +112,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
       <div
         v-else-if="status === 'error-server'"
         data-testid="error-server"
-        class="py-20 text-center text-neutral-500"
+        class="py-20 text-center text-text-faint"
       >
         <p class="text-lg">
           {{ t('album.enrichment.error.unavailable') }}
@@ -129,7 +129,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
           <!-- Album Cover -->
           <div
             data-testid="album-cover"
-            class="h-50 w-50 flex-shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-accent-400 to-accent-600 shadow-lg @2xl:h-75 @2xl:w-75"
+            class="h-50 w-50 flex-shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-cover-from to-cover-to shadow-lg @2xl:h-75 @2xl:w-75"
           >
             <img
               v-if="album.coverArtUrl && !coverError"
@@ -160,7 +160,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
 
           <!-- Album metadata + Play Album -->
           <div class="flex max-w-full min-w-0 flex-col gap-3">
-            <h1 data-testid="album-title" class="text-2xl font-bold wrap-anywhere text-neutral-900">
+            <h1 data-testid="album-title" class="text-2xl font-bold wrap-anywhere text-text">
               {{ album.title }}
             </h1>
             <!-- Artist always clickable: navigates to unified-artist view by name,
@@ -168,15 +168,15 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <button
               type="button"
               data-testid="artist-link-button"
-              class="min-h-11 text-left text-lg wrap-anywhere text-accent-600 hover:text-accent-700 hover:underline"
+              class="min-h-11 text-left text-lg wrap-anywhere text-accent hover:text-accent-strong hover:underline"
               @click="handleArtistClick"
             >
               {{ album.artist }}
             </button>
-            <p v-if="album.releaseYear" data-testid="album-year" class="text-sm text-neutral-500">
+            <p v-if="album.releaseYear" data-testid="album-year" class="text-sm text-text-faint">
               {{ album.releaseYear }}
             </p>
-            <p data-testid="album-track-count" class="text-sm text-neutral-500">
+            <p data-testid="album-track-count" class="text-sm text-text-faint">
               {{ trackCountLabel(album.tracks.length) }}
             </p>
 
@@ -231,7 +231,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
         >
           <h2
             data-testid="album-enrichment-heading"
-            class="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-600"
+            class="mb-2 text-sm font-semibold uppercase tracking-wide text-text-muted"
           >
             {{ t('album.enrichment.heading') }}
           </h2>
@@ -240,14 +240,14 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
           <p
             v-if="albumEnrichmentError.kind === 'not-found'"
             data-testid="album-enrichment-error-not-found"
-            class="text-sm text-neutral-500 mb-2"
+            class="text-sm text-text-faint mb-2"
           >
             {{ t('album.enrichment.error.notFound') }}
           </p>
           <p
             v-else-if="albumEnrichmentError.kind === 'unavailable'"
             data-testid="album-enrichment-error-unavailable"
-            class="text-sm text-neutral-500 mb-2"
+            class="text-sm text-text-faint mb-2"
           >
             {{ t('album.enrichment.error.unavailable') }}
           </p>
@@ -257,7 +257,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <div
               v-if="enrichment.listeners > 0 || enrichment.playcount > 0"
               data-testid="enrichment-stats"
-              class="text-sm text-neutral-500 mt-2"
+              class="text-sm text-text-faint mt-2"
             >
               {{ listenersLabel(enrichment.listeners) }} ·
               {{ playsLabel(enrichment.playcount) }}
@@ -265,7 +265,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
             <p
               v-if="enrichment.wiki"
               data-testid="enrichment-wiki"
-              class="text-sm text-neutral-600 leading-relaxed wrap-anywhere mt-2"
+              class="text-sm text-text-muted leading-relaxed wrap-anywhere mt-2"
             >
               {{ enrichment.wiki }}
             </p>
@@ -277,7 +277,7 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
               <span
                 v-for="tag in enrichment.tags"
                 :key="tag"
-                class="text-xs border border-neutral-200 rounded-full px-2 py-0.5 wrap-anywhere text-neutral-600"
+                class="text-xs border border-border rounded-full px-2 py-0.5 wrap-anywhere text-text-muted"
               >
                 {{ tag }}
               </span>

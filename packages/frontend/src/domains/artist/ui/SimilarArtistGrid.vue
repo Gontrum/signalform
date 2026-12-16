@@ -27,7 +27,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18n.t(key)
 
 <template>
   <div v-if="artists.length > 0" data-testid="similar-artists-section" class="mt-8">
-    <h2 class="mb-4 text-lg font-semibold text-neutral-900">
+    <h2 class="mb-4 text-lg font-semibold text-text">
       {{ t('artist.similarHeading') }}
     </h2>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -36,17 +36,17 @@ const t = (key: import('@/i18n').MessageKey): string => i18n.t(key)
         :key="artist.name"
         type="button"
         data-testid="similar-artist-card"
-        class="rounded-lg border p-3 text-left hover:bg-neutral-50"
-        :class="artist.inLibrary ? 'border-accent-400' : 'border-neutral-200'"
+        class="rounded-lg border p-3 text-left hover:bg-surface-hover"
+        :class="artist.inLibrary ? 'border-accent-border-strong' : 'border-border'"
         @click="$emit('select', artist)"
       >
         <span v-if="artist.inLibrary" data-testid="similar-artist-in-library" class="sr-only">{{
           t('artist.similarInLibrarySr')
         }}</span>
-        <p class="truncate text-sm font-medium text-neutral-900">
+        <p class="truncate text-sm font-medium text-text">
           {{ artist.name }}
         </p>
-        <p class="mt-0.5 text-xs text-neutral-500">
+        <p class="mt-0.5 text-xs text-text-faint">
           {{
             t('artist.similarMatch').replace('{percent}', String(Math.round(artist.match * 100)))
           }}

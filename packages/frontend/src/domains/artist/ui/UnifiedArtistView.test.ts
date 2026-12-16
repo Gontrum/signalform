@@ -709,7 +709,7 @@ describe('UnifiedArtistView', () => {
     await flushPromises()
 
     const card = context.wrapper.find('[data-testid="similar-artist-card"]')
-    expect(card.classes()).toContain('border-accent-400')
+    expect(card.classes()).toContain('border-accent-border-strong')
     expect(context.wrapper.find('[data-testid="similar-artist-in-library"]').exists()).toBe(true)
   })
 

@@ -97,7 +97,7 @@ const playsLabel = (count: number): string =>
 <template>
   <div
     ref="scroller"
-    class="h-full min-h-0 overflow-y-auto bg-white"
+    class="h-full min-h-0 overflow-y-auto bg-surface"
     data-testid="unified-artist-view"
   >
     <PageHeader ref="header" :title="artistName" :show-back="true" />
@@ -128,7 +128,7 @@ const playsLabel = (count: number): string =>
             :class="
               hasImage
                 ? 'text-3xl font-bold wrap-anywhere text-white'
-                : 'text-3xl font-bold wrap-anywhere text-neutral-900'
+                : 'text-3xl font-bold wrap-anywhere text-text'
             "
           >
             {{ artistName }}
@@ -164,7 +164,7 @@ const playsLabel = (count: number): string =>
             :class="
               hasImage
                 ? 'mt-3 text-sm font-semibold uppercase tracking-wide text-white/80'
-                : 'mt-3 text-sm font-semibold uppercase tracking-wide text-neutral-600'
+                : 'mt-3 text-sm font-semibold uppercase tracking-wide text-text-muted'
             "
           >
             {{ t('artist.enrichment.heading') }}
@@ -177,14 +177,14 @@ const playsLabel = (count: number): string =>
           <p
             v-else-if="enrichmentError.kind === 'not-found'"
             data-testid="enrichment-error-not-found"
-            :class="hasImage ? 'mt-2 text-sm text-white/70' : 'mt-2 text-sm text-neutral-500'"
+            :class="hasImage ? 'mt-2 text-sm text-white/70' : 'mt-2 text-sm text-text-faint'"
           >
             {{ t('artist.enrichment.error.notFound') }}
           </p>
           <p
             v-else-if="enrichmentError.kind === 'unavailable'"
             data-testid="enrichment-error-unavailable"
-            :class="hasImage ? 'mt-2 text-sm text-white/70' : 'mt-2 text-sm text-neutral-500'"
+            :class="hasImage ? 'mt-2 text-sm text-white/70' : 'mt-2 text-sm text-text-faint'"
           >
             {{ t('artist.enrichment.error.unavailable') }}
           </p>
@@ -194,7 +194,7 @@ const playsLabel = (count: number): string =>
             <div
               v-if="enrichment.listeners > 0 || enrichment.playcount > 0"
               data-testid="enrichment-stats"
-              :class="hasImage ? 'mt-1 text-sm text-white/80' : 'mt-1 text-sm text-neutral-500'"
+              :class="hasImage ? 'mt-1 text-sm text-white/80' : 'mt-1 text-sm text-text-faint'"
             >
               {{ listenersLabel(enrichment.listeners) }} ·
               {{ playsLabel(enrichment.playcount) }}
@@ -205,7 +205,7 @@ const playsLabel = (count: number): string =>
               :class="
                 hasImage
                   ? 'mt-3 text-sm text-white/80 leading-relaxed wrap-anywhere line-clamp-4'
-                  : 'mt-3 text-sm text-neutral-600 leading-relaxed wrap-anywhere line-clamp-4'
+                  : 'mt-3 text-sm text-text-muted leading-relaxed wrap-anywhere line-clamp-4'
               "
             >
               {{ enrichment.bio }}
@@ -230,7 +230,7 @@ const playsLabel = (count: number): string =>
                       : 'border-error text-error-content'
                     : hasImage
                       ? 'border-white/40 text-white/80 hover:bg-white/10'
-                      : 'border-neutral-200 text-neutral-600 hover:bg-neutral-100',
+                      : 'border-border text-text-muted hover:bg-surface-sunken',
                 ]"
                 @click="handleGenreRadioStart(tag)"
               >
@@ -255,7 +255,7 @@ const playsLabel = (count: number): string =>
         class="mb-8"
       >
         <div class="mb-3 flex min-h-11 items-center justify-between gap-3">
-          <h2 class="text-lg font-semibold text-neutral-900">
+          <h2 class="text-lg font-semibold text-text">
             {{ t('artist.topTracksHeading') }}
           </h2>
           <button
@@ -292,7 +292,7 @@ const playsLabel = (count: number): string =>
         v-if="data.localAlbums.length > 0 || data.tidalAlbums.length > 0"
         class="mb-4 flex flex-wrap items-center gap-2"
       >
-        <span class="text-xs font-medium uppercase tracking-wide text-neutral-500">
+        <span class="text-xs font-medium uppercase tracking-wide text-text-faint">
           {{ t('artist.sortLabel') }}
         </span>
         <button
@@ -327,24 +327,24 @@ const playsLabel = (count: number): string =>
         class="flex h-48 items-center justify-center"
         data-testid="no-albums-message"
       >
-        <p class="wrap-anywhere text-neutral-500">
+        <p class="wrap-anywhere text-text-faint">
           {{ t('artist.localEmpty').replace('{name}', artistName) }}
         </p>
       </div>
 
       <!-- In your library section -->
       <section v-if="data.localAlbums.length > 0" class="mb-10" data-testid="local-section">
-        <h2 class="mb-4 text-xl font-semibold text-neutral-800">{{ t('artist.localHeading') }}</h2>
+        <h2 class="mb-4 text-xl font-semibold text-text-body">{{ t('artist.localHeading') }}</h2>
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           <button
             v-for="album in sortedLocalAlbums"
             :key="album.id"
             type="button"
-            class="flex cursor-pointer flex-col items-start gap-2 rounded-lg p-2 text-left hover:bg-neutral-50"
+            class="flex cursor-pointer flex-col items-start gap-2 rounded-lg p-2 text-left hover:bg-surface-hover"
             data-testid="local-album-item"
             @click="handleLocalAlbumClick(album)"
           >
-            <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-neutral-100">
+            <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-surface-sunken">
               <img
                 v-if="album.coverArtUrl && !coverErrors[album.id]"
                 :src="album.coverArtUrl"
@@ -355,16 +355,16 @@ const playsLabel = (count: number): string =>
               />
               <div
                 v-else
-                class="flex h-full w-full items-center justify-center text-2xl text-neutral-500"
+                class="flex h-full w-full items-center justify-center text-2xl text-text-faint"
               >
                 ♪
               </div>
             </div>
             <div class="w-full">
-              <p class="truncate text-sm font-medium text-neutral-900" data-testid="album-title">
+              <p class="truncate text-sm font-medium text-text" data-testid="album-title">
                 {{ album.title }}
               </p>
-              <p class="truncate text-xs text-neutral-500">{{ album.artist }}</p>
+              <p class="truncate text-xs text-text-faint">{{ album.artist }}</p>
             </div>
           </button>
         </div>
@@ -372,17 +372,17 @@ const playsLabel = (count: number): string =>
 
       <!-- On Tidal section -->
       <section v-if="data.tidalAlbums.length > 0" class="mb-10" data-testid="tidal-section">
-        <h2 class="mb-4 text-xl font-semibold text-neutral-800">{{ t('artist.tidalHeading') }}</h2>
+        <h2 class="mb-4 text-xl font-semibold text-text-body">{{ t('artist.tidalHeading') }}</h2>
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           <button
             v-for="album in sortedTidalAlbums"
             :key="album.id"
             type="button"
-            class="flex cursor-pointer flex-col items-start gap-2 rounded-lg p-2 text-left hover:bg-neutral-50"
+            class="flex cursor-pointer flex-col items-start gap-2 rounded-lg p-2 text-left hover:bg-surface-hover"
             data-testid="tidal-album-item"
             @click="handleTidalAlbumClick(album)"
           >
-            <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-neutral-100">
+            <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-surface-sunken">
               <img
                 v-if="album.coverArtUrl && !coverErrors[album.id]"
                 :src="album.coverArtUrl"
@@ -393,16 +393,16 @@ const playsLabel = (count: number): string =>
               />
               <div
                 v-else
-                class="flex h-full w-full items-center justify-center text-2xl text-neutral-500"
+                class="flex h-full w-full items-center justify-center text-2xl text-text-faint"
               >
                 ♪
               </div>
             </div>
             <div class="w-full">
-              <p class="truncate text-sm font-medium text-neutral-900" data-testid="album-title">
+              <p class="truncate text-sm font-medium text-text" data-testid="album-title">
                 {{ album.title }}
               </p>
-              <p class="truncate text-xs text-neutral-500">{{ album.artist }}</p>
+              <p class="truncate text-xs text-text-faint">{{ album.artist }}</p>
             </div>
           </button>
         </div>

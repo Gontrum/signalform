@@ -330,17 +330,17 @@ describe('AlbumDetailView', () => {
     expect(insertAndPlay).toHaveBeenCalledWith(['file:///music/1.flac', 'file:///music/2.flac'])
   })
 
-  it('root div has bg-white class (not bg-background-primary)', async () => {
+  it('root div has bg-surface class (not bg-background-primary)', async () => {
     const { getAlbumDetail } = await import('@/platform/api/albumApi')
     vi.mocked(getAlbumDetail).mockReturnValue(new Promise(() => {}))
 
     const { wrapper } = await mountView()
 
     const root = wrapper.find('[data-testid="album-detail-view"]')
-    expect(root.classes()).toContain('bg-white')
+    expect(root.classes()).toContain('bg-surface')
   })
 
-  it('album title has text-neutral-900 class', async () => {
+  it('album title has text-text class', async () => {
     const { getAlbumDetail } = await import('@/platform/api/albumApi')
     vi.mocked(getAlbumDetail).mockResolvedValue({
       ok: true,
@@ -353,7 +353,7 @@ describe('AlbumDetailView', () => {
     await nextTick()
 
     const title = wrapper.find('[data-testid="album-title"]')
-    expect(title.classes()).toContain('text-neutral-900')
+    expect(title.classes()).toContain('text-text')
   })
 
   it('track number is not 0 when correctly mocked', async () => {
