@@ -1332,7 +1332,7 @@ describe('SearchPanel', () => {
       const searchField = fullResultsList.find('[data-testid="search-field"]')
       expect(searchField.exists()).toBe(true)
       expect(searchField.classes()).toEqual(
-        expect.arrayContaining(['sticky', 'top-0', 'z-raised', 'bg-white', 'py-2']),
+        expect.arrayContaining(['sticky', 'top-0', 'z-raised', 'bg-surface', 'py-2']),
       )
     })
 

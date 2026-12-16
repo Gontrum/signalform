@@ -170,14 +170,14 @@ const errorAnnouncement = computed((): string =>
 <template>
   <div>
     <section v-if="artists && artists.length > 0" data-testid="artist-results" class="mb-6">
-      <h2 class="mb-4 text-lg font-semibold text-neutral-900">
+      <h2 class="mb-4 text-lg font-semibold text-text">
         {{ t('home.artistsSection') }}
       </h2>
       <ul class="space-y-1">
         <li v-for="artist in artists" :key="artist.name" data-testid="artist-result-item">
           <button
             type="button"
-            class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-left transition-all duration-200 -outline-offset-2 hover:border-accent-300 hover:shadow-md"
+            class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-left transition-all duration-200 -outline-offset-2 hover:border-accent-border-hover hover:shadow-md"
             :aria-label="viewArtistAriaLabel(artist)"
             @click="handleArtistClick(artist)"
           >
@@ -189,11 +189,11 @@ const errorAnnouncement = computed((): string =>
                 :alt="artist.name"
                 class="h-full w-full object-cover"
               />
-              <div v-else class="flex h-full w-full items-center justify-center bg-neutral-200">
-                <span class="text-lg text-neutral-500">♪</span>
+              <div v-else class="flex h-full w-full items-center justify-center bg-track">
+                <span class="text-lg text-text-faint">♪</span>
               </div>
             </div>
-            <span data-testid="artist-result-name" class="text-base font-medium text-neutral-900">
+            <span data-testid="artist-result-name" class="text-base font-medium text-text">
               {{ artist.name }}
             </span>
           </button>
@@ -202,20 +202,20 @@ const errorAnnouncement = computed((): string =>
     </section>
 
     <section v-if="tags && tags.length > 0" data-testid="tag-results" class="mb-6">
-      <h2 class="mb-4 text-lg font-semibold text-neutral-900">
+      <h2 class="mb-4 text-lg font-semibold text-text">
         {{ t('search.tagsSection') }}
       </h2>
       <ul class="space-y-1">
         <li v-for="tag in tags" :key="tag.query" data-testid="tag-result-item">
           <button
             type="button"
-            class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-left transition-all duration-200 -outline-offset-2 hover:border-accent-300 hover:shadow-md"
+            class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-left transition-all duration-200 -outline-offset-2 hover:border-accent-border-hover hover:shadow-md"
             @click="handleTagClick(tag)"
           >
-            <span data-testid="tag-result-name" class="text-base font-medium text-neutral-900">
+            <span data-testid="tag-result-name" class="text-base font-medium text-text">
               {{ tag.displayName }}
             </span>
-            <span data-testid="tag-result-count" class="text-sm text-neutral-500">
+            <span data-testid="tag-result-count" class="text-sm text-text-faint">
               {{ tagAlbumCountLabel(tag) }}
             </span>
           </button>
@@ -226,7 +226,7 @@ const errorAnnouncement = computed((): string =>
     <!-- Tracks Section -->
     <h2
       v-if="results.length > 0"
-      class="mb-4 text-lg font-semibold text-neutral-900"
+      class="mb-4 text-lg font-semibold text-text"
       data-testid="tracks-section-heading"
     >
       {{ t('home.tracksSection') }}
@@ -262,7 +262,7 @@ const errorAnnouncement = computed((): string =>
       class="mt-8 space-y-2"
       :aria-label="t('home.albumsSection')"
     >
-      <h2 class="mb-4 text-lg font-semibold text-neutral-900">{{ t('home.albumsSection') }}</h2>
+      <h2 class="mb-4 text-lg font-semibold text-text">{{ t('home.albumsSection') }}</h2>
       <template v-for="album in albums" :key="album.id">
         <!--
           Unified album card: local albums (albumId defined) are navigable with a Play button;
@@ -274,16 +274,16 @@ const errorAnnouncement = computed((): string =>
           :data-testid="`album-result-item-${album.id}`"
           v-bind="albumInteractionProps(album)"
           :class="[
-            'flex items-center gap-4 justify-between rounded-lg border border-neutral-200 bg-white p-4',
+            'flex items-center gap-4 justify-between rounded-lg border border-border bg-surface p-4',
             isAlbumActionable(album)
-              ? 'transition-all duration-200 -outline-offset-2 hover:border-accent-300 hover:shadow-md cursor-pointer'
+              ? 'transition-all duration-200 -outline-offset-2 hover:border-accent-border-hover hover:shadow-md cursor-pointer'
               : 'cursor-default',
           ]"
         >
           <!-- Falls back to Tidal artist image when LMS returns its generic placeholder -->
           <div
             data-testid="album-result-cover"
-            class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded bg-neutral-200 overflow-hidden"
+            class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded bg-track overflow-hidden"
           >
             <!-- Tidal fallback: already resolved, show directly -->
             <img
@@ -304,18 +304,15 @@ const errorAnnouncement = computed((): string =>
               @load="onAlbumCoverLoad($event, album)"
               @error="onAlbumCoverError(album.id)"
             />
-            <span v-else class="text-lg text-neutral-500">♪</span>
+            <span v-else class="text-lg text-text-faint">♪</span>
           </div>
 
           <!-- Album Info -->
           <div data-testid="album-result-info" class="min-w-0 flex-1">
-            <h3
-              data-testid="album-result-title"
-              class="truncate text-base font-medium text-neutral-900"
-            >
+            <h3 data-testid="album-result-title" class="truncate text-base font-medium text-text">
               {{ album.title }}
             </h3>
-            <p class="truncate text-sm text-neutral-600">
+            <p class="truncate text-sm text-text-muted">
               {{ album.artist }}
             </p>
           </div>

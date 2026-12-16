@@ -30,8 +30,8 @@ describe('SearchPanel — search input focus ring', () => {
       expect.arrayContaining([
         'focus:ring-2',
         'focus:ring-inset',
-        'focus:ring-accent-500',
-        'focus:border-accent-500',
+        'focus:ring-accent-marker',
+        'focus:border-accent-marker',
       ]),
     )
     expect(classes.filter((name) => name.includes('ring-offset'))).toEqual([])
@@ -40,7 +40,8 @@ describe('SearchPanel — search input focus ring', () => {
   it('uses the readable placeholder colour', async () => {
     const classes = await searchInputClasses()
 
-    expect(classes).toContain('placeholder:text-neutral-500')
-    expect(classes).not.toContain('placeholder:text-neutral-400')
+    expect(classes.filter((name) => name.startsWith('placeholder:'))).toEqual([
+      'placeholder:text-text-faint',
+    ])
   })
 })

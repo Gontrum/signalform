@@ -106,7 +106,7 @@ describe('SearchPanel — radio section on home', () => {
     expect(shownOf(wrapper, [ROW, ...PARTS])).toEqual([ROW, SECTION, PERSONAL, LOVED])
     expect(wrapper.get(`[data-testid="${SECTION}"] h2`).text()).toBe('Radio')
     expect(wrapper.get(`[data-testid="${SECTION}"] h2`).classes()).toEqual(
-      expect.arrayContaining(['text-lg', 'font-semibold', 'text-neutral-900']),
+      expect.arrayContaining(['text-lg', 'font-semibold', 'text-text']),
     )
   })
 

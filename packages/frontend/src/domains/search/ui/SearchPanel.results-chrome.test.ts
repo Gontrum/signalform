@@ -112,7 +112,7 @@ describe('SearchPanel — results chrome', () => {
     await flushPromises()
 
     expect(wrapper.get(FIELD).classes()).toEqual(
-      expect.arrayContaining(['sticky', 'top-0', 'z-raised', 'bg-white']),
+      expect.arrayContaining(['sticky', 'top-0', 'z-raised', 'bg-surface']),
     )
     expect(homeFieldClasses).toEqual(wrapper.get(FIELD).classes())
     expect(wrapper.get(INPUT).classes()).toContain('pr-12')

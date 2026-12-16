@@ -46,7 +46,7 @@ defineExpose({ scroller })
 
 <template>
   <section data-testid="recently-added" class="mt-4" :aria-labelledby="headingId">
-    <h2 :id="headingId" class="mb-4 text-lg font-semibold text-neutral-900">
+    <h2 :id="headingId" class="mb-4 text-lg font-semibold text-text">
       {{ t('home.recentlyAdded') }}
     </h2>
 
@@ -85,11 +85,11 @@ defineExpose({ scroller })
         <button
           type="button"
           data-testid="recently-added-album"
-          class="block w-full rounded-lg text-left -outline-offset-2 hover:bg-neutral-50"
+          class="block w-full rounded-lg text-left -outline-offset-2 hover:bg-surface-hover"
           @focus="revealKeyboardFocus"
           @click="emit('select', album.id)"
         >
-          <span :class="[COVER_CLASS, 'bg-gradient-to-br from-accent-400 to-accent-600']">
+          <span :class="[COVER_CLASS, 'bg-gradient-to-br from-cover-from to-cover-to']">
             <img
               v-if="hasCover(album)"
               :src="album.coverArtUrl"
@@ -122,11 +122,11 @@ defineExpose({ scroller })
           </span>
           <span
             data-testid="recently-added-title"
-            class="mt-2 block truncate text-sm font-semibold text-neutral-900"
+            class="mt-2 block truncate text-sm font-semibold text-text"
           >
             {{ album.title }}
           </span>
-          <span data-testid="recently-added-artist" class="block truncate text-xs text-neutral-500">
+          <span data-testid="recently-added-artist" class="block truncate text-xs text-text-faint">
             {{ album.artist }}
           </span>
         </button>

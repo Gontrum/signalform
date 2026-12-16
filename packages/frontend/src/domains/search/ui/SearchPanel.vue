@@ -110,7 +110,7 @@ watch(
 </script>
 
 <template>
-  <div data-testid="search-container" class="flex h-full flex-col bg-white">
+  <div data-testid="search-container" class="flex h-full flex-col bg-surface">
     <PageHeader v-if="isPhone" :title="t('nav.search')" />
     <h1 v-else class="sr-only">{{ t('nav.search') }}</h1>
     <div
@@ -122,7 +122,7 @@ watch(
       <div class="py-4">
         <div
           data-testid="search-field"
-          class="mb-2 bg-white py-2"
+          class="mb-2 bg-surface py-2"
           :class="{ 'sticky top-0 z-raised': isFieldSticky }"
         >
           <div class="relative">
@@ -131,7 +131,7 @@ watch(
               v-model="searchQuery"
               type="text"
               :class="showFullResults ? 'pl-4 pr-12' : 'px-4'"
-              class="w-full rounded-lg border border-neutral-300 bg-white py-3 text-base text-neutral-900 placeholder:text-neutral-500 transition-all duration-200 ease-out focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-500"
+              class="w-full rounded-lg border border-border-strong bg-surface py-3 text-base text-text placeholder:text-text-faint transition-all duration-200 ease-out focus:border-accent-marker focus:outline-none focus:ring-2 focus:ring-inset focus:ring-accent-marker"
               :placeholder="t('home.searchPlaceholder')"
               :aria-label="t('home.searchPlaceholder')"
               role="combobox"
@@ -192,7 +192,7 @@ watch(
             <!-- Minimum length hint -->
             <div
               v-if="showMinLengthHint"
-              class="absolute top-full z-raised mt-1 w-full rounded-lg bg-neutral-100 p-3 text-center text-xs text-neutral-600 shadow-sm"
+              class="absolute top-full z-raised mt-1 w-full rounded-lg bg-surface-suggestion p-3 text-center text-xs text-text-muted shadow-sm"
               role="status"
               aria-live="polite"
               data-testid="min-length-hint"
@@ -235,7 +235,7 @@ watch(
         <!-- Results Count (for autocomplete) -->
         <div
           v-if="!showFullResults && searchStore.hasSuggestions"
-          class="mt-4 text-center text-sm text-neutral-500"
+          class="mt-4 text-center text-sm text-text-faint"
           aria-live="polite"
           aria-atomic="true"
           data-testid="results-count"
@@ -273,7 +273,7 @@ watch(
           >
             <div class="text-center">
               <LoadingSpinner size="md" color="current" />
-              <p class="mt-4 text-sm text-neutral-500">{{ t('home.searching') }}</p>
+              <p class="mt-4 text-sm text-text-faint">{{ t('home.searching') }}</p>
             </div>
           </div>
 
@@ -316,7 +316,7 @@ watch(
             >
               <template #icon>
                 <svg
-                  class="h-12 w-12 text-neutral-500"
+                  class="h-12 w-12 text-text-faint"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"

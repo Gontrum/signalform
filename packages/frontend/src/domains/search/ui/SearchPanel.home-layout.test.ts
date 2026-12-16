@@ -72,7 +72,7 @@ describe('SearchPanel — home layout', () => {
 
     expect(wrapper.get(`${pane} > div`).element.firstElementChild).toBe(wrapper.get(FIELD).element)
     expect(wrapper.get(FIELD).classes().toSorted()).toEqual(
-      [...STICKY, 'bg-white', 'mb-2', 'py-2'].toSorted(),
+      [...STICKY, 'bg-surface', 'mb-2', 'py-2'].toSorted(),
     )
   })
 
@@ -82,7 +82,7 @@ describe('SearchPanel — home layout', () => {
 
     await openSuggestions(wrapper)
 
-    expect(wrapper.get(FIELD).classes()).toEqual(['mb-2', 'bg-white', 'py-2'])
+    expect(wrapper.get(FIELD).classes()).toEqual(['mb-2', 'bg-surface', 'py-2'])
     expect(wrapper.get(HOME).element.scrollTop).toBe(0)
 
     wrapper.get(HOME).element.scrollTo(0, 90)

@@ -13,7 +13,7 @@ vi.mock('@/platform/api/playbackApi', async () => {
   return mockPlaybackApiModule()
 })
 
-const HEADING_CLASSES = ['mb-4', 'text-lg', 'font-semibold', 'text-neutral-900']
+const HEADING_CLASSES = ['mb-4', 'text-lg', 'font-semibold', 'text-text']
 
 describe('SearchResultsList — section headings', () => {
   it.each([

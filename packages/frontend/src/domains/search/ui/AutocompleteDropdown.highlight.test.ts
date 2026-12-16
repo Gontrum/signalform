@@ -14,10 +14,10 @@ import type { AutocompleteSuggestion } from '../core/types'
 import AutocompleteDropdown from './AutocompleteDropdown.vue'
 
 const HIGHLIGHT_CLASSES: readonly string[] = [
-  'bg-accent-50',
+  'bg-accent-tint',
   'ring-2',
   'ring-inset',
-  'ring-accent-600',
+  'ring-accent',
 ]
 
 const cdQuality: AudioQuality = {
@@ -56,14 +56,14 @@ const classesWithin = (row: DOMWrapper<Element>): readonly string[] => [
 const expectHighlighted = (row: DOMWrapper<Element>): void => {
   expect(row.attributes('aria-selected')).toBe('true')
   expect(row.classes()).toEqual(expect.arrayContaining([...HIGHLIGHT_CLASSES]))
-  expect(row.classes()).not.toContain('bg-neutral-100')
+  expect(row.classes()).not.toContain('bg-surface-suggestion')
   expect(classesWithin(row)).not.toContain('text-white')
-  expect(classesWithin(row)).not.toContain('bg-accent-500')
+  expect(classesWithin(row)).not.toContain('bg-accent-marker')
 }
 
 const expectNotHighlighted = (row: DOMWrapper<Element>): void => {
   expect(row.attributes('aria-selected')).toBe('false')
-  expect(row.classes()).toContain('bg-neutral-100')
+  expect(row.classes()).toContain('bg-surface-suggestion')
   expect(row.classes().filter((name) => HIGHLIGHT_CLASSES.includes(name))).toEqual([])
 }
 
@@ -126,9 +126,9 @@ describe('AutocompleteDropdown — quality badge and highlighted row', () => {
     const albumLine = rowOf(mountDropdown([album('a')], 0), 0)
       .findAll('div')
       .find((part) => part.text() === 'Animals' && part.element.childElementCount === 0)
-    expect(albumLine?.classes()).toContain('text-neutral-600')
+    expect(albumLine?.classes()).toContain('text-text-muted')
 
     const loading = mountDropdown([], -1, true).get('[data-testid="loading-state"]')
-    expect(loading.classes()).toContain('text-neutral-600')
+    expect(loading.classes()).toContain('text-text-muted')
   })
 })

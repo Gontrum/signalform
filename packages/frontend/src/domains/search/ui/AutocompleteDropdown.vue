@@ -79,13 +79,13 @@ watch(
 <template>
   <div
     v-if="!error || suggestions.length > 0 || isLoading"
-    class="absolute top-full z-raised mt-1 w-full overflow-hidden rounded-lg bg-neutral-100 shadow-md transition-all duration-200 motion-reduce:duration-[0.01ms]"
+    class="absolute top-full z-raised mt-1 w-full overflow-hidden rounded-lg bg-surface-suggestion shadow-md transition-all duration-200 motion-reduce:duration-[0.01ms]"
     style="transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1)"
   >
     <div id="autocomplete-dropdown" class="w-full" data-testid="autocomplete-dropdown">
       <div
         v-if="isLoading"
-        class="px-4 py-3 text-sm text-neutral-600"
+        class="px-4 py-3 text-sm text-text-muted"
         role="status"
         aria-live="polite"
         data-testid="loading-state"
@@ -95,7 +95,7 @@ watch(
 
       <div
         v-else-if="isEmpty && !isLoading"
-        class="px-4 py-3 text-sm italic text-neutral-600"
+        class="px-4 py-3 text-sm italic text-text-muted"
         role="status"
         aria-live="polite"
         data-testid="empty-state"
@@ -105,7 +105,7 @@ watch(
 
       <ul
         v-else
-        class="divide-y divide-neutral-200"
+        class="divide-y divide-border"
         role="listbox"
         :aria-label="t('home.autocompleteLabel')"
       >
@@ -122,8 +122,8 @@ watch(
           :class="[
             'flex min-h-12 cursor-pointer items-center px-4 py-3 first:rounded-t-lg transition-colors duration-200 motion-reduce:duration-[0.01ms] md:min-h-14',
             activeIndex === index
-              ? 'bg-accent-50 ring-2 ring-inset ring-accent-600'
-              : 'bg-neutral-100',
+              ? 'bg-accent-tint ring-2 ring-inset ring-accent'
+              : 'bg-surface-suggestion',
           ]"
           :style="{ transitionTimingFunction: 'cubic-bezier(0.4, 0.0, 0.2, 1)' }"
           :data-testid="`suggestion-item-${index}`"
@@ -135,7 +135,7 @@ watch(
           <div
             :class="[
               'h-11 w-11 flex-shrink-0 overflow-hidden rounded-lg flex items-center justify-center',
-              activeIndex === index ? 'bg-accent-100' : 'bg-neutral-300',
+              activeIndex === index ? 'bg-accent-tint-strong' : 'bg-border-strong',
             ]"
           >
             <img
@@ -144,14 +144,14 @@ watch(
               alt=""
               class="h-full w-full object-cover"
             />
-            <span v-else class="text-xs text-neutral-600" aria-hidden="true">♪</span>
+            <span v-else class="text-xs text-text-muted" aria-hidden="true">♪</span>
           </div>
 
           <div class="ml-3 min-w-0 flex-1">
-            <div class="truncate text-base font-normal text-neutral-700">
+            <div class="truncate text-base font-normal text-text-secondary">
               {{ suggestion.artist }}
             </div>
-            <div v-if="suggestion.album" class="truncate text-sm text-neutral-600">
+            <div v-if="suggestion.album" class="truncate text-sm text-text-muted">
               {{ suggestion.album }}
             </div>
           </div>
@@ -174,10 +174,10 @@ watch(
           v-if="suggestions.length > 0"
           :id="`suggestion-item-${suggestions.length}`"
           :class="[
-            'flex min-h-12 cursor-pointer items-center gap-3 rounded-b-lg border-t border-neutral-200 px-4 py-3 text-sm text-neutral-700 transition-colors duration-200 motion-reduce:duration-[0.01ms] md:min-h-14',
+            'flex min-h-12 cursor-pointer items-center gap-3 rounded-b-lg border-t border-border px-4 py-3 text-sm text-text-secondary transition-colors duration-200 motion-reduce:duration-[0.01ms] md:min-h-14',
             activeIndex === suggestions.length
-              ? 'bg-accent-50 ring-2 ring-inset ring-accent-600'
-              : 'bg-neutral-100',
+              ? 'bg-accent-tint ring-2 ring-inset ring-accent'
+              : 'bg-surface-suggestion',
           ]"
           data-testid="autocomplete-footer-hint"
           role="option"
@@ -186,7 +186,7 @@ watch(
           @click="emit('search')"
         >
           <svg
-            class="h-4 w-4 flex-shrink-0 text-neutral-600"
+            class="h-4 w-4 flex-shrink-0 text-text-muted"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"

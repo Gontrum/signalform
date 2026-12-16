@@ -57,13 +57,13 @@ const cards = computed<readonly RadioCard[]>(() => [
 
 <template>
   <section data-testid="radio-section" class="mt-6 space-y-4" :aria-labelledby="`${id}-heading`">
-    <h2 :id="`${id}-heading`" class="text-lg font-semibold text-neutral-900">
+    <h2 :id="`${id}-heading`" class="text-lg font-semibold text-text">
       {{ t('home.radioHeading') }}
     </h2>
 
     <p
       v-if="hintKey !== undefined"
-      class="max-w-sm text-xs text-neutral-500"
+      class="max-w-sm text-xs text-text-faint"
       data-testid="radio-profile-listenbrainz-hint"
     >
       {{ t(hintKey) }}
@@ -82,7 +82,7 @@ const cards = computed<readonly RadioCard[]>(() => [
       >
         <span class="flex w-full items-center gap-3 py-1 text-left">
           <svg
-            class="h-6 w-6 shrink-0 text-neutral-500"
+            class="h-6 w-6 shrink-0 text-text-faint"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -96,7 +96,7 @@ const cards = computed<readonly RadioCard[]>(() => [
             />
           </svg>
           <span class="min-w-0">
-            <span class="grid font-semibold text-neutral-900">
+            <span class="grid font-semibold text-text">
               <span data-testid="radio-card-title" class="col-start-1 row-start-1">
                 {{ t(card.isStarting ? card.startingKey : card.titleKey) }}
               </span>
@@ -114,7 +114,7 @@ const cards = computed<readonly RadioCard[]>(() => [
               :id="`${id}-${card.testId}-description`"
               aria-hidden="true"
               data-testid="radio-card-description"
-              class="block text-xs font-normal text-neutral-500"
+              class="block text-xs font-normal text-text-faint"
             >
               {{ t(card.descriptionKey) }}
             </span>

@@ -88,7 +88,7 @@ describe('SearchPanel — page frame', () => {
         'flex',
         'h-full',
         'flex-col',
-        'bg-white',
+        'bg-surface',
       ])
     })
 
