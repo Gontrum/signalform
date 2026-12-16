@@ -4,6 +4,8 @@ import { localTrack } from './fixtures.ts'
 
 export interface SchemeColours {
   readonly textMuted: string
+  readonly textFaint: string
+  readonly error: string
   readonly accentTint: string
   readonly accentInsetRing: RegExp
 }
@@ -11,11 +13,15 @@ export interface SchemeColours {
 const schemeColours = {
   light: {
     textMuted: 'rgb(82, 82, 82)',
+    textFaint: 'rgb(115, 115, 115)',
+    error: 'rgb(239, 68, 68)',
     accentTint: 'rgb(239, 246, 255)',
     accentInsetRing: /rgb\(37, 99, 235\) 0px 0px 0px 2px inset/,
   },
   dark: {
     textMuted: 'rgb(179, 179, 179)',
+    textFaint: 'rgb(163, 163, 163)',
+    error: 'rgb(239, 68, 68)',
     accentTint: 'rgb(30, 42, 68)',
     accentInsetRing: /rgb\(96, 165, 250\) 0px 0px 0px 2px inset/,
   },
@@ -61,7 +67,7 @@ export const dropRequest = async (page: Page, path: string): Promise<void> => {
   )
 }
 
-const settle = async (page: Page): Promise<void> => {
+export const settle = async (page: Page): Promise<void> => {
   await page.mouse.move(0, 0)
   await page.evaluate(async () => {
     const finite = document

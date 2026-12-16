@@ -249,8 +249,8 @@ const albumPageAriaLabel = computed((): string =>
           :aria-label="isLoved ? t('nowPlaying.unloveTrack') : t('nowPlaying.loveTrack')"
           :disabled="isLoving"
           data-testid="love-button"
-          class="min-h-11 min-w-11 flex items-center justify-center rounded-full text-text-faint hover:text-error focus:text-error disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          :class="{ 'text-error': isLoved }"
+          class="min-h-11 min-w-11 flex items-center justify-center rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          :class="isLoved ? 'text-error' : 'text-text-faint hover:text-error focus:text-error'"
           @click="toggleLove"
         >
           <svg
