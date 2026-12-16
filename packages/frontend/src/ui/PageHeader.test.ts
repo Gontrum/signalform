@@ -77,8 +77,8 @@ describe('PageHeader', () => {
     const { wrapper } = await mountHeader({ title: 'Queue', showBack: true })
 
     const classes = wrapper.get('[data-testid="page-header-back"]').classes()
-    expect(classes).toContain('text-accent-600')
-    expect(classes).not.toContain('text-accent-500')
+    expect(classes).toContain('text-accent')
+    expect(classes).not.toContain('text-accent-marker')
   })
 
   it('renders the left-chevron path by default', async () => {

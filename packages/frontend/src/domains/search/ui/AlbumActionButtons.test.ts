@@ -49,7 +49,7 @@ describe('AlbumActionButtons', () => {
 
       const classes = wrapper.get('[data-testid="play-album-button-42"]').classes()
       expect(classes).toEqual(tokens(BUTTON_SECONDARY_CLASS))
-      expect(classes).not.toContain('bg-accent-600')
+      expect(classes).not.toContain('bg-accent-fill')
     })
 
     it('styles queue as an icon button', () => {
@@ -104,7 +104,7 @@ describe('AlbumActionButtons', () => {
 
       const classes = wrapper.get('[data-testid="play-album-button"]').classes()
       expect(classes).toEqual([...tokens(BUTTON_PRIMARY_CLASS), 'mt-2'])
-      expect(classes).toContain('bg-accent-600')
+      expect(classes).toContain('bg-accent-fill')
     })
 
     it('styles queue as a secondary button', () => {

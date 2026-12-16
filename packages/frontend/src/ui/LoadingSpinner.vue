@@ -5,7 +5,7 @@ import { useI18nStore } from '@/app/i18nStore'
 const props = withDefaults(
   defineProps<{
     readonly size?: 'sm' | 'md' | 'lg'
-    readonly color?: 'current' | 'neutral-900' | 'accent-400'
+    readonly color?: 'current' | 'selected' | 'accent-border-strong'
     /**
      * Whether the spinner announces itself to screen readers via
      * `role="status"` + an `sr-only` "Loading" text. Set to `false` when the
@@ -38,10 +38,10 @@ const sizeClasses = computed((): string => {
 
 const colorClasses = computed((): string => {
   switch (props.color) {
-    case 'neutral-900':
-      return 'block border-neutral-900 border-t-transparent'
-    case 'accent-400':
-      return 'block border-accent-400 border-t-transparent'
+    case 'selected':
+      return 'block border-selected border-t-transparent'
+    case 'accent-border-strong':
+      return 'block border-accent-border-strong border-t-transparent'
     case 'current':
     default:
       return 'inline-block border-solid border-current border-r-transparent align-[-0.125em]'

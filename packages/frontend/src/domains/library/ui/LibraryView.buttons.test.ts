@@ -134,7 +134,7 @@ describe('LibraryView — shared button styles', () => {
     expect(sorted(classesOf(wrapper, 'filter-sheet-done'))).toEqual(
       tokens(BUTTON_PRIMARY_CLASS, 'w-full'),
     )
-    const filled = Array.from(document.querySelectorAll('button.bg-accent-600')).map((button) =>
+    const filled = Array.from(document.querySelectorAll('button.bg-accent-fill')).map((button) =>
       button.getAttribute('data-testid'),
     )
     expect(filled).toEqual(['filter-sheet-done'])

@@ -182,7 +182,7 @@ describe('App.vue', () => {
     const wrapper = await createMountedApp()
     // The shell fills the usable viewport (`h-dvh` = 100dvh, which on an iOS
     // standalone PWA is the real window height).
-    const root = wrapper.find('.bg-neutral-50')
+    const root = wrapper.find('.bg-canvas')
     expect(root.exists()).toBe(true)
     expect(root.classes()).toContain('h-dvh')
   })
@@ -194,7 +194,7 @@ describe('App.vue', () => {
 
   it('applies neutral background color', async () => {
     const wrapper = await createMountedApp()
-    expect(wrapper.find('.bg-neutral-50').exists()).toBe(true)
+    expect(wrapper.find('.bg-canvas').exists()).toBe(true)
   })
 
   it('renders the routed content wrapper that fills the remaining height', async () => {

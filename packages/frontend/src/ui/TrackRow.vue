@@ -77,7 +77,7 @@ const handleRowClick = (): void => {
     :class="[
       'flex items-center gap-1 rounded-lg border-l-4 pr-1',
       isCurrent
-        ? 'border-accent-500 bg-accent-50 ring-1 ring-inset ring-accent-500/10'
+        ? 'border-accent-marker bg-accent-tint ring-1 ring-inset ring-accent-marker/10'
         : 'border-transparent',
     ]"
   >
@@ -86,7 +86,7 @@ const handleRowClick = (): void => {
       data-testid="track-row-play"
       :class="[
         'relative flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors -outline-offset-2 active:opacity-50 disabled:cursor-not-allowed disabled:opacity-50',
-        isCurrent ? 'enabled:hover:bg-accent-100' : 'enabled:hover:bg-neutral-50',
+        isCurrent ? 'enabled:hover:bg-accent-tint-strong' : 'enabled:hover:bg-surface-hover',
       ]"
       :disabled="disabled"
       :aria-current="isCurrent ? 'true' : undefined"
@@ -97,7 +97,7 @@ const handleRowClick = (): void => {
       <span
         v-if="coverArtUrl"
         data-testid="track-row-cover"
-        class="h-10 w-10 shrink-0 overflow-hidden rounded bg-neutral-200"
+        class="h-10 w-10 shrink-0 overflow-hidden rounded bg-track"
       >
         <img
           v-if="coverArtUrl !== failedCoverUrl"
@@ -111,7 +111,7 @@ const handleRowClick = (): void => {
       <span
         v-else-if="trackNumber !== undefined"
         data-testid="track-row-number"
-        class="w-6 shrink-0 text-right text-sm tabular-nums text-neutral-600"
+        class="w-6 shrink-0 text-right text-sm tabular-nums text-text-muted"
       >
         {{ trackNumber }}
       </span>
@@ -121,7 +121,7 @@ const handleRowClick = (): void => {
           data-testid="track-row-title"
           :class="[
             'block truncate text-sm font-medium',
-            isCurrent ? 'text-accent-700' : 'text-neutral-900',
+            isCurrent ? 'text-accent-strong' : 'text-text',
           ]"
         >
           {{ title }}
@@ -134,24 +134,20 @@ const handleRowClick = (): void => {
           <span
             v-if="artist || album"
             data-testid="track-row-subline"
-            class="min-w-0 truncate text-xs text-neutral-600"
+            class="min-w-0 truncate text-xs text-text-muted"
           >
             {{ artist }}{{ artist && album ? ' · ' : '' }}{{ album }}
           </span>
           <QualityBadge v-if="hasBadge" class="shrink-0" :source="source" :quality="quality" />
         </span>
-        <span
-          v-if="note"
-          data-testid="track-row-note"
-          class="mt-0.5 block text-xs text-neutral-600"
-        >
+        <span v-if="note" data-testid="track-row-note" class="mt-0.5 block text-xs text-text-muted">
           {{ note }}
         </span>
       </span>
 
       <span
         v-if="hasDuration || pending"
-        class="relative flex shrink-0 items-center justify-center text-xs tabular-nums text-neutral-600"
+        class="relative flex shrink-0 items-center justify-center text-xs tabular-nums text-text-muted"
       >
         <span v-if="hasDuration" data-testid="track-row-duration" :class="{ 'opacity-0': pending }">
           {{ formatSeconds(durationSeconds) }}

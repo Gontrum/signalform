@@ -90,7 +90,7 @@ describe('AlbumDetailView — button styles', () => {
 
     const filled = wrapper
       .findAll('button')
-      .filter((button) => button.classes().includes('bg-accent-600'))
+      .filter((button) => button.classes().includes('bg-accent-fill'))
       .map((button) => button.attributes('data-testid'))
     expect(filled).toEqual(['play-album-button'])
   })

@@ -125,9 +125,9 @@ describe('MainNavBar', () => {
     const searchLink = wrapper.find('[data-testid="nav-search"]')
     const libraryLink = wrapper.find('[data-testid="nav-library"]')
     expect(searchLink.attributes('aria-current')).toBe('page')
-    expect(searchLink.classes()).toContain('bg-neutral-950')
+    expect(searchLink.classes()).toContain('bg-ink')
     expect(libraryLink.attributes('aria-current')).toBeUndefined()
-    expect(libraryLink.classes()).toContain('text-neutral-600')
+    expect(libraryLink.classes()).toContain('text-text-muted')
   })
 
   it('marks Library as active (aria-current=page, active class) when on /library', async () => {
@@ -138,9 +138,9 @@ describe('MainNavBar', () => {
     const libraryLink = wrapper.find('[data-testid="nav-library"]')
     const searchLink = wrapper.find('[data-testid="nav-search"]')
     expect(libraryLink.attributes('aria-current')).toBe('page')
-    expect(libraryLink.classes()).toContain('bg-neutral-950')
+    expect(libraryLink.classes()).toContain('bg-ink')
     expect(searchLink.attributes('aria-current')).toBeUndefined()
-    expect(searchLink.classes()).toContain('text-neutral-600')
+    expect(searchLink.classes()).toContain('text-text-muted')
   })
 
   it('renders a link to /queue with correct href', async () => {
@@ -160,9 +160,9 @@ describe('MainNavBar', () => {
     const queueLink = wrapper.find('[data-testid="nav-queue"]')
     const searchLink = wrapper.find('[data-testid="nav-search"]')
     expect(queueLink.attributes('aria-current')).toBe('page')
-    expect(queueLink.classes()).toContain('bg-neutral-950')
+    expect(queueLink.classes()).toContain('bg-ink')
     expect(searchLink.attributes('aria-current')).toBeUndefined()
-    expect(searchLink.classes()).toContain('text-neutral-600')
+    expect(searchLink.classes()).toContain('text-text-muted')
   })
 
   it('does not mark Queue as active on other routes', async () => {
@@ -170,7 +170,7 @@ describe('MainNavBar', () => {
     const wrapper = mount(MainNavBar, { global: { plugins: [router] } })
     const queueLink = wrapper.find('[data-testid="nav-queue"]')
     expect(queueLink.attributes('aria-current')).toBeUndefined()
-    expect(queueLink.classes()).toContain('text-neutral-600')
+    expect(queueLink.classes()).toContain('text-text-muted')
   })
 
   it('renders nav links as anchor elements (keyboard accessible)', async () => {
@@ -187,7 +187,7 @@ describe('MainNavBar', () => {
 
     expect(linkGroup.exists()).toBe(true)
     expect(linkGroup.classes()).toContain('rounded-2xl')
-    expect(linkGroup.classes()).toContain('bg-neutral-100/80')
+    expect(linkGroup.classes()).toContain('bg-surface-sunken/80')
   })
 
   it('renders the top-nav link row on desktop', async () => {

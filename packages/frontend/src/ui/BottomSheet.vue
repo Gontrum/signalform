@@ -94,7 +94,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
       aria-hidden="true"
       tabindex="-1"
       data-testid="bottom-sheet-backdrop"
-      class="absolute inset-0 cursor-default bg-neutral-900/40"
+      class="absolute inset-0 cursor-default bg-scrim"
       @click="close"
     />
 
@@ -106,16 +106,16 @@ const handleKeydown = (event: KeyboardEvent): void => {
       aria-modal="true"
       :aria-labelledby="titleId"
       tabindex="-1"
-      class="relative max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white px-4 pb-8 pt-3 shadow-lg focus:outline-none"
+      class="relative max-h-[85vh] overflow-y-auto rounded-t-2xl bg-surface-raised px-4 pb-8 pt-3 shadow-lg focus:outline-none"
       @keydown="handleKeydown"
     >
       <div class="mb-3 flex items-center justify-between gap-3">
-        <h2 :id="titleId" class="text-base font-semibold text-neutral-900">{{ title }}</h2>
+        <h2 :id="titleId" class="text-base font-semibold text-text">{{ title }}</h2>
         <button
           type="button"
           data-testid="bottom-sheet-close"
           :aria-label="closeLabel"
-          class="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:text-neutral-900"
+          class="-mr-2 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-text-faint transition-colors hover:text-text"
           @click="close"
         >
           <svg

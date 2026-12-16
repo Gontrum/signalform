@@ -144,8 +144,8 @@ describe('QualityBadge', () => {
       props: { source: 'local', quality },
     })
     const badge = wrapper.find('[data-testid="quality-badge"]')
-    expect(badge.classes()).toContain('bg-neutral-100')
-    expect(badge.classes()).toContain('text-neutral-600')
+    expect(badge.classes()).toContain('bg-surface-sunken')
+    expect(badge.classes()).toContain('text-text-muted')
   })
 
   it.each(['local', 'qobuz', 'tidal'] as const)(
@@ -153,7 +153,7 @@ describe('QualityBadge', () => {
     (source) => {
       const wrapper = mount(QualityBadge, { props: { source } })
 
-      expect(tierClassesOf(wrapper)).toEqual(['bg-neutral-100', 'text-neutral-600'])
+      expect(tierClassesOf(wrapper)).toEqual(['bg-surface-sunken', 'text-text-muted'])
     },
   )
 

@@ -34,13 +34,13 @@ defineExpose({ focusTitle })
 <template>
   <header
     data-testid="page-header"
-    class="app-chrome sticky top-0 z-sticky flex h-11 flex-shrink-0 items-center gap-1 border-b border-neutral-200/80 bg-white/85 px-2 backdrop-blur-xl"
+    class="app-chrome sticky top-0 z-sticky flex h-11 flex-shrink-0 items-center gap-1 border-b border-border/80 bg-surface/85 px-2 backdrop-blur-xl"
   >
     <button
       v-if="showBack"
       type="button"
       data-testid="page-header-back"
-      class="flex min-h-11 min-w-11 items-center justify-center text-accent-600 -outline-offset-2 hover:opacity-70 active:opacity-50"
+      class="flex min-h-11 min-w-11 items-center justify-center text-accent -outline-offset-2 hover:opacity-70 active:opacity-50"
       :aria-label="t('nav.back')"
       @click="goBack"
     >
@@ -64,7 +64,7 @@ defineExpose({ focusTitle })
     <h1
       ref="titleEl"
       tabindex="-1"
-      class="min-w-0 flex-1 truncate px-1 text-[17px] font-semibold text-neutral-900 focus:outline-none"
+      class="min-w-0 flex-1 truncate px-1 text-[17px] font-semibold text-text focus:outline-none"
     >
       {{ title }}
     </h1>

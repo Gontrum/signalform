@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex h-dvh min-h-0 w-full flex-col overflow-hidden bg-neutral-50">
+  <div class="flex h-dvh min-h-0 w-full flex-col overflow-hidden bg-canvas">
     <LmsDownBanner v-if="isLmsDown" />
     <MainNavBar v-if="!isImmersiveRoute && !isPhone" />
     <div data-testid="app-content" class="relative min-h-0 flex-1 overflow-hidden">

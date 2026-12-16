@@ -156,7 +156,7 @@ const connectedMessage = computed(() =>
         </p>
 
         <div v-if="loadingPlayers" class="flex justify-center py-8" data-testid="players-loading">
-          <LoadingSpinner size="md" color="neutral-900" />
+          <LoadingSpinner size="md" color="selected" />
         </div>
 
         <p

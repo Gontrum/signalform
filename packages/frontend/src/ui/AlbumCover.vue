@@ -69,7 +69,7 @@ const handleFullResError = (): void => {
 <template>
   <div
     data-testid="album-cover"
-    class="relative flex flex-shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-accent-400 to-accent-600 shadow-lg items-center justify-center"
+    class="relative flex flex-shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-cover-from to-cover-to shadow-lg items-center justify-center"
   >
     <!-- Music note fallback (shown when no URL or on error) -->
     <svg

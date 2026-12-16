@@ -156,7 +156,7 @@ describe('UnifiedArtistView — button styles', () => {
         'disabled:cursor-not-allowed',
       ]),
     )
-    expect(classes).not.toContain('bg-accent-600')
+    expect(classes).not.toContain('bg-accent-fill')
   })
 
   it.each([
@@ -216,7 +216,7 @@ describe('UnifiedArtistView — button styles', () => {
 
     const filled = wrapper
       .findAll('button')
-      .filter((button) => button.classes().includes('bg-accent-600'))
+      .filter((button) => button.classes().includes('bg-accent-fill'))
       .map((button) => button.attributes('data-testid'))
     expect(filled).toEqual(['artist-radio-button'])
   })

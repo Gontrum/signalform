@@ -58,7 +58,7 @@ describe('SearchResultsList — album source badge', () => {
       const badge = (await mountAlbumRow({ source })).get(BADGE)
 
       expect(badge.classes()).toEqual(
-        expect.arrayContaining(['ml-4', 'bg-neutral-100', 'text-neutral-600']),
+        expect.arrayContaining(['ml-4', 'bg-surface-sunken', 'text-text-muted']),
       )
       expect(badge.element.closest('button, [role="button"]')).toBeNull()
     },

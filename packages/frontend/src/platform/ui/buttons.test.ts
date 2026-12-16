@@ -49,11 +49,11 @@ describe('button classes', () => {
     ).toEqual(['active:opacity-50'])
   })
 
-  it('fills the primary button with accent-600 only', () => {
+  it('fills the primary button with the accent fill only', () => {
     const primary = tokens(BUTTON_PRIMARY_CLASS)
 
-    expect(primary).toContain('bg-accent-600')
-    expect(primary).not.toContain('bg-accent-500')
-    expect(primary).not.toContain('bg-neutral-900')
+    expect(primary).toContain('bg-accent-fill')
+    expect(primary).not.toContain('bg-accent-marker')
+    expect(primary).not.toContain('bg-selected')
   })
 })

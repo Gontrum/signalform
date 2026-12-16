@@ -30,7 +30,7 @@ watch(isHeld, (held) => {
 <template>
   <div
     data-testid="toast"
-    class="flex min-h-12 w-full items-center gap-3 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white shadow-lg transition duration-200 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none md:w-auto md:max-w-md"
+    class="flex min-h-12 w-full items-center gap-3 rounded-xl bg-selected px-4 text-sm font-medium text-on-selected shadow-lg transition duration-200 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none md:w-auto md:max-w-md"
     :class="actionLabel ? 'pointer-events-auto' : 'pointer-events-none'"
     @pointerenter="isHovered = true"
     @pointerleave="isHovered = false"
@@ -60,7 +60,7 @@ watch(isHeld, (held) => {
       v-if="actionLabel"
       type="button"
       data-testid="toast-action"
-      class="-mr-2 min-h-11 min-w-11 shrink-0 rounded-lg px-2 underline outline-white -outline-offset-2"
+      class="-mr-2 min-h-11 min-w-11 shrink-0 rounded-lg px-2 underline outline-on-selected -outline-offset-2"
       @click="emit('action')"
     >
       {{ actionLabel }}

@@ -153,7 +153,8 @@ describe('SetupWizardView — button styles', () => {
       const wrapper = await open()
 
       expect(visibleSteps(wrapper)).toEqual([step])
-      expect(buttonsWithClass(wrapper, 'bg-accent-600')).toEqual([primary])
+      expect(buttonsWithClass(wrapper, 'bg-accent-fill')).toEqual([primary])
+      expect(buttonsWithClass(wrapper, 'bg-selected')).toEqual([])
       expect(buttonsWithClass(wrapper, 'bg-neutral-900')).toEqual([])
       expect(classesOf(wrapper, primary)).toEqual(primaryClasses)
       expect(reachedSegments(wrapper)).toEqual(reached)
@@ -168,7 +169,7 @@ describe('SetupWizardView — button styles', () => {
 
     expect(wrapper.findAll('[data-testid="discovered-server-item"]')).toHaveLength(2)
     expect(classesOf(wrapper, 'scan-button')).toEqual(SECONDARY_SCAN)
-    expect(buttonsWithClass(wrapper, 'bg-accent-600')).toEqual(['proceed-to-player-button'])
+    expect(buttonsWithClass(wrapper, 'bg-accent-fill')).toEqual(['proceed-to-player-button'])
   })
 
   it('styles the back button in the player step as a plain secondary button', async () => {

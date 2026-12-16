@@ -126,7 +126,7 @@ const albumKey = (album: TagAlbum, index: number): string =>
                 data-testid="tag-album-resolving"
                 class="absolute inset-0 flex items-center justify-center"
               >
-                <LoadingSpinner size="sm" color="accent-400" :announce="false" />
+                <LoadingSpinner size="sm" color="accent-border-strong" :announce="false" />
               </span>
             </div>
 

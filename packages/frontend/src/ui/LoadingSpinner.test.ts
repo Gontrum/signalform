@@ -37,20 +37,20 @@ describe('LoadingSpinner', () => {
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['h-12', 'w-12', 'border-4']))
   })
 
-  it('maps color="neutral-900" to a solid border-t-transparent ring', () => {
-    const wrapper = mount(LoadingSpinner, { props: { color: 'neutral-900' } })
+  it('maps color="selected" to a solid border-t-transparent ring', () => {
+    const wrapper = mount(LoadingSpinner, { props: { color: 'selected' } })
 
     expect(wrapper.classes()).toEqual(
-      expect.arrayContaining(['border-neutral-900', 'border-t-transparent']),
+      expect.arrayContaining(['border-selected', 'border-t-transparent']),
     )
     expect(wrapper.classes()).not.toContain('border-current')
   })
 
-  it('maps color="accent-400" to a solid border-t-transparent ring', () => {
-    const wrapper = mount(LoadingSpinner, { props: { color: 'accent-400' } })
+  it('maps color="accent-border-strong" to a solid border-t-transparent ring', () => {
+    const wrapper = mount(LoadingSpinner, { props: { color: 'accent-border-strong' } })
 
     expect(wrapper.classes()).toEqual(
-      expect.arrayContaining(['border-accent-400', 'border-t-transparent']),
+      expect.arrayContaining(['border-accent-border-strong', 'border-t-transparent']),
     )
   })
 
@@ -70,8 +70,8 @@ describe('LoadingSpinner', () => {
 
   it.each([
     ['current', 'inline-block'],
-    ['neutral-900', 'block'],
-    ['accent-400', 'block'],
+    ['selected', 'block'],
+    ['accent-border-strong', 'block'],
   ] as const)('is a span, valid inside a button, shown as %s -> %s', (color, display) => {
     const wrapper = mount(LoadingSpinner, { props: { color } })
 

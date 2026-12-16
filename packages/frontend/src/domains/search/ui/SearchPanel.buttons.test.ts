@@ -58,7 +58,7 @@ describe('SearchPanel — button styles', () => {
 
     const classes = wrapper.get(`[data-testid="${testId}"]`).classes()
     expect(classes).toEqual(BUTTON_SECONDARY_CLASS.split(' '))
-    expect(classes).not.toContain('bg-neutral-900')
+    expect(classes).not.toContain('bg-selected')
   })
 
   it('styles the clear button as an icon button inside the right edge of the field', async () => {
@@ -80,8 +80,8 @@ describe('SearchPanel — button styles', () => {
 
     const retry = wrapper.get('[data-testid="full-results-retry"]')
     expect(retry.classes()).toEqual([...BUTTON_PRIMARY_CLASS.split(' '), 'mt-4'])
-    expect(retry.classes()).toContain('bg-accent-600')
-    expect(retry.classes()).not.toContain('bg-accent-500')
+    expect(retry.classes()).toContain('bg-accent-fill')
+    expect(retry.classes()).not.toContain('bg-accent-marker')
 
     const callsBefore = mockFetchFullResults.mock.calls.length
     await retry.trigger('click')

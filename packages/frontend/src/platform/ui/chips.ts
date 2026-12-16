@@ -19,10 +19,10 @@ export const CHIP_ROW_CLASS = `${CHIP_ROW_EDGE_BLEED_CLASS} ${CHIP_ROW_FLUSH_CLA
 export const CHIP_CLASS =
   'min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
 
-const CHIP_ACTIVE_CLASS = 'border-neutral-900 bg-neutral-900 text-white'
+const CHIP_ACTIVE_CLASS = 'border-selected bg-selected text-on-selected'
 
 const CHIP_INACTIVE_CLASS =
-  'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900'
+  'border-border bg-surface text-text-muted hover:border-border-hover hover:text-text'
 
 export const chipClass = (isActive: boolean): readonly string[] => [
   CHIP_CLASS,

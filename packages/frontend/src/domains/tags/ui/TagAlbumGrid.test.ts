@@ -98,8 +98,8 @@ describe('TagAlbumGrid', () => {
     expect(
       badges.map((badge) => badge.classes().filter((name) => /^bg-|^text-(?!xs$)/.test(name))),
     ).toEqual([
-      ['bg-neutral-100', 'text-neutral-600'],
-      ['bg-neutral-100', 'text-neutral-600'],
+      ['bg-surface-sunken', 'text-text-muted'],
+      ['bg-surface-sunken', 'text-text-muted'],
     ])
     expect(badges.map((badge) => badge.element.closest('button'))).toEqual([null, null])
   })

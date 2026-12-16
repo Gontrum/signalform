@@ -61,7 +61,7 @@ const appVersion = __APP_VERSION__
 
     <div class="mx-auto max-w-xl px-4 py-4 sm:px-6">
       <div v-if="loading" class="flex justify-center py-8" data-testid="settings-loading">
-        <LoadingSpinner size="md" color="neutral-900" />
+        <LoadingSpinner size="md" color="selected" />
       </div>
 
       <p v-else-if="loadError" data-testid="settings-load-error" class="text-sm text-error-content">

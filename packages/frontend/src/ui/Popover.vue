@@ -164,7 +164,7 @@ watch(
     tabindex="-1"
     :aria-label="ariaLabel"
     :class="[
-      'z-sticky rounded-xl border border-neutral-200 bg-white p-1 shadow-lg focus:outline-none',
+      'z-sticky rounded-xl border border-border bg-surface-raised p-1 shadow-lg focus:outline-none',
       panelClass,
     ]"
     @keydown="handleKeydown"

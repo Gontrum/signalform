@@ -118,8 +118,8 @@ describe('LibraryView — filter chip sizing and focus', () => {
     const active = wrapper.find('[data-testid="decade-chip-1990s"]').classes()
     const inactive = wrapper.find('[data-testid="decade-chip-2000s"]').classes()
 
-    expect(active).toContain('bg-neutral-900')
-    expect(inactive).toContain('bg-white')
+    expect(active).toContain('bg-selected')
+    expect(inactive).toContain('bg-surface')
     expect(active).toContain('min-h-11')
     expect(inactive).toContain('min-h-11')
   })

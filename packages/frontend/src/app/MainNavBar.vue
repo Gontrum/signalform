@@ -15,8 +15,8 @@ const { t } = storeToRefs(i18nStore)
 const navLinkClasses = (isActive: boolean): readonly string[] => [
   'flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 sm:flex-none sm:px-4',
   isActive
-    ? 'bg-neutral-950 text-white shadow-sm'
-    : 'text-neutral-600 hover:bg-white hover:text-neutral-900',
+    ? 'bg-ink text-on-selected shadow-sm'
+    : 'text-text-muted hover:bg-surface hover:text-text',
 ]
 </script>
 
@@ -24,7 +24,7 @@ const navLinkClasses = (isActive: boolean): readonly string[] => [
   <nav
     :aria-label="t('nav.primary')"
     data-testid="main-nav"
-    class="app-chrome mb-4 border-b border-neutral-200 px-4 pt-4 pb-3 sm:px-6"
+    class="app-chrome mb-4 border-b border-border px-4 pt-4 pb-3 sm:px-6"
   >
     <div class="flex flex-wrap items-start gap-x-3 gap-y-3 sm:flex-nowrap sm:items-center">
       <div
@@ -36,15 +36,13 @@ const navLinkClasses = (isActive: boolean): readonly string[] => [
         <img
           src="/icon-192.png"
           alt=""
-          class="h-10 w-10 flex-shrink-0 rounded-2xl border border-neutral-200 bg-neutral-950/5 p-1 shadow-sm"
+          class="h-10 w-10 flex-shrink-0 rounded-2xl border border-border bg-ink/5 p-1 shadow-sm"
         />
         <div class="min-w-0">
-          <p class="truncate text-[15px] font-semibold tracking-tight text-neutral-950">
-            Signalform
-          </p>
+          <p class="truncate text-[15px] font-semibold tracking-tight text-ink">Signalform</p>
           <p
             data-testid="brand-motto"
-            class="truncate text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-600"
+            class="truncate text-[11px] font-medium uppercase tracking-[0.18em] text-text-muted"
           >
             {{ t('nav.brandMotto') }}
           </p>
@@ -54,7 +52,7 @@ const navLinkClasses = (isActive: boolean): readonly string[] => [
       <div
         v-if="!isPhone"
         data-testid="nav-links"
-        class="flex w-full items-center gap-1 rounded-2xl bg-neutral-100/80 p-1 sm:ml-auto sm:w-auto"
+        class="flex w-full items-center gap-1 rounded-2xl bg-surface-sunken/80 p-1 sm:ml-auto sm:w-auto"
       >
         <RouterLink
           to="/"

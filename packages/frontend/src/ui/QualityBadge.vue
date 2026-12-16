@@ -57,14 +57,14 @@ const qualityTier = computed((): QualityTier => {
 // colors that fail contrast (~2.1:1) when used as text on a light tint of
 // themselves. The "-content" tokens (main.css) are darkened variants
 // verified against the actual rendered tint:
-// lossless: text-success-content (#065F46) on bg-success/10 tint ≈ 6.5:1 WCAG AA ✓
-// high:     text-warning-content (#92400E) on bg-warning/10 tint ≈ 6.4:1 WCAG AA ✓
-// standard: #525252 on #F5F5F5 ≈ 5.9:1 WCAG AA ✓
+// lossless: text-success-content on bg-success/10 tint ≈ 6.5:1 WCAG AA ✓
+// high:     text-warning-content on bg-warning/10 tint ≈ 6.4:1 WCAG AA ✓
+// standard: text-text-muted on bg-surface-sunken ≈ 7.2:1 WCAG AA ✓
 const badgeClasses = computed((): string => {
   const tierClasses: Record<QualityTier, string> = {
     lossless: 'bg-success/10 text-success-content',
     high: 'bg-warning/10 text-warning-content',
-    standard: 'bg-neutral-100 text-neutral-600',
+    standard: 'bg-surface-sunken text-text-muted',
   }
   return tierClasses[qualityTier.value]
 })

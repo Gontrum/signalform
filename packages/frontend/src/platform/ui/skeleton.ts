@@ -1,1 +1,1 @@
-export const SKELETON_CLASS = 'animate-pulse bg-neutral-100 motion-reduce:animate-none'
+export const SKELETON_CLASS = 'animate-pulse bg-surface-sunken motion-reduce:animate-none'

@@ -220,7 +220,7 @@ describe('PlaylistsPanel — button styles', () => {
 
     await clickDelete(wrapper, 0)
     expect(deleteButtonClasses(wrapper)).toEqual([PENDING, NEUTRAL])
-    expect(deleteButtonClasses(wrapper)[0]).not.toContain('text-neutral-600')
+    expect(deleteButtonClasses(wrapper)[0]).not.toContain('text-text-muted')
     const hint = wrapper.get('[data-testid="playlist-delete-confirm"]')
     expect(hint.classes()).toContain('text-error-content')
     expect(hint.classes()).not.toContain('text-error')
@@ -262,7 +262,7 @@ describe('PlaylistsPanel — button styles', () => {
 
     const filled = wrapper
       .findAll('button')
-      .filter((element) => element.classes().includes('bg-accent-600'))
+      .filter((element) => element.classes().includes('bg-accent-fill'))
       .map((element) => element.attributes('data-testid'))
 
     expect(filled).toEqual(['playlist-save-button'])

@@ -16,15 +16,15 @@ defineProps<{
     <!-- Icon graphic — provided by the parent via the `icon` slot -->
     <div
       :data-testid="iconTestid"
-      class="mb-6 flex h-30 w-30 md:h-40 md:w-40 lg:h-50 lg:w-50 items-center justify-center rounded-lg bg-neutral-100"
+      class="mb-6 flex h-30 w-30 md:h-40 md:w-40 lg:h-50 lg:w-50 items-center justify-center rounded-lg bg-surface-sunken"
     >
       <slot name="icon" />
     </div>
 
-    <h2 class="mb-2 text-xl font-semibold text-neutral-900">
+    <h2 class="mb-2 text-xl font-semibold text-text">
       {{ title }}
     </h2>
-    <p v-if="subtitle" class="text-sm text-neutral-500">
+    <p v-if="subtitle" class="text-sm text-text-faint">
       {{ subtitle }}
     </p>
 

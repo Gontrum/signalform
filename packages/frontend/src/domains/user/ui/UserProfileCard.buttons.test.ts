@@ -32,7 +32,9 @@ const filledButtons = (wrapper: VueWrapper): readonly (string | undefined)[] =>
   wrapper
     .findAll('button')
     .filter((element) =>
-      element.classes().some((name) => name === 'bg-accent-600' || name === 'bg-neutral-900'),
+      element
+        .classes()
+        .some((name) => ['bg-accent-fill', 'bg-selected', 'bg-neutral-900'].includes(name)),
     )
     .map((element) => element.attributes('data-testid'))
 

@@ -11,7 +11,7 @@ const { t } = storeToRefs(i18nStore)
 
 const linkClasses = (isActive: boolean): readonly string[] => [
   'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 -outline-offset-2 active:opacity-50',
-  isActive ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-900',
+  isActive ? 'text-text' : 'text-text-faint hover:text-text',
 ]
 
 const labelClasses = (isActive: boolean): readonly string[] => [
@@ -24,7 +24,7 @@ const labelClasses = (isActive: boolean): readonly string[] => [
   <nav
     :aria-label="t('nav.primary')"
     data-testid="bottom-nav"
-    class="flex w-full shrink-0 overflow-hidden border-t border-neutral-200 bg-white pb-[max(env(safe-area-inset-bottom),1.5rem)] app-chrome"
+    class="flex w-full shrink-0 overflow-hidden border-t border-border bg-surface pb-[max(env(safe-area-inset-bottom),1.5rem)] app-chrome"
   >
     <RouterLink
       to="/"

@@ -127,11 +127,13 @@ describe('SettingsView — button styles', () => {
 
     const accented = form
       .findAll('*')
-      .filter((element) => element.classes().includes('bg-accent-600'))
+      .filter((element) => element.classes().includes('bg-accent-fill'))
       .map((element) => element.attributes('data-testid'))
     const black = form
       .findAll('button')
-      .filter((element) => element.classes().includes('bg-neutral-900'))
+      .filter((element) =>
+        element.classes().some((name) => name === 'bg-selected' || name === 'bg-neutral-900'),
+      )
       .map((element) => element.attributes('data-testid'))
 
     expect(accented).toEqual(['save-button'])

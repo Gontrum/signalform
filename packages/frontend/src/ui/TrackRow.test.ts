@@ -275,9 +275,9 @@ describe('TrackRow', () => {
 
       expect(rowButton(wrapper).attributes('aria-current')).toBe('true')
       expect(wrapper.classes()).toEqual(
-        expect.arrayContaining(['border-accent-500', 'bg-accent-50']),
+        expect.arrayContaining(['border-accent-marker', 'bg-accent-tint']),
       )
-      expect(byTestid(wrapper, 'track-row-title').classes()).toContain('text-accent-700')
+      expect(byTestid(wrapper, 'track-row-title').classes()).toContain('text-accent-strong')
     })
 
     it('leaves every other row unmarked', () => {
@@ -285,7 +285,7 @@ describe('TrackRow', () => {
 
       expect(rowButton(wrapper).attributes('aria-current')).toBeUndefined()
       expect(wrapper.classes()).toContain('border-transparent')
-      expect(wrapper.classes()).not.toContain('bg-accent-50')
+      expect(wrapper.classes()).not.toContain('bg-accent-tint')
     })
   })
 

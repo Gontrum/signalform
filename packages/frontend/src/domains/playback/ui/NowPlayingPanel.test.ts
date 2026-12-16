@@ -346,8 +346,8 @@ describe('NowPlayingPanel', () => {
       const badge = context.wrapper.find('[data-testid="quality-badge"]')
       expect(badge.exists()).toBe(true)
       expect(badge.text().trim()).toContain('Qobuz')
-      expect(badge.classes()).toContain('bg-neutral-100')
-      expect(badge.classes()).toContain('text-neutral-600')
+      expect(badge.classes()).toContain('bg-surface-sunken')
+      expect(badge.classes()).toContain('text-text-muted')
     })
 
     it('shows FLAC quality badge text for Tidal track with audioQuality', async () => {
