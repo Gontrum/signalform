@@ -3,7 +3,8 @@
  *
  * Imperative shell: thin handlers that validate, delegate, and respond.
  * Complex removal logic lives in queue-removal-service.ts, the
- * insert-and-play sequence in queue-insert-service.ts.
+ * insert-and-play sequence in queue-insert-service.ts, the undo of a removal
+ * in queue-restore-service.ts.
  */
 
 import {
@@ -46,6 +47,7 @@ import {
   type QueueProjection,
   type RadioRemovalPolicy,
 } from "./queue-removal-service.js";
+import { restoreTrack } from "./queue-restore-service.js";
 
 type RadioModeController = {
   readonly setModeEnabled: (enabled: boolean) => Promise<
@@ -117,6 +119,8 @@ const JumpBodySchema = z.object({
     .min(0, "trackIndex must be a non-negative integer")
     .max(9999, "trackIndex must be a non-negative integer"),
 });
+
+const RestoreBodySchema = AddTrackBodySchema.extend(JumpBodySchema.shape);
 
 const RemoveBodySchema = z.object({
   trackIndex: z.number(),
@@ -549,6 +553,43 @@ export const createQueueRoute = (
       return removalResult.value === undefined
         ? reply.code(204).send()
         : reply.code(200).send(serializeQueueProjection(removalResult.value));
+    },
+  );
+
+  fastify.post<{ readonly Body: unknown }>(
+    "/api/queue/restore",
+    async (
+      request: FastifyRequest<{ readonly Body: unknown }>,
+      reply: FastifyReply,
+    ) => {
+      const validation = RestoreBodySchema.safeParse(request.body);
+      if (!validation.success) {
+        return reply.code(400).send({
+          message:
+            "trackUrl must be a valid track URL and trackIndex a non-negative integer",
+          code: "INVALID_INPUT",
+        });
+      }
+
+      const result = await restoreTrack(
+        lmsClient,
+        request.log,
+        validation.data,
+      );
+      if (!result.ok) {
+        return sendLmsError(
+          reply,
+          request,
+          result.error,
+          queueLmsMessage,
+          "LMS queue restore failed",
+        );
+      }
+
+      const queueProjection = await emitQueueUpdate("restore");
+      return queueProjection === null
+        ? reply.code(204).send()
+        : reply.code(200).send(serializeQueueProjection(queueProjection));
     },
   );
 

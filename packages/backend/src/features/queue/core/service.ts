@@ -1,4 +1,10 @@
-import { err, ok, type QueueTrack, type Result } from "@signalform/shared";
+import {
+  err,
+  fromThrowable,
+  ok,
+  type QueueTrack,
+  type Result,
+} from "@signalform/shared";
 import type { QueueError } from "./types.js";
 
 type QueueMutationCommand =
@@ -150,4 +156,55 @@ export const findInsertedTrackIndex = (
     type: "InvalidResponse",
     message: "inserted track not found in queue",
   });
+};
+
+const toComparableUrl = (url: string): string => {
+  // LMS re-encodes file URLs only, so all others have to match exactly.
+  if (!url.startsWith("file://")) {
+    return url;
+  }
+
+  const decoded = fromThrowable(
+    () => decodeURIComponent(url),
+    () => url,
+  );
+  return (decoded.ok ? decoded.value : decoded.error).normalize("NFC");
+};
+
+export const findAppendedTrackIndex = (
+  tracksAfterAppend: readonly QueueTrack[],
+  appendedUrl: string,
+): Result<number, QueueError> => {
+  const index = tracksAfterAppend
+    .map(({ url }) => (url === undefined ? undefined : toComparableUrl(url)))
+    .lastIndexOf(toComparableUrl(appendedUrl));
+
+  return index === -1
+    ? err({
+        type: "InvalidResponse",
+        message: "appended track not found in queue",
+      })
+    : ok(index);
+};
+
+export type QueueMove = {
+  readonly fromIndex: number;
+  readonly toIndex: number;
+};
+
+export const planRestoreMove = (
+  appendedIndex: number,
+  targetIndex: number,
+  queueLength: number,
+): Result<QueueMove | undefined, QueueError> => {
+  if (!isValidTrackIndex(targetIndex)) {
+    return err({
+      type: "InvalidInput",
+      message: "targetIndex must be a non-negative integer",
+    });
+  }
+
+  return targetIndex === appendedIndex || targetIndex >= queueLength
+    ? ok(undefined)
+    : ok({ fromIndex: appendedIndex, toIndex: targetIndex });
 };

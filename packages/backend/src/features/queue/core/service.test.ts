@@ -3,8 +3,10 @@ import type { QueueTrack } from "@signalform/shared";
 import {
   createRemoveQueueCommand,
   createReorderQueueCommand,
+  findAppendedTrackIndex,
   findCurrentTrackIndex,
   findInsertedTrackIndex,
+  planRestoreMove,
 } from "./service.js";
 
 describe("createRemoveQueueCommand", () => {
@@ -307,4 +309,198 @@ describe("findInsertedTrackIndex", () => {
       expect(findInsertedTrackIndex(before, after, FILE)).toEqual(notFound);
     });
   });
+});
+
+describe("findAppendedTrackIndex", () => {
+  const FILE = "file:///music/Bj\u00f6rk - J\u00f3ga.flac";
+  const ENCODED = "file:///music/Bj%C3%B6rk%20-%20J%C3%B3ga.flac";
+  const ENCODED_LOWER = "file:///music/Bj%c3%b6rk%20-%20J%c3%b3ga.flac";
+  const ENCODED_NFD = "file:///music/Bjo%CC%88rk%20-%20Jo%CC%81ga.flac";
+  const RADIO = "file:///music/Radio%20Track.flac";
+  const MALFORMED = "file:///music/100% Bj\u00f6rk.flac";
+  const MALFORMED_ENCODED = "file:///music/100%25%20Bj%C3%B6rk.flac";
+
+  const appendedNotFound = {
+    ok: false,
+    error: {
+      type: "InvalidResponse",
+      message: "appended track not found in queue",
+    },
+  };
+
+  it.each([
+    {
+      name: "the URL also occurs earlier",
+      after: queueOf([A, X, B, X], 0),
+      expected: 3,
+    },
+    {
+      name: "the radio appended tracks behind it",
+      after: queueOf([A, B, X, C, D], 0),
+      expected: 2,
+    },
+    {
+      name: "the URL occurs earlier and the radio appended tracks behind it",
+      after: queueOf([X, A, X, B, X, C, D], 1),
+      expected: 4,
+    },
+    {
+      name: "the queue was empty before",
+      after: queueOf([X, C]),
+      expected: 0,
+    },
+    {
+      name: "tracks without a URL surround it",
+      after: queueOf([undefined, X, undefined], 0),
+      expected: 1,
+    },
+  ])("returns the last match when $name", ({ after, expected }) => {
+    expect(findAppendedTrackIndex(after, X)).toEqual({
+      ok: true,
+      value: expected,
+    });
+  });
+
+  it.each([
+    {
+      name: "a radio track behind it",
+      after: queueOf([A, B, ENCODED, RADIO], 0),
+      url: FILE,
+      expected: 2,
+    },
+    {
+      name: "a radio track in front of it",
+      after: queueOf([A, B, RADIO, ENCODED], 0),
+      url: FILE,
+      expected: 3,
+    },
+    {
+      name: "an earlier re-encoded copy and a radio track behind it",
+      after: queueOf([ENCODED, A, ENCODED, RADIO], 1),
+      url: FILE,
+      expected: 2,
+    },
+    {
+      name: "an earlier copy that matches exactly",
+      after: queueOf([FILE, A, ENCODED, RADIO], 1),
+      url: FILE,
+      expected: 2,
+    },
+    {
+      name: "an encoded request and a decoded queue entry",
+      after: queueOf([A, FILE, RADIO], 0),
+      url: ENCODED,
+      expected: 1,
+    },
+    {
+      name: "lower-case escapes",
+      after: queueOf([A, ENCODED_LOWER, RADIO], 0),
+      url: ENCODED,
+      expected: 1,
+    },
+    {
+      name: "decomposed umlauts",
+      after: queueOf([A, ENCODED_NFD, RADIO], 0),
+      url: FILE,
+      expected: 1,
+    },
+    {
+      name: "a malformed percent sequence that LMS kept",
+      after: queueOf([MALFORMED, A, MALFORMED, RADIO], 1),
+      url: MALFORMED,
+      expected: 2,
+    },
+    {
+      name: "a malformed percent sequence that LMS encoded",
+      after: queueOf([A, MALFORMED_ENCODED, RADIO], 0),
+      url: MALFORMED,
+      expected: 1,
+    },
+    {
+      name: "a malformed URL elsewhere in the queue",
+      after: queueOf([MALFORMED, ENCODED, MALFORMED], 0),
+      url: FILE,
+      expected: 1,
+    },
+  ])("finds a file URL with $name", ({ after, url, expected }) => {
+    expect(findAppendedTrackIndex(after, url)).toEqual({
+      ok: true,
+      value: expected,
+    });
+  });
+
+  it("finds a re-encoded file URL when LMS dropped a track at the playlist limit", () => {
+    const before = queueOf([A, B, C, D], 2);
+    const after = queueOf([B, C, ENCODED, RADIO], 1);
+
+    expect(after).toHaveLength(before.length);
+    expect(findAppendedTrackIndex(after, FILE)).toEqual({ ok: true, value: 2 });
+  });
+
+  it.each([
+    {
+      name: "a tidal URL is missing",
+      after: queueOf([A, B, C], 0),
+      url: X,
+    },
+    {
+      name: "an http URL is only present re-encoded",
+      after: queueOf([A, B, "http://host/b%20c.mp3"], 0),
+      url: "http://host/b c.mp3",
+    },
+    {
+      name: "a file URL is missing behind a radio track",
+      after: queueOf([A, B, RADIO], 0),
+      url: FILE,
+    },
+    {
+      name: "a malformed file URL is missing",
+      after: queueOf([A, ENCODED], 0),
+      url: MALFORMED,
+    },
+    {
+      name: "the queue is empty",
+      after: queueOf([]),
+      url: FILE,
+    },
+  ])("returns an error when $name", ({ after, url }) => {
+    expect(findAppendedTrackIndex(after, url)).toEqual(appendedNotFound);
+  });
+});
+
+describe("planRestoreMove", () => {
+  it.each([
+    { name: "to the middle", target: 2 },
+    { name: "to the start", target: 0 },
+    { name: "to the last index, behind radio tracks", target: 6 },
+  ])("moves the appended track $name", ({ target }) => {
+    expect(planRestoreMove(4, target, 7)).toEqual({
+      ok: true,
+      value: { fromIndex: 4, toIndex: target },
+    });
+  });
+
+  it.each([
+    { name: "equals the appended index", target: 4 },
+    { name: "is one beyond the last index", target: 7 },
+    { name: "is far beyond the end", target: 50 },
+  ])("plans no move when the target $name", ({ target }) => {
+    expect(planRestoreMove(4, target, 7)).toEqual({
+      ok: true,
+      value: undefined,
+    });
+  });
+
+  it.each([-1, 1.5, Number.NaN, 10000])(
+    "rejects %d as a target index",
+    (target) => {
+      expect(planRestoreMove(4, target, 7)).toEqual({
+        ok: false,
+        error: {
+          type: "InvalidInput",
+          message: "targetIndex must be a non-negative integer",
+        },
+      });
+    },
+  );
 });
