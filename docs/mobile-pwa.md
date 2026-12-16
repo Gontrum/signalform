@@ -104,8 +104,13 @@ the v0.16.12 regression re-tested first.
 - The on-screen keyboard shrinks the visual viewport, not the layout viewport.
   A focused input inside a scroller with sticky chrome can end up behind the
   keyboard. Check any new form on a phone with the keyboard open.
-- Touch targets stay at 44×44 (`min-h-11 min-w-11`); `e2e/journeys/touch-targets.spec.ts`
-  enforces it.
+- Every control is at least 44×44 (`min-h-11 min-w-11`) — icon buttons, links,
+  switches, text fields and sliders alike, except links inside running text.
+  What counts is the area that takes the tap, not the visible shape: a 4px
+  slider track is fine inside a 44px target. `e2e/journeys/touch-targets.spec.ts`
+  measures the screens listed in `e2e/helpers/appScreens.ts`; add every new
+  screen there. That scan skips sliders, checkboxes and radios, so a new one
+  needs its own case.
 - No hover-only affordance — `pnpm check:hover-focus-opacity` enforces it.
 
 ## 7. Scroll position across navigation
@@ -151,6 +156,25 @@ Use `PageHeader`'s exposed `focusTitle()` — the `<h1>` carries `tabindex="-1"`
 for it. Like rule 4's `:show-back`, this is the one mechanism; do not add a
 second.
 
+## 9. Tapping a track row plays it
+
+A track row is one target: tapping it plays the track, tapping the current row
+pauses or resumes. Beside it sits exactly one more target, "+" (add to queue).
+No separate play button.
+
+Signalform controls one shared player, so a tap must never cost someone else
+their queue:
+
+- A tapped track is inserted after the current one and started
+  (`insertAndPlay`); the rest of the queue stays.
+- In an album, the tracks after the tapped one are inserted along with it, so
+  the album plays on from there.
+- Only an explicit action ("Play album", loading a playlist) replaces the queue.
+
+Use `TrackRow` with `useTrackRowPlayback` for every row that plays on tap. The
+queue has its own row because it also reorders and removes; the track lists of
+a playlist do not play on tap.
+
 ## Verification checklist
 
 For any change touching layout, navigation, or input:
@@ -160,6 +184,8 @@ For any change touching layout, navigation, or input:
 - [ ] Reachable at 375×812 — proven with `expectVerticallyReachable`, not jsdom classes?
 - [ ] No new horizontal overflow at 375px (`expectNoInnerHorizontalOverflow`)?
 - [ ] Text inputs, `<textarea>` and `<select>` at `text-base`?
+- [ ] Every new control at least 44×44, its screen listed in `appScreens.ts`?
+- [ ] A track row plays on tap without replacing the queue?
 - [ ] `viewport-fit` untouched?
 - [ ] Scroll restoration decided (either implemented or explicitly not needed)?
 - [ ] Focus moved on route entry?
