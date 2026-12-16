@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue'
+import { isTidalAlbumId } from '@signalform/shared'
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
-import LoadingSpinner from '@/ui/LoadingSpinner.vue'
+import LoadingArea from '@/ui/LoadingArea.vue'
 import PageHeader from '@/ui/PageHeader.vue'
 import TrackRow from '@/ui/TrackRow.vue'
 import AlbumActionButtons from '@/domains/search/ui/AlbumActionButtons.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import { useTrackRowPlayback } from '@/domains/playback/shell/useTrackRowPlayback'
 import { SKELETON_CLASS } from '@/platform/ui/skeleton'
+import AlbumDetailSkeleton from './AlbumDetailSkeleton.vue'
 import { useAlbumDetailView } from '../shell/useAlbumDetailView'
 import type { AlbumTrack } from '../core/types'
 
@@ -21,6 +23,7 @@ const t = (key: MessageKey): string => i18n.t(key)
 const locale = (): string => i18n.currentLanguage
 
 const {
+  albumId,
   status,
   album,
   errorMessage,
@@ -84,13 +87,9 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
 
     <div class="px-4 py-4 sm:px-6">
       <!-- Loading state -->
-      <div
-        v-if="status === 'loading'"
-        data-testid="loading-state"
-        class="flex justify-center py-20"
-      >
-        <LoadingSpinner size="lg" color="accent-400" />
-      </div>
+      <LoadingArea v-if="status === 'loading'" data-testid="loading-state">
+        <AlbumDetailSkeleton :has-year="!isTidalAlbumId(albumId)" />
+      </LoadingArea>
 
       <!-- Error: Not Found -->
       <div

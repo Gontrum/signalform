@@ -1,14 +1,20 @@
 /**
  * Journey: the library keeps its layout while placeholders give way to the data
  */
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import {
   listenBrainzConfig,
   pagedLibraryAlbumsResponse,
   playingStatusResponse,
   tagAlbumsResponse,
 } from '../helpers/fixtures.ts'
-import { animationNamesIn, holdResponse } from '../helpers/loadingPlaceholders.ts'
+import {
+  animationNamesIn,
+  expectSameBox,
+  holdResponse,
+  settledBox,
+  type Box,
+} from '../helpers/loadingPlaceholders.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import { expectNoInnerHorizontalOverflow, findVerticalScrollers } from '../helpers/phoneLayout.ts'
 
@@ -167,50 +173,6 @@ const openLoading = async (page: Page, scenario: Case): Promise<() => void> => {
   await expect(page.getByTestId(scenario.area ?? 'loading-state')).toBeVisible()
   await expect(page.locator(scenario.placeholder).first()).toBeVisible()
   return release
-}
-
-type Box = {
-  readonly x: number
-  readonly y: number
-  readonly width: number
-  readonly height: number
-}
-
-const settledBox = async (target: Locator): Promise<Box> =>
-  await target.evaluate(async (element) => {
-    await document.fonts.ready
-    const read = (): Box => {
-      const { x, y, width, height } = element.getBoundingClientRect()
-      return { x, y, width, height }
-    }
-    const isSame = (a: Box, b: Box): boolean =>
-      a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
-    const isMoving = (): boolean =>
-      document
-        .getAnimations()
-        .some(
-          (animation) =>
-            animation.playState === 'running' &&
-            animation.effect?.getComputedTiming().endTime !== Infinity,
-        )
-
-    let last = read()
-    for (let still = 0; still < 10;) {
-      await new Promise((resolve) => requestAnimationFrame(resolve))
-      const next = read()
-      still = isSame(last, next) && !isMoving() ? still + 1 : 0
-      last = next
-    }
-    return last
-  })
-
-const expectSameBox = (after: Box, before: Box, what: string): void => {
-  for (const edge of ['x', 'y', 'width', 'height'] as const) {
-    expect(
-      Math.abs(after[edge] - before[edge]),
-      `${what} ${edge}: ${String(before[edge])} -> ${String(after[edge])}`,
-    ).toBeLessThanOrEqual(1)
-  }
 }
 
 // The fourth one starts or continues the second line of two and three columns.

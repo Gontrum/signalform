@@ -2,12 +2,12 @@
 import { SKELETON_CLASS } from '@/platform/ui/skeleton'
 
 defineProps<{
-  readonly size: 'sm' | 'xs'
+  readonly size: '2xl' | 'lg' | 'sm' | 'xs'
   readonly barClass: string
 }>()
 
-const LINE_CLASS = { sm: 'h-5', xs: 'h-4' } as const
-const BAR_CLASS = { sm: 'h-3', xs: 'h-2.5' } as const
+const LINE_CLASS = { '2xl': 'h-8', lg: 'h-7', sm: 'h-5', xs: 'h-4' } as const
+const BAR_CLASS = { '2xl': 'h-5', lg: 'h-4', sm: 'h-3', xs: 'h-2.5' } as const
 </script>
 
 <template>
