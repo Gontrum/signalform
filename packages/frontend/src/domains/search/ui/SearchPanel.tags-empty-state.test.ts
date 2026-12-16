@@ -115,12 +115,12 @@ const createRouter = async (): Promise<Router> => {
     { path: '/', component: { template: '<div />' } },
     { path: '/artist/unified', name: 'unified-artist', component: { template: '<div />' } },
     { path: '/album/:albumId', name: 'album-detail', component: { template: '<div />' } },
+    { path: '/library', name: 'library', component: { template: '<div />' } },
   ])
 }
 
-const whenSearchPanelIsMounted = async (): Promise<VueWrapper> => {
-  const router = await createRouter()
-  const wrapper = mount(SearchPanel, { global: { plugins: [router] } })
+const whenSearchPanelIsMounted = async (router?: Router): Promise<VueWrapper> => {
+  const wrapper = mount(SearchPanel, { global: { plugins: [router ?? (await createRouter())] } })
   await nextTick()
   return wrapper
 }
@@ -169,6 +169,29 @@ describe('SearchPanel — tags-only results and empty state', () => {
     expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="tag-results"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('QSound')
+  })
+
+  it('leads from a tag hit to the library without the search text', async (): Promise<void> => {
+    vi.mocked(searchApi.fetchFullResults).mockResolvedValue(
+      ok({
+        tracks: [],
+        albums: [],
+        artists: [],
+        tags: [{ query: 'qsound', displayName: 'QSound', albumCount: 3 }],
+        query: 'tag:qsound',
+        totalResults: 0,
+      }),
+    )
+    const router = await createRouter()
+    const wrapper = await whenSearchPanelIsMounted(router)
+    await whenUserTypesInSearchInput(wrapper, 'tag:qsound')
+    await whenUserSubmitsSearch(wrapper)
+    expect(router.currentRoute.value.query).toEqual({ q: 'tag:qsound', full: 'true' })
+
+    await wrapper.get('[data-testid="tag-result-item"] button').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/library?tag=qsound')
   })
 
   it('still shows the empty state when tracks, albums, artists and tags are all empty', async (): Promise<void> => {

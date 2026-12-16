@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mount, VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import SearchResultsList from './SearchResultsList.vue'
 import { setupTestEnv, createTestRouter } from '@/test-utils'
@@ -94,9 +94,8 @@ describe('SearchResultsList — Tags section', () => {
     expect(wrapper.find('[data-testid="tag-results"]').exists()).toBe(false)
   })
 
-  it('navigates to the home route with the tag filter applied on click', async () => {
+  it('opens the library filtered by the tag on click', async () => {
     const router = await createRouter()
-    const pushSpy = vi.spyOn(router, 'push')
     const wrapper = mount(SearchResultsList, {
       props: {
         results: [],
@@ -110,11 +109,8 @@ describe('SearchResultsList — Tags section', () => {
 
     const button = wrapper.find('[data-testid="tag-result-item"] button')
     await button.trigger('click')
-    await nextTick()
+    await flushPromises()
 
-    expect(pushSpy).toHaveBeenCalledWith({
-      path: '/',
-      query: { tag: 'qsound', full: 'true' },
-    })
+    expect(router.currentRoute.value.fullPath).toBe('/library?tag=qsound')
   })
 })

@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRedirectOption } from 'vue-router'
-import { findTag } from '@signalform/shared'
 import SearchPanel from '../domains/search/ui/SearchPanel.vue'
+import { buildLibraryRouteQuery, parseLibraryRouteQuery } from '../domains/library/core/route-query'
 
 // Module augmentation: routes carry a `depth` used to derive push/pop page
 // transitions (see App.vue's afterEach hook). Top-level tabs (home, library,
@@ -12,11 +12,10 @@ declare module 'vue-router' {
   }
 }
 
-const legacyTagRedirect: RouteRecordRedirectOption = (to) => {
-  const raw = to.query['q']
-  const tag = typeof raw === 'string' ? findTag(raw) : undefined
-  return tag === undefined ? { path: '/', query: {} } : { path: '/', query: { tag: tag.id } }
-}
+const legacyTagsRedirect: RouteRecordRedirectOption = (to) => ({
+  path: '/library',
+  query: buildLibraryRouteQuery(parseLibraryRouteQuery({ tag: to.query['q'] })),
+})
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -85,7 +84,7 @@ const router = createRouter({
     },
     {
       path: '/tags',
-      redirect: legacyTagRedirect,
+      redirect: legacyTagsRedirect,
     },
     {
       path: '/now-playing',
@@ -95,6 +94,23 @@ const router = createRouter({
       meta: { depth: 2 },
     },
   ],
+})
+
+// A beforeEnter on the home route would miss a navigation that only changes its query.
+router.beforeEach((to) => {
+  if (to.name !== 'home') {
+    return true
+  }
+
+  const query = buildLibraryRouteQuery(parseLibraryRouteQuery(to.query))
+  if (query.tag === undefined) {
+    return true
+  }
+
+  // Back and forward have already made the old address the current entry; on a push,
+  // replace would drop the screen the user came from instead.
+  const isCurrentEntry = router.resolve(router.options.history.location).fullPath === to.fullPath
+  return { path: '/library', query, ...(isCurrentEntry ? { replace: true } : {}) }
 })
 
 export default router

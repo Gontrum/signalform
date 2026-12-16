@@ -16,9 +16,6 @@ vi.mock('@/platform/api/searchApi', () => ({
     ok({ tracks: [], albums: [], artists: [], tags: [], query: '', totalResults: 0 }),
   ),
 }))
-vi.mock('@/platform/api/tagsApi', () => ({
-  getTagAlbumsPage: vi.fn(async () => ok({ albums: [], hasMore: false, totalCandidates: 0 })),
-}))
 vi.mock('@/platform/api/genreRadioApi', () => ({
   searchTags: vi.fn(),
   startGenreRadio: vi.fn(),
@@ -57,18 +54,15 @@ describe('SearchPanel — genre radio', () => {
     mockStartGenreRadio.mockResolvedValue({ genreName: 'jazz', tracksAdded: 5 })
   })
 
-  it.each(['/?q=jazz&full=true', '/?q=jazz&tag=sacd&full=true'])(
-    'names the genre in both languages at %s',
-    async (path) => {
-      const wrapper = await mountPanel(path)
-      expect(wrapper.get(BUTTON).text()).toBe('Start "jazz" radio')
+  it('names the genre in both languages', async () => {
+    const wrapper = await mountPanel('/?q=jazz&full=true')
+    expect(wrapper.get(BUTTON).text()).toBe('Start "jazz" radio')
 
-      useI18nStore().setLanguage('de')
-      await nextTick()
+    useI18nStore().setLanguage('de')
+    await nextTick()
 
-      expect(wrapper.get(BUTTON).text()).toBe('Radio „jazz“ starten')
-    },
-  )
+    expect(wrapper.get(BUTTON).text()).toBe('Radio „jazz“ starten')
+  })
 
   it('keeps dollar patterns in a genre name as they are', async () => {
     mockSearchTags.mockResolvedValue(genres("$$ja$'zz"))
@@ -100,9 +94,8 @@ describe('SearchPanel — genre radio', () => {
     expect(wrapper.find(BUTTON).exists()).toBe(false)
   })
 
-  it('asks for no genre on the home view or with a tag alone', async () => {
+  it('asks for no genre on the home view', async () => {
     await mountPanel('/')
-    await mountPanel('/?tag=sacd&full=true')
 
     expect(mockSearchTags).not.toHaveBeenCalled()
   })

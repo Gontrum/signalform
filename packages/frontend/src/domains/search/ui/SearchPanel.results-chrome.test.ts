@@ -26,9 +26,6 @@ vi.mock('@/platform/api/searchApi', () => ({
     ok({ tracks: [], albums: [], artists: [], tags: [], query: '', totalResults: 0 }),
   ),
 }))
-vi.mock('@/platform/api/tagsApi', () => ({
-  getTagAlbumsPage: vi.fn(async () => ok({ albums: [], hasMore: false, totalCandidates: 0 })),
-}))
 vi.mock('@/platform/api/genreRadioApi', () => ({
   searchTags: vi.fn(async () => []),
   startGenreRadio: vi.fn(),
@@ -39,7 +36,6 @@ const mockFetchAutocomplete = vi.mocked(fetchAutocomplete)
 const RESULTS = '/?q=miles&full=true'
 const CLEAR = '[data-testid="back-button"]'
 const INPUT = '[data-testid="search-input"]'
-const CHIPS = '[data-testid="tag-chip-row"]'
 const FIELD = '[data-testid="search-field"]'
 
 const milesSuggestions = ok({
@@ -198,13 +194,14 @@ describe('SearchPanel — results chrome', () => {
   })
 
   it.each([
-    ['/', true],
-    [RESULTS, false],
-    ['/?tag=sacd&full=true', true],
-    ['/?q=miles&tag=sacd&full=true', true],
-  ])('at %s the chip row is shown: %s', async (path, shown) => {
+    ['/', 'search-home'],
+    ['/?tag=vinyl', 'search-home'],
+    [RESULTS, 'full-results-list'],
+    ['/?q=miles&tag=vinyl&full=true', 'full-results-list'],
+  ])('offers no format tags at %s', async (path, pane) => {
     const { wrapper } = await mountPanel(path)
 
-    expect(wrapper.find(CHIPS).exists()).toBe(shown)
+    expect(wrapper.get(`[data-testid="${pane}"]`).find(INPUT).exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid^="tag-"]')).toEqual([])
   })
 })

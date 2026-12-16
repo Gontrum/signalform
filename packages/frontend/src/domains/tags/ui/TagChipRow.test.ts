@@ -5,7 +5,9 @@ import TagChipRow from './TagChipRow.vue'
 import { setupTestEnv } from '@/test-utils'
 
 const mountRow = (activeTagId?: string): VueWrapper =>
-  mount(TagChipRow, { props: activeTagId === undefined ? {} : { activeTagId } })
+  mount(TagChipRow, {
+    props: { label: 'Format', ...(activeTagId === undefined ? {} : { activeTagId }) },
+  })
 
 const emittedSelections = (wrapper: VueWrapper): readonly unknown[] =>
   (wrapper.emitted('select') ?? []).map((payload) => payload[0])
@@ -13,6 +15,13 @@ const emittedSelections = (wrapper: VueWrapper): readonly unknown[] =>
 describe('TagChipRow', () => {
   beforeEach(() => {
     setupTestEnv()
+  })
+
+  it('takes its accessible name from its container', () => {
+    const row = mountRow().get('[data-testid="tag-chip-row"]')
+
+    expect(row.attributes('role')).toBe('group')
+    expect(row.attributes('aria-label')).toBe('Format')
   })
 
   it('renders one chip per vocabulary entry with the vocabulary label', () => {
@@ -74,10 +83,8 @@ describe('TagChipRow', () => {
     expect(rowClass).toContain('sm:flex-wrap')
   })
 
-  // The library sheet pads its chip rows with px-4, so there the -mx-4/px-4
-  // bleed cancels out. This row lives inside the search panel's padded column,
-  // where the same bleed left it hanging 16px past the pane and the results
-  // list turned that overhang into horizontal scrolling.
+  // The bleed only cancels out inside a container padded exactly px-4, so the
+  // container adds it, not the row.
   it('does not bleed into the padding of its container', () => {
     const wrapper = mountRow()
 

@@ -6,11 +6,7 @@ import {
   type AppScreen,
 } from '../helpers/appScreens.ts'
 import { readFocus, walkFocusByTab, type FocusedElement } from '../helpers/focusWalk.ts'
-import {
-  pagedLibraryAlbumsResponse,
-  tagAlbumsResponse,
-  twoUsersResponse,
-} from '../helpers/fixtures.ts'
+import { pagedLibraryAlbumsResponse, twoUsersResponse } from '../helpers/fixtures.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 
 const ACCENT_600 = 'rgb(37, 99, 235)'
@@ -40,7 +36,7 @@ const PROGRESS_THUMB = 'now-playing-panel > slider'
 const NAV_LINKS = ['nav-search', 'nav-library', 'nav-queue', 'nav-settings'] as const
 
 const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
-  '/': { both: ['search-input', 'tag-chip-sacd', 'personal-radio-button', 'loved-radio-button'] },
+  '/': { both: ['search-input', 'personal-radio-button', 'loved-radio-button'] },
   'search results': {
     both: [
       'back-button',
@@ -55,15 +51,6 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'add-album-to-queue-button-album-local-1',
     ],
     desktop: ['go-to-artist-button-album-local-1'],
-  },
-  'tag results': {
-    both: [
-      'back-button',
-      'tag-chip-sacd',
-      'search-input',
-      'tag-album-card',
-      'tag-albums-load-more',
-    ],
   },
   '/library grid': {
     both: [
@@ -182,19 +169,12 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
   },
 }
 
-const tagResultsScreen: AppScreen = {
-  name: 'tag results',
-  path: '/?tag=sacd',
-  mocks: { tagAlbums: tagAlbumsResponse },
-  expectedTestIds: ['tag-album-card', 'tag-albums-load-more', ...BOTTOM_CHROME_TEST_IDS],
-}
-
 const shortLibraryResponse = {
   ...pagedLibraryAlbumsResponse,
   albums: pagedLibraryAlbumsResponse.albums.slice(0, 6),
 }
 
-const focusScreens: readonly AppScreen[] = [...appScreens, tagResultsScreen].map((screen) =>
+const focusScreens: readonly AppScreen[] = appScreens.map((screen) =>
   screen.path === '/library'
     ? { ...screen, mocks: { ...screen.mocks, libraryAlbums: shortLibraryResponse } }
     : screen,
@@ -539,6 +519,7 @@ test.describe('Keyboard focus outline in the library filter sheet', () => {
         'sort-chip-artist-az',
         'decade-chip-all',
         'genre-filter-input',
+        'tag-chip-sacd',
         'filter-sheet-done',
       ]),
     )
@@ -573,6 +554,7 @@ for (const { width, height } of [
           'decade-chip-all',
           'genre-chip-101',
           'genre-filter-input',
+          'tag-chip-sacd',
           'clear-all-filters',
         ]),
       )

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import Banner from '@/ui/Banner.vue'
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
@@ -8,8 +8,6 @@ import AutocompleteDropdown from './AutocompleteDropdown.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import SearchResultsList from './SearchResultsList.vue'
-import TagAlbumGrid from '@/domains/tags/ui/TagAlbumGrid.vue'
-import TagChipRow from '@/domains/tags/ui/TagChipRow.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import {
   BUTTON_PRIMARY_CLASS,
@@ -18,7 +16,6 @@ import {
 } from '@/platform/ui/buttons'
 import { useSearchPanel } from '../shell/useSearchPanel'
 import { useSearchGenreMatch } from '../shell/useSearchGenreMatch'
-import { useTagAlbums } from '@/domains/tags/shell/useTagAlbums'
 
 const { isPhone } = useResponsiveLayout()
 
@@ -29,15 +26,12 @@ const {
   searchStore,
   searchQuery,
   searchInputEl,
-  focusSearchInputUnlessTouch,
   showMinLengthHint,
   showLoadingIndicator,
   showAutocomplete,
   activeIndex,
   showFullResults,
-  activeTagId,
   submittedText,
-  selectTag,
   displayedTracks,
   displayedAlbums,
   displayedArtists,
@@ -72,18 +66,6 @@ const genreRadioLabel = computed(() => {
   return name === undefined ? undefined : t('search.genreRadioFor').replace('{name}', () => name)
 })
 
-const {
-  status: tagStatus,
-  errorKind: tagErrorKind,
-  albums: tagAlbums,
-  hasMore: tagHasMore,
-  isLoadingMore: tagIsLoadingMore,
-  resolvingKey: tagResolvingKey,
-  loadMore: loadMoreTagAlbums,
-  retry: retryTagAlbums,
-  handleAlbumClick: handleTagAlbumClick,
-} = useTagAlbums()
-
 // Read per call like `t`: the language lands after setup, and the host default
 // would otherwise group 1,234 into an otherwise German page.
 const locale = (): string => i18nStore.currentLanguage
@@ -113,19 +95,6 @@ watch(
   { flush: 'post' },
 )
 
-const showTagChips = computed(() => !showFullResults.value || activeTagId.value !== undefined)
-
-const tagChipRow = useTemplateRef<InstanceType<typeof TagChipRow>>('tagChipRow')
-
-watch(showTagChips, async (shown): Promise<void> => {
-  const row: unknown = tagChipRow.value?.$el
-  if (shown || !(row instanceof HTMLElement) || !row.contains(document.activeElement)) {
-    return
-  }
-  await nextTick()
-  focusSearchInputUnlessTouch()
-})
-
 const columnClass = computed(() =>
   showFullResults.value ? 'w-full py-4' : 'm-auto w-full max-w-2xl py-4',
 )
@@ -145,14 +114,6 @@ const searchFieldClass = computed(() =>
       :data-testid="showFullResults ? 'full-results-list' : 'search-home'"
     >
       <div :class="columnClass">
-        <TagChipRow
-          v-if="showTagChips"
-          ref="tagChipRow"
-          class="mb-4"
-          :active-tag-id="activeTagId"
-          @select="selectTag"
-        />
-
         <div data-testid="search-field" :class="searchFieldClass">
           <div class="relative">
             <input
@@ -299,113 +260,98 @@ const searchFieldClass = computed(() =>
         </div>
 
         <template v-if="showFullResults">
-          <TagAlbumGrid
-            v-if="activeTagId !== undefined"
-            :status="tagStatus"
-            :error-kind="tagErrorKind"
-            :albums="tagAlbums"
-            :has-more="tagHasMore"
-            :is-loading-more="tagIsLoadingMore"
-            :resolving-key="tagResolvingKey"
-            @load-more="loadMoreTagAlbums"
-            @retry="retryTagAlbums"
-            @album-click="handleTagAlbumClick"
-          />
+          <!-- Tidal Unavailable Warning -->
+          <Banner
+            v-if="searchStore.showTidalWarning"
+            variant="warning"
+            politeness="polite"
+            class="mb-4"
+            data-testid="tidal-unavailable-warning"
+          >
+            {{ t('home.tidalUnavailable') }}
+          </Banner>
 
-          <template v-else>
-            <!-- Tidal Unavailable Warning -->
-            <Banner
-              v-if="searchStore.showTidalWarning"
-              variant="warning"
-              politeness="polite"
-              class="mb-4"
-              data-testid="tidal-unavailable-warning"
-            >
-              {{ t('home.tidalUnavailable') }}
-            </Banner>
-
-            <!-- Loading State -->
-            <div
-              v-if="searchStore.isFullResultsLoading"
-              class="flex min-h-64 items-center justify-center"
-              data-testid="full-results-loading"
-            >
-              <div class="text-center">
-                <LoadingSpinner size="md" color="current" />
-                <p class="mt-4 text-sm text-neutral-500">{{ t('home.searching') }}</p>
-              </div>
+          <!-- Loading State -->
+          <div
+            v-if="searchStore.isFullResultsLoading"
+            class="flex min-h-64 items-center justify-center"
+            data-testid="full-results-loading"
+          >
+            <div class="text-center">
+              <LoadingSpinner size="md" color="current" />
+              <p class="mt-4 text-sm text-neutral-500">{{ t('home.searching') }}</p>
             </div>
+          </div>
 
-            <!-- Error State -->
-            <div
-              v-else-if="searchStore.fullResultsError"
-              class="flex min-h-64 items-center justify-center"
-              data-testid="full-results-error"
-            >
-              <div class="text-center">
-                <p class="text-lg font-medium text-error-content">
-                  {{ searchStore.fullResultsError }}
-                </p>
-                <button
-                  type="button"
-                  data-testid="full-results-retry"
-                  :class="[BUTTON_PRIMARY_CLASS, 'mt-4']"
-                  @click="handleEnterKey"
-                >
-                  {{ t('common.tryAgain') }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Empty State -->
-            <div
-              v-else-if="
-                searchStore.fullResults &&
-                searchStore.fullResults.tracks.length === 0 &&
-                searchStore.fullResults.albums.length === 0 &&
-                searchStore.fullResults.artists.length === 0 &&
-                searchStore.fullResults.tags.length === 0
-              "
-              class="flex min-h-64 items-center justify-center"
-              data-testid="empty-state"
-            >
-              <EmptyState
-                :title="t('home.emptyState.title')"
-                :subtitle="t('home.emptyState.description')"
+          <!-- Error State -->
+          <div
+            v-else-if="searchStore.fullResultsError"
+            class="flex min-h-64 items-center justify-center"
+            data-testid="full-results-error"
+          >
+            <div class="text-center">
+              <p class="text-lg font-medium text-error-content">
+                {{ searchStore.fullResultsError }}
+              </p>
+              <button
+                type="button"
+                data-testid="full-results-retry"
+                :class="[BUTTON_PRIMARY_CLASS, 'mt-4']"
+                @click="handleEnterKey"
               >
-                <template #icon>
-                  <svg
-                    class="h-12 w-12 text-neutral-500"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
-                    />
-                  </svg>
-                </template>
-              </EmptyState>
+                {{ t('common.tryAgain') }}
+              </button>
             </div>
+          </div>
 
-            <!-- Results List -->
-            <SearchResultsList
-              v-else-if="searchStore.fullResults"
-              :results="displayedTracks"
-              :albums="displayedAlbums"
-              :artists="displayedArtists"
-              :tags="displayedTags"
-              @play="handlePlayTrack"
-              @play-album="handlePlayAlbum"
-              @navigate-artist="handleNavigateArtist"
-              @navigate-album="handleNavigateAlbum"
-              @navigate-tidal-album="handleNavigateTidalAlbum"
-            />
-          </template>
+          <!-- Empty State -->
+          <div
+            v-else-if="
+              searchStore.fullResults &&
+              searchStore.fullResults.tracks.length === 0 &&
+              searchStore.fullResults.albums.length === 0 &&
+              searchStore.fullResults.artists.length === 0 &&
+              searchStore.fullResults.tags.length === 0
+            "
+            class="flex min-h-64 items-center justify-center"
+            data-testid="empty-state"
+          >
+            <EmptyState
+              :title="t('home.emptyState.title')"
+              :subtitle="t('home.emptyState.description')"
+            >
+              <template #icon>
+                <svg
+                  class="h-12 w-12 text-neutral-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
+                  />
+                </svg>
+              </template>
+            </EmptyState>
+          </div>
+
+          <!-- Results List -->
+          <SearchResultsList
+            v-else-if="searchStore.fullResults"
+            :results="displayedTracks"
+            :albums="displayedAlbums"
+            :artists="displayedArtists"
+            :tags="displayedTags"
+            @play="handlePlayTrack"
+            @play-album="handlePlayAlbum"
+            @navigate-artist="handleNavigateArtist"
+            @navigate-album="handleNavigateAlbum"
+            @navigate-tidal-album="handleNavigateTidalAlbum"
+          />
         </template>
       </div>
     </div>

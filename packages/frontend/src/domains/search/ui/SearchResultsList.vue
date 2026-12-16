@@ -11,7 +11,7 @@ import { buildCountLabel } from '@/domains/enrichment/core/service'
 import { useI18nStore } from '@/app/i18nStore'
 import { useTrackRowPlayback } from '@/domains/playback/shell/useTrackRowPlayback'
 import { useSearchResultsActions } from '../shell/useSearchResultsActions'
-import { buildSearchRouteQuery } from '../core/route-query'
+import { buildLibraryRouteQuery } from '@/domains/library/core/route-query'
 
 interface Props {
   results: readonly TrackResult[]
@@ -135,11 +135,12 @@ const handleArtistClick = (artist: ArtistResult) => {
 
 const router = useRouter()
 
-// Unlike artist/album navigation, a tag match has no in-app detail view of
-// its own — it opens the global Discogs-backed album list for that tag, so
-// this pushes directly rather than emitting for a parent handler to route.
+// The search text is left out: it matched the tag, not the albums in it.
 const handleTagClick = (tag: TagSearchMatch): void => {
-  void router.push({ path: '/', query: buildSearchRouteQuery({ text: '', tagId: tag.query }) })
+  void router.push({
+    path: '/library',
+    query: buildLibraryRouteQuery({ tagId: tag.query, text: '' }),
+  })
 }
 
 const tagAlbumCountLabel = (tag: TagSearchMatch): string => {

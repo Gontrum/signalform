@@ -2,7 +2,6 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { findTag } from '@signalform/shared'
 import { getConfig } from '@/platform/api/configApi'
 import { useI18nStore } from '@/app/i18nStore'
 import { useToastStore } from '@/app/toastStore'
@@ -34,15 +33,12 @@ type UseSearchPanelResult = {
   readonly searchStore: ReturnType<typeof useSearchStore>
   readonly searchQuery: Ref<string>
   readonly searchInputEl: Ref<HTMLInputElement | null>
-  readonly focusSearchInputUnlessTouch: () => void
   readonly showMinLengthHint: Ref<boolean>
   readonly showLoadingIndicator: Ref<boolean>
   readonly showAutocomplete: ComputedRef<boolean>
   readonly activeIndex: Ref<number>
   readonly showFullResults: ComputedRef<boolean>
-  readonly activeTagId: ComputedRef<string | undefined>
   readonly submittedText: ComputedRef<string | undefined>
-  readonly selectTag: (tagId: string | undefined) => void
   readonly displayedTracks: ComputedRef<readonly TrackResult[]>
   readonly displayedAlbums: ComputedRef<SearchResultsResponse['albums']>
   readonly displayedArtists: ComputedRef<SearchResultsResponse['artists']>
@@ -112,14 +108,9 @@ export const useSearchPanel = (): UseSearchPanelResult => {
       : 'playlists.import.errorDiscoveryNotConfigured',
   )
 
-  const activeTagId = computed(() =>
-    typeof route.query.tag === 'string' ? findTag(route.query.tag)?.id : undefined,
-  )
-
   const routeQuery = computed(() =>
     buildSearchRouteQuery({
       text: typeof route.query.q === 'string' ? route.query.q : '',
-      tagId: activeTagId.value,
     }),
   )
 
@@ -132,16 +123,6 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   const loadFullResults = (text: string): void => {
     if (!searchStore.fullResults || searchStore.searchQuery !== text) {
       void searchStore.searchFullResults(text)
-    }
-  }
-
-  const selectTag = (tagId: string | undefined): void => {
-    isAutocompleteOpen.value = false
-    const nextQuery = buildSearchRouteQuery({ text: searchQuery.value, tagId })
-    void router.push({ query: nextQuery })
-
-    if (tagId === undefined && nextQuery.q !== undefined) {
-      loadFullResults(nextQuery.q)
     }
   }
 
@@ -291,16 +272,8 @@ export const useSearchPanel = (): UseSearchPanelResult => {
 
     closeAutocomplete()
 
-    const tagId = activeTagId.value
-    const nextQuery = buildSearchRouteQuery({ text: query, tagId })
-
-    if (tagId !== undefined) {
-      await router.push({ query: nextQuery })
-      return
-    }
-
     const fetchPromise = searchStore.searchFullResults(query)
-    await router.push({ query: nextQuery })
+    await router.push({ query: buildSearchRouteQuery({ text: query }) })
     await fetchPromise
   }
 
@@ -454,7 +427,7 @@ export const useSearchPanel = (): UseSearchPanelResult => {
       searchStore.isFullResultsLoading ||
       searchStore.fullResultsError !== null)
 
-  watch([submittedText, activeTagId], ([text = '', tagId]) => {
+  watch(submittedText, (text = '') => {
     // Leaving for another page changes the query before this component unmounts.
     if (route.path !== searchPath) {
       return
@@ -465,7 +438,7 @@ export const useSearchPanel = (): UseSearchPanelResult => {
       searchQuery.value = text
     }
 
-    if (text !== '' && tagId === undefined && !hasSearchedFor(text)) {
+    if (text !== '' && !hasSearchedFor(text)) {
       loadFullResults(text)
     }
   })
@@ -482,24 +455,19 @@ export const useSearchPanel = (): UseSearchPanelResult => {
   const restoredText = routeQuery.value.q
   if (restoredText !== undefined) {
     searchQuery.value = restoredText
-    if (activeTagId.value === undefined) {
-      loadFullResults(restoredText)
-    }
+    loadFullResults(restoredText)
   }
 
   return {
     searchStore,
     searchQuery,
     searchInputEl,
-    focusSearchInputUnlessTouch,
     showMinLengthHint,
     showLoadingIndicator,
     showAutocomplete,
     activeIndex,
     showFullResults,
-    activeTagId,
     submittedText,
-    selectTag,
     displayedTracks,
     displayedAlbums,
     displayedArtists,

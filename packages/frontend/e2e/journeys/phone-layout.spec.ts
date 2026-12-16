@@ -8,6 +8,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import {
   listenBrainzConfig,
+  playingStatusResponse,
   populatedSearchResponse,
   tagAlbumsResponse,
 } from '../helpers/fixtures.ts'
@@ -327,8 +328,7 @@ test.describe('Phone Layout (375px)', () => {
     test.use({ viewport: { width: 390, height: 844 } })
 
     // A broad guard over the four routes in their default state. None of them
-    // renders the tag chip row, so all four stayed green while that row hung
-    // past its pane — they cover future regressions, not the one below.
+    // renders the tag chip row, which the last case below covers.
     const routeReadySelectors = [
       ['/', 'search-input'],
       ['/queue', 'queue-view'],
@@ -355,22 +355,20 @@ test.describe('Phone Layout (375px)', () => {
       await searchInput.press('Enter')
 
       await expect(page.getByTestId('full-results-list')).toBeVisible({ timeout: 5000 })
-      await expect(page.getByTestId('tag-chip-row')).toHaveCount(0)
 
       await expectNoInnerHorizontalOverflow(page, 'full search results')
     })
 
-    // The one case that fails without the fix: the tag chip row only sits
-    // inside the full-results pane once a tag is selected.
-    test('nothing scrolls sideways in the tag results', async ({ page }) => {
+    test('nothing scrolls sideways in the tag results and their filter sheet', async ({ page }) => {
       await setupApiMocks(page, { tagAlbums: tagAlbumsResponse })
-      await page.goto('/?tag=sacd&full=true')
+      await page.goto('/library?tag=sacd')
 
-      await expect(page.getByTestId('full-results-list')).toBeVisible()
-      await expect(page.getByTestId('tag-chip-row')).toBeVisible()
       await expect(page.getByTestId('tag-album-card').first()).toBeVisible()
-
       await expectNoInnerHorizontalOverflow(page, 'tag results')
+
+      await page.getByTestId('filter-summary').click()
+      await expect(page.getByTestId('tag-chip-row')).toBeVisible()
+      await expectNoInnerHorizontalOverflow(page, 'filter sheet over the tag results')
     })
   })
 
@@ -554,15 +552,12 @@ test.describe('Phone Layout (375px)', () => {
     ])
   })
 
-  const findPageScrollers = async (page: Page): Promise<readonly string[]> =>
-    (await findVerticalScrollers(page)).filter((testId) => testId !== 'tag-chip-row')
-
   test('the search home has exactly one vertical scroll container', async ({ page }) => {
     await setupApiMocks(page, { config: listenBrainzConfig })
     await page.goto('/')
     await expect(page.getByTestId('loved-radio-button')).toBeVisible()
 
-    const scrollers = await findPageScrollers(page)
+    const scrollers = await findVerticalScrollers(page)
 
     expect(scrollers, `vertical scrollers on /: ${scrollers.join(' | ')}`).toEqual(['search-home'])
     await expectNoInnerHorizontalOverflow(page, 'search home')
@@ -577,7 +572,7 @@ test.describe('Phone Layout (375px)', () => {
     await searchInput.press('Enter')
     await expect(page.getByTestId('results-list')).toBeVisible()
 
-    const scrollers = await findPageScrollers(page)
+    const scrollers = await findVerticalScrollers(page)
 
     expect(scrollers, `vertical scrollers in the results: ${scrollers.join(' | ')}`).toEqual([
       'full-results-list',
@@ -632,7 +627,7 @@ test.describe('Phone Layout (375px)', () => {
 
     expect(hitBox).not.toBeNull()
     expect(hitBox?.y ?? Infinity).toBeLessThan(812 * 0.4)
-    expect(await findPageScrollers(page)).toEqual(['full-results-list'])
+    expect(await findVerticalScrollers(page)).toEqual(['full-results-list'])
   })
 
   test('the search page header spans the full phone width', async ({ page }) => {
@@ -650,18 +645,17 @@ test.describe('Phone Layout (375px)', () => {
   test.describe('search home on a 667x375 phone', () => {
     test.use({ viewport: { width: 667, height: 375 } })
 
-    test('the home content stays reachable with personal radio enabled', async ({ page }) => {
-      await setupApiMocks(page, { config: listenBrainzConfig })
+    test('the home content stays reachable above the mini player', async ({ page }) => {
+      await setupApiMocks(page, {
+        config: listenBrainzConfig,
+        playbackStatus: playingStatusResponse,
+      })
       await page.goto('/')
+      await expect(page.getByTestId('mini-player')).toBeVisible()
       await expect(page.getByTestId('search-container').getByTestId('page-header')).toBeVisible()
       await expect(page.getByTestId('loved-radio-button')).toBeVisible()
 
-      for (const testId of [
-        'tag-chip-row',
-        'search-input',
-        'personal-radio-button',
-        'loved-radio-button',
-      ]) {
+      for (const testId of ['search-input', 'personal-radio-button', 'loved-radio-button']) {
         await expectVerticallyReachable(page, `[data-testid="${testId}"]`, '667x375 search home')
       }
 

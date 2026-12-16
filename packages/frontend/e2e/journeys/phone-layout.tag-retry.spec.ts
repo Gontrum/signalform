@@ -16,7 +16,7 @@ const openFailedTag = async (page: Page): Promise<void> => {
     },
     { times: 1 },
   )
-  await page.goto('/?tag=sacd')
+  await page.goto('/library?tag=sacd')
 }
 
 const expectRetryVisibleWithoutScrolling = async (page: Page): Promise<void> => {
@@ -37,10 +37,7 @@ test.describe('Retry after a failed tag request on a 375px phone', () => {
     await openFailedTag(page)
     await expectRetryVisibleWithoutScrolling(page)
 
-    // `overflow-x: auto` computes `overflow-y` to `auto` on the chip row.
-    expect(
-      (await findVerticalScrollers(page)).filter((testId) => testId !== 'tag-chip-row'),
-    ).toEqual(['full-results-list'])
+    expect(await findVerticalScrollers(page)).toEqual(['library-view'])
     await expectNoInnerHorizontalOverflow(page, 'failed tag request')
 
     await page.getByTestId('tag-albums-retry').tap()

@@ -4,7 +4,6 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { err, ok } from '@signalform/shared'
 import { fetchAutocomplete, fetchFullResults } from '@/platform/api/searchApi'
 import { setupTestEnv } from '@/test-utils'
-import { useSearchStore } from '../shell/useSearchStore'
 import SearchPanel from './SearchPanel.vue'
 
 vi.mock('@/platform/api/heroImageApi', () => ({
@@ -16,9 +15,6 @@ vi.mock('@/platform/api/configApi', () => ({
 vi.mock('@/platform/api/searchApi', () => ({
   fetchAutocomplete: vi.fn(),
   fetchFullResults: vi.fn(),
-}))
-vi.mock('@/platform/api/tagsApi', () => ({
-  getTagAlbumsPage: vi.fn(async () => ok({ albums: [], hasMore: false, totalCandidates: 0 })),
 }))
 vi.mock('@/platform/api/genreRadioApi', () => ({
   searchTags: vi.fn(async (query: string) => [
@@ -135,7 +131,7 @@ describe('SearchPanel — browser history', () => {
 
   it('reloads the same text that was cleared', async () => {
     const { wrapper, router } = await mountPanel('/?q=jazz&full=true')
-    await router.push('/?q=jazz&tag=sacd&full=true')
+    await router.push('/?q=jazz')
     await flushPromises()
     await wrapper.get('[data-testid="back-button"]').trigger('click')
     await flushPromises()
@@ -169,32 +165,6 @@ describe('SearchPanel — browser history', () => {
     expect(searchedTexts()).toEqual(['jazz'])
     expect(shownTitles(wrapper)).toEqual(titles)
     expect(fieldValue(wrapper)).toBe(' jazz ')
-  })
-
-  it('loads the results when going back removes the tag from the same text', async () => {
-    const { wrapper, router } = await mountPanel('/?q=jazz&tag=sacd&full=true')
-    expect(searchedTexts()).toEqual([])
-    await router.replace('/?q=jazz&full=true')
-    await router.push('/?q=jazz&tag=sacd&full=true')
-    useSearchStore().clearFullResults()
-    await flushPromises()
-    mockFetchFullResults.mockClear()
-
-    await goBack(router)
-
-    expect(searchedTexts()).toEqual(['jazz'])
-    expect(fieldValue(wrapper)).toBe('jazz')
-    expect(shownTitles(wrapper)).toEqual(['jazz song'])
-  })
-
-  it('searches nothing when going back to a text with a tag', async () => {
-    const { wrapper, router } = await mountPanel('/?q=jazz&tag=sacd&full=true')
-    await submit(wrapper, 'miles')
-
-    await goBack(router)
-
-    expect(fieldValue(wrapper)).toBe('jazz')
-    expect(searchedTexts()).toEqual([])
   })
 
   it('keeps text that is typed but not submitted', async () => {

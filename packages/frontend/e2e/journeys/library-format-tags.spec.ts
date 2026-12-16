@@ -185,6 +185,22 @@ for (const { width, height, container, surface, tab } of [
       await expectNormalLibrary(page)
     })
 
+    test('an old home address lands on the tag list, and back leaves it', async ({ page }) => {
+      await open(page, '/library')
+      await page.goto('/settings')
+      await expect(page.getByTestId('settings-view')).toBeVisible()
+
+      await page.goto('/?tag=sacd&q=miles')
+      await expect(page).toHaveURL(/\/library\?tag=sacd&q=miles$/)
+      await expect(page.getByTestId('library-search-input')).toHaveValue('miles')
+      await expectTagList(page)
+
+      await page.goBack()
+      await expect(page).toHaveURL(/\/settings$/)
+      await expect(page.getByTestId('settings-view')).toBeVisible()
+      await expect(page.getByTestId('library-view')).toHaveCount(0)
+    })
+
     test('a failed request offers a retry that shows the albums', async ({ page }) => {
       await open(page, '/library')
       await page.route(

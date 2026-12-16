@@ -166,6 +166,7 @@ describe('LibraryView — albums by format tag', () => {
     await openLibraryFilters(wrapper)
 
     expect(wrapper.get(byId('tag-chip-row')).attributes('aria-label')).toBe(expected.row)
+    expect(text(wrapper, 'tag-chip-half-speed-mastered')).toBe('Half-Speed Mastered')
 
     await click(wrapper, 'tag-chip-sacd')
 
@@ -331,6 +332,39 @@ describe('LibraryView — albums by format tag', () => {
     await click(wrapper, 'tag-chip-sacd')
     expect(field(wrapper).value).toBe('miles')
     expect(vi.mocked(getLibraryAlbums).mock.calls.at(-1)?.[2]).toMatchObject({ search: 'miles' })
+  })
+
+  it('keeps the text when another tag is chosen', async () => {
+    const { wrapper, router } = await mountApp('/library?tag=sacd&q=miles')
+    await openLibraryFilters(wrapper)
+
+    await click(wrapper, 'tag-chip-qsound')
+
+    expect(url(router)).toBe('/library?tag=qsound&q=miles')
+    expect(field(wrapper).value).toBe('miles')
+    expect(tagRequests()).toEqual([
+      ['sacd', 'miles'],
+      ['qsound', 'miles'],
+    ])
+    expect(tagTitles(wrapper)).toEqual(['Album in qsound'])
+  })
+
+  it('keeps the focus on the chip when a tag is chosen, switched and cleared', async () => {
+    const { wrapper } = await mountApp()
+    await openLibraryFilters(wrapper)
+
+    const press = async (testId: string): Promise<string | null> => {
+      const chip = wrapper.get<HTMLButtonElement>(byId(testId)).element
+      chip.focus()
+      await click(wrapper, testId)
+      expect(wrapper.get(byId(testId)).element).toBe(chip)
+      expect(document.activeElement).toBe(chip)
+      return chip.getAttribute('aria-pressed')
+    }
+
+    expect(await press('tag-chip-sacd')).toBe('true')
+    expect(await press('tag-chip-qsound')).toBe('true')
+    expect(await press('tag-chip-qsound')).toBe('false')
   })
 
   it('shows the text of the entry that back leads to', async () => {

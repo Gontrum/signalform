@@ -45,7 +45,6 @@ export const appScreens: readonly AppScreen[] = [
     path: '/',
     expectedTestIds: [
       'search-input',
-      'tag-chip-sacd',
       'personal-radio-button',
       'loved-radio-button',
       ...BOTTOM_CHROME_TEST_IDS,

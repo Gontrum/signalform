@@ -89,11 +89,11 @@ type MountedHarness = {
   readonly pushSpy: MockInstance<Router['push']>
 }
 
-const mountHarness = async (initialPath = '/?tag=qsound'): Promise<MountedHarness> => {
+const mountHarness = async (initialPath = '/library?tag=qsound'): Promise<MountedHarness> => {
   setupTestEnv()
   const router = await createTestRouter(
     [
-      { path: '/', name: 'home', component: TagAlbumsHarness },
+      { path: '/library', name: 'library', component: TagAlbumsHarness },
       { path: '/album/:albumId', name: 'album-detail', component: { template: '<div />' } },
     ],
     initialPath,
@@ -135,7 +135,7 @@ describe('useTagAlbums', () => {
   it('requests the first page for the vocabulary tag, with no text', async () => {
     mockGetTagAlbumsPage.mockResolvedValue(ok(page()))
 
-    const { wrapper } = await mountHarness('/?tag=qsound')
+    const { wrapper } = await mountHarness('/library?tag=qsound')
 
     expect(mockGetTagAlbumsPage).toHaveBeenCalledWith('qsound', '', 0, 12)
     expect(wrapper.findAll('[data-testid="tag-album-title"]').map((el) => el.text())).toEqual([
@@ -147,7 +147,7 @@ describe('useTagAlbums', () => {
   it('passes the free text alongside the tag', async () => {
     mockGetTagAlbumsPage.mockResolvedValue(ok(page()))
 
-    await mountHarness('/?tag=sacd&q=miles%20davis')
+    await mountHarness('/library?tag=sacd&q=miles%20davis')
 
     expect(mockGetTagAlbumsPage).toHaveBeenCalledWith('sacd', 'miles davis', 0, 12)
   })
@@ -155,7 +155,7 @@ describe('useTagAlbums', () => {
   it('makes no request for an unknown tag and reports an empty success', async () => {
     mockGetTagAlbumsPage.mockResolvedValue(ok(page()))
 
-    const { wrapper } = await mountHarness('/?tag=not-a-vocabulary-entry')
+    const { wrapper } = await mountHarness('/library?tag=not-a-vocabulary-entry')
 
     expect(mockGetTagAlbumsPage).not.toHaveBeenCalled()
     expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(true)
@@ -165,7 +165,7 @@ describe('useTagAlbums', () => {
   it('makes no request when the tag coordinate is absent', async () => {
     mockGetTagAlbumsPage.mockResolvedValue(ok(page()))
 
-    const { wrapper } = await mountHarness('/?q=qsound')
+    const { wrapper } = await mountHarness('/library?q=qsound')
 
     expect(mockGetTagAlbumsPage).not.toHaveBeenCalled()
     expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(true)
@@ -174,10 +174,10 @@ describe('useTagAlbums', () => {
   it('reloads when only the text changes while the tag stays put', async () => {
     mockGetTagAlbumsPage.mockResolvedValue(ok(page()))
 
-    const { router } = await mountHarness('/?tag=sacd')
+    const { router } = await mountHarness('/library?tag=sacd')
     expect(mockGetTagAlbumsPage).toHaveBeenCalledTimes(1)
 
-    await router.push('/?tag=sacd&q=coltrane')
+    await router.push('/library?tag=sacd&q=coltrane')
     await flushPromises()
 
     expect(mockGetTagAlbumsPage).toHaveBeenCalledTimes(2)
@@ -187,9 +187,9 @@ describe('useTagAlbums', () => {
   it('reloads when only the tag changes while the text stays put', async () => {
     mockGetTagAlbumsPage.mockResolvedValue(ok(page()))
 
-    const { router } = await mountHarness('/?tag=sacd&q=coltrane')
+    const { router } = await mountHarness('/library?tag=sacd&q=coltrane')
 
-    await router.push('/?tag=hdcd&q=coltrane')
+    await router.push('/library?tag=hdcd&q=coltrane')
     await flushPromises()
 
     expect(mockGetTagAlbumsPage).toHaveBeenLastCalledWith('hdcd', 'coltrane', 0, 12)
@@ -203,7 +203,7 @@ describe('useTagAlbums', () => {
       ok(page({ albums: [{ ...localAlbum, title: 'Second' }], hasMore: false })),
     )
 
-    const { wrapper } = await mountHarness('/?tag=qsound&q=blue')
+    const { wrapper } = await mountHarness('/library?tag=qsound&q=blue')
 
     await wrapper.get('[data-testid="tag-albums-load-more"]').trigger('click')
     await flushPromises()
@@ -315,15 +315,15 @@ describe('useTagAlbums', () => {
     mockGetTagAlbumsPage.mockResolvedValue(ok(page({ albums: [tidalAlbum] })))
     const pendingResolve = deferred<unknown>()
     mockResolveAlbum.mockReturnValue(pendingResolve.promise)
-    const { wrapper, router } = await mountHarness('/?tag=sacd')
+    const { wrapper, router } = await mountHarness('/library?tag=sacd')
     await firstCard(wrapper).trigger('click')
 
-    await router.push('/?tag=hdcd')
+    await router.push('/library?tag=hdcd')
     await flushPromises()
     pendingResolve.resolve(ok({ albumId: '7_Sting.2.0.1.50' }))
     await flushPromises()
 
-    expect(router.currentRoute.value.fullPath).toBe('/?tag=hdcd')
+    expect(router.currentRoute.value.fullPath).toBe('/library?tag=hdcd')
     expect(firstCard(wrapper).attributes('aria-busy')).toBe('false')
   })
 
@@ -334,11 +334,11 @@ describe('useTagAlbums', () => {
     setupTestEnv()
     const router = await createTestRouter(
       [
-        { path: '/', name: 'home', component: TagAlbumsHarness },
+        { path: '/library', name: 'library', component: TagAlbumsHarness },
         { path: '/queue', name: 'queue', component: { template: '<div />' } },
         { path: '/album/:albumId', name: 'album-detail', component: { template: '<div />' } },
       ],
-      '/?tag=sacd',
+      '/library?tag=sacd',
     )
     const wrapper = mount(RouterView, { global: { plugins: [router] } })
     await flushPromises()
@@ -362,7 +362,7 @@ describe('useTagAlbums', () => {
         .mockResolvedValueOnce(err(discogsError))
         .mockResolvedValueOnce(ok(page()))
 
-      const { wrapper } = await mountHarness('/?tag=sacd&q=coltrane')
+      const { wrapper } = await mountHarness('/library?tag=sacd&q=coltrane')
       await clickRetry(wrapper)
 
       expect(mockGetTagAlbumsPage.mock.calls).toEqual([
@@ -430,10 +430,10 @@ describe('useTagAlbums', () => {
         .mockResolvedValueOnce(ok(page({ albums: [tidalAlbum], hasMore: true })))
         .mockResolvedValueOnce(ok(page({ albums: [localAlbum] })))
 
-      const { wrapper, router } = await mountHarness('/?tag=sacd')
+      const { wrapper, router } = await mountHarness('/library?tag=sacd')
       await wrapper.get('[data-testid="tag-albums-load-more"]').trigger('click')
       await flushPromises()
-      await router.push('/?tag=hdcd')
+      await router.push('/library?tag=hdcd')
       await flushPromises()
       await clickRetry(wrapper)
       await wrapper.get('[data-testid="tag-albums-load-more"]').trigger('click')
@@ -456,9 +456,9 @@ describe('useTagAlbums', () => {
         .mockReturnValueOnce(pending.promise)
         .mockResolvedValueOnce(ok(page({ albums: [localAlbum] })))
 
-      const { wrapper, router } = await mountHarness('/?tag=sacd')
+      const { wrapper, router } = await mountHarness('/library?tag=sacd')
       await clickRetry(wrapper)
-      await router.push('/?tag=hdcd')
+      await router.push('/library?tag=hdcd')
       await flushPromises()
 
       pending.resolve(ok(page({ albums: [tidalAlbum], hasMore: true })))
