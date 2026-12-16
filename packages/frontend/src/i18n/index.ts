@@ -147,6 +147,7 @@ export type MessageKey =
   | 'settings.section.advanced'
   | 'settings.error.loadFailed'
   | 'settings.error.saveFailed'
+  | 'settings.error.notSaved'
   | 'artist.enrichment.heading'
   | 'artist.enrichment.error.notFound'
   | 'artist.enrichment.error.unavailable'
@@ -574,6 +575,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.section.advanced': 'Advanced',
     'settings.error.loadFailed': 'Settings could not be loaded.',
     'settings.error.saveFailed': 'Saving settings failed.',
+    'settings.error.notSaved': '{setting}: not saved',
     'artist.enrichment.heading': 'Artist biography',
     'artist.enrichment.error.notFound': 'No additional artist information is available.',
     'artist.enrichment.error.unavailable': 'Artist information is currently unavailable.',
@@ -1011,6 +1013,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.section.advanced': 'Erweitert',
     'settings.error.loadFailed': 'Einstellungen konnten nicht geladen werden.',
     'settings.error.saveFailed': 'Das Speichern der Einstellungen ist fehlgeschlagen.',
+    'settings.error.notSaved': '{setting}: nicht gespeichert',
     'artist.enrichment.heading': 'Künstlerbiografie',
     'artist.enrichment.error.notFound': 'Keine zusätzlichen Künstlerinformationen verfügbar.',
     'artist.enrichment.error.unavailable': 'Künstlerinformationen sind derzeit nicht verfügbar.',

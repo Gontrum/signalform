@@ -23,6 +23,7 @@ import {
   parseSettingsPort,
   resolveSettingsLanguage,
 } from '../core/service'
+import { createInstantSave } from './createInstantSave'
 
 type UseSettingsViewResult = {
   readonly lmsHost: Ref<string>
@@ -299,20 +300,23 @@ export const useSettingsView = (): UseSettingsViewResult => {
     void router.push({ name: 'setup' })
   }
 
-  const handlePersonalRadioToggle = async (value: boolean): Promise<void> => {
-    personalRadioEnabled.value = value
-    await updateConfig({ personalRadioEnabled: value })
-  }
+  const handlePersonalRadioToggle = createInstantSave({
+    value: personalRadioEnabled,
+    labelKey: 'settings.personalRadio',
+    toUpdate: (value) => ({ personalRadioEnabled: value }),
+  })
 
-  const handleScrobblingToggle = async (value: boolean): Promise<void> => {
-    scrobblingEnabled.value = value
-    await updateConfig({ scrobblingEnabled: value })
-  }
+  const handleScrobblingToggle = createInstantSave({
+    value: scrobblingEnabled,
+    labelKey: 'settings.scrobbling',
+    toUpdate: (value) => ({ scrobblingEnabled: value }),
+  })
 
-  const handleDiscoveryChange = async (value: number): Promise<void> => {
-    personalRadioDiscovery.value = value
-    await updateConfig({ personalRadioDiscovery: value })
-  }
+  const handleDiscoveryChange = createInstantSave({
+    value: personalRadioDiscovery,
+    labelKey: 'settings.discoverySlider',
+    toUpdate: (value) => ({ personalRadioDiscovery: value }),
+  })
 
   return {
     lmsHost,
