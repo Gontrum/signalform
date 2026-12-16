@@ -99,9 +99,9 @@ describe('SearchPanel — results chrome', () => {
     expect(clear.attributes('aria-label')).toBe('Suche leeren')
   })
 
-  it('makes the field sticky and clearable only over the results', async () => {
+  it('keeps the field sticky and makes it clearable only over the results', async () => {
     const { wrapper, router } = await mountPanel('/')
-    expect(wrapper.get(FIELD).classes()).toEqual(['mb-4'])
+    const homeFieldClasses = wrapper.get(FIELD).classes()
     expect(wrapper.get(INPUT).classes()).toContain('px-4')
     expect(wrapper.find(CLEAR).exists()).toBe(false)
 
@@ -111,6 +111,7 @@ describe('SearchPanel — results chrome', () => {
     expect(wrapper.get(FIELD).classes()).toEqual(
       expect.arrayContaining(['sticky', 'top-0', 'z-raised', 'bg-white']),
     )
+    expect(homeFieldClasses).toEqual(wrapper.get(FIELD).classes())
     expect(wrapper.get(INPUT).classes()).toContain('pr-12')
     expect(wrapper.get(INPUT).classes()).not.toContain('px-4')
     expect(wrapper.get(FIELD).find(CLEAR).exists()).toBe(true)

@@ -190,10 +190,10 @@ describe('SearchPanel', () => {
     await thenPlaceholderIs(context.wrapper, 'Search albums, artists or tracks…')
   })
 
-  it('centers search bar vertically and horizontally', async (): Promise<void> => {
+  it('pins the search bar to the top', async (): Promise<void> => {
     const context = await whenSearchPanelIsMounted()
 
-    await thenSearchBarIsCentered(context.wrapper)
+    await thenSearchBarIsPinnedToTheTop(context.wrapper)
   })
 
   it('has Apple aesthetic styling', async (): Promise<void> => {
@@ -611,11 +611,14 @@ describe('SearchPanel', () => {
     expect(input.attributes('placeholder')).toBe(text)
   }
 
-  const thenSearchBarIsCentered = async (wrapper: VueWrapper): Promise<void> => {
+  const thenSearchBarIsPinnedToTheTop = async (wrapper: VueWrapper): Promise<void> => {
     const container = wrapper.find('[data-testid="search-container"]')
     expect(container.exists()).toBe(true)
     const column = container.get('[data-testid="search-home"] > div')
-    expect(column.classes()).toEqual(expect.arrayContaining(['m-auto', 'w-full', 'max-w-2xl']))
+    expect(column.classes()).not.toContain('m-auto')
+    expect(column.element.firstElementChild).toBe(
+      container.get('[data-testid="search-field"]').element,
+    )
   }
 
   const thenInputHasSubtleBorder = async (wrapper: VueWrapper): Promise<void> => {

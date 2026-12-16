@@ -77,30 +77,19 @@ const suggestionCountLabel = computed(() => {
   return buildCountLabel(count, t('home.suggestionsOne'), t('home.suggestionsOther'), locale())
 })
 
-const paneClass = computed(() =>
-  showFullResults.value
-    ? 'flex-1 min-h-0 overflow-y-auto px-4 sm:px-6'
-    : 'flex min-h-0 flex-1 flex-col overflow-y-auto px-4 sm:px-6',
-)
-
 const paneEl = useTemplateRef<HTMLDivElement>('paneEl')
 
+// A sticky field would pin a list taller than the pane, leaving its last rows out of reach.
+const isFieldSticky = computed(() => showFullResults.value || !searchStore.hasSuggestions)
+
 watch(
-  showFullResults,
+  [showFullResults, isFieldSticky],
   () => {
     if (paneEl.value !== null) {
       paneEl.value.scrollTop = 0
     }
   },
   { flush: 'post' },
-)
-
-const columnClass = computed(() =>
-  showFullResults.value ? 'w-full py-4' : 'm-auto w-full max-w-2xl py-4',
-)
-
-const searchFieldClass = computed(() =>
-  showFullResults.value ? 'sticky top-0 z-raised mb-2 bg-white py-2' : 'mb-4',
 )
 </script>
 
@@ -110,11 +99,15 @@ const searchFieldClass = computed(() =>
     <h1 v-else class="sr-only">{{ t('nav.search') }}</h1>
     <div
       ref="paneEl"
-      :class="paneClass"
+      class="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6"
       :data-testid="showFullResults ? 'full-results-list' : 'search-home'"
     >
-      <div :class="columnClass">
-        <div data-testid="search-field" :class="searchFieldClass">
+      <div class="py-4">
+        <div
+          data-testid="search-field"
+          class="mb-2 bg-white py-2"
+          :class="{ 'sticky top-0 z-raised': isFieldSticky }"
+        >
           <div class="relative">
             <input
               ref="searchInputEl"

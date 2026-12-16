@@ -140,17 +140,16 @@ describe('SearchPanel — page frame', () => {
     expect(wrapper.get('[data-testid="search-home"]').element.scrollTop).toBe(0)
   })
 
-  it('centres the home column without clipping its top', async () => {
-    const wrapper = await mountPanel('/')
-    const pane = wrapper.get('[data-testid="search-home"]')
+  it.each(MODES)('never centres the column in $mode mode', async ({ path, paneTestId }) => {
+    const wrapper = await mountPanel(path)
 
-    expect(pane.classes()).not.toContain('items-center')
-    expect(pane.classes()).not.toContain('justify-center')
-    expect(wrapper.get('[data-testid="search-home"] > div').classes()).toEqual([
-      'm-auto',
-      'w-full',
-      'max-w-2xl',
-      'py-4',
+    expect(wrapper.get(`[data-testid="${paneTestId}"]`).classes()).toEqual([
+      'min-h-0',
+      'flex-1',
+      'overflow-y-auto',
+      'px-4',
+      'sm:px-6',
     ])
+    expect(wrapper.get(`[data-testid="${paneTestId}"] > div`).classes()).toEqual(['py-4'])
   })
 })

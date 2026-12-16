@@ -290,8 +290,8 @@ test.describe('Phone Layout (375px)', () => {
   })
 
   // Long strings on purpose: the short values in `localTrackSearchResponse` fit
-  // a 390px column with room to spare, which is why nothing here noticed the
-  // chip row hanging past the pane.
+  // a 390px column with room to spare, so a result row that cannot shrink would
+  // go unnoticed.
   const remasteredSearchResponse = {
     tracks: [
       {
