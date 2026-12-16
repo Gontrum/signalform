@@ -51,15 +51,7 @@ const qualityTier = computed((): QualityTier => {
   return 'standard'
 })
 
-// WCAG AA verified color classes. Text color must contrast against the
-// *tinted* background (bg-success/10 / bg-warning/10), not the raw
-// --color-success/--color-warning value — those are vivid, saturated
-// colors that fail contrast (~2.1:1) when used as text on a light tint of
-// themselves. The "-content" tokens (main.css) are darkened variants
-// verified against the actual rendered tint:
-// lossless: text-success-content on bg-success/10 tint ≈ 6.5:1 WCAG AA ✓
-// high:     text-warning-content on bg-warning/10 tint ≈ 6.4:1 WCAG AA ✓
-// standard: text-text-muted on bg-surface-sunken ≈ 7.2:1 WCAG AA ✓
+// Tinted tiers need the "-content" text tokens, see main.css for the reason.
 const badgeClasses = computed((): string => {
   const tierClasses: Record<QualityTier, string> = {
     lossless: 'bg-success/10 text-success-content',

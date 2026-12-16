@@ -4,8 +4,8 @@
  *
  * Hero banner for artist pages. When a hero image URL is provided it renders
  * as a full-bleed background image with a dark gradient overlay so white text
- * stays readable. Without an image it falls back to a plain white background
- * with dark text — callers don't need to know which state is active.
+ * stays readable. Without an image it has no background of its own and the
+ * content uses the text tokens on the surface behind it.
  *
  * The component is a pure layout wrapper; all content (artist name,
  * enrichment stats, similar artists, etc.) is passed via the default slot.

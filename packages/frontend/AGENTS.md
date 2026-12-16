@@ -11,6 +11,12 @@ FCIS rules, structure, and import boundaries: see root `AGENTS.md` and
 - Before implementing any Vue API or composable: fetch current Vue docs via
   context7.
 
+## Colours
+
+Colour classes use the semantic tokens of `src/assets/main.css`
+(`text-text-muted`, not `text-neutral-500`; `bg-surface`, not `bg-white`), because only those have a dark
+value — enforced by `pnpm check:colour-classes`.
+
 ## User-facing text
 
 - Ships `en` and `de`. Every string a user reads or a screen reader speaks

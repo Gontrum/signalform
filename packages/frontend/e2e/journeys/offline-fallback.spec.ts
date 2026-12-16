@@ -8,6 +8,7 @@
  * before going offline).
  */
 import { test, expect } from '@playwright/test'
+import { expectSufficientContrast } from '../helpers/contrast.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 
 test.describe('Service Worker & Offline Fallback', () => {
@@ -48,3 +49,49 @@ test.describe('Service Worker & Offline Fallback', () => {
     await expect(page.locator('[data-testid="main-nav"]')).toBeVisible()
   })
 })
+
+const offlineColours = {
+  light: {
+    background: 'rgb(250, 250, 250)',
+    text: 'rgb(23, 23, 23)',
+    paragraph: 'rgb(115, 115, 115)',
+    buttonBackground: 'rgb(23, 23, 23)',
+    buttonText: 'rgb(255, 255, 255)',
+  },
+  dark: {
+    background: 'rgb(15, 15, 15)',
+    text: 'rgb(245, 245, 245)',
+    paragraph: 'rgb(163, 163, 163)',
+    buttonBackground: 'rgb(245, 245, 245)',
+    buttonText: 'rgb(23, 23, 23)',
+  },
+} as const
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`Offline page colours (${colorScheme})`, () => {
+    test.use({ colorScheme })
+
+    test('follow the system scheme with sufficient contrast', async ({ page }) => {
+      const colours = offlineColours[colorScheme]
+      await page.route(
+        (url: URL) => url.pathname === '/',
+        (route) => route.fulfill({ status: 204 }),
+      )
+      const reloadAttempt = page.waitForRequest(
+        (request) => new URL(request.url()).pathname === '/',
+      )
+      await page.goto('/offline.html')
+      await reloadAttempt
+
+      const offlinePage = page.getByTestId('offline-page')
+      const button = offlinePage.getByRole('button')
+      await expect(page.locator('html')).toHaveCSS('color-scheme', 'light dark')
+      await expect(page.locator('body')).toHaveCSS('background-color', colours.background)
+      await expect(offlinePage.getByRole('heading')).toHaveCSS('color', colours.text)
+      await expect(offlinePage.locator('p')).toHaveCSS('color', colours.paragraph)
+      await expect(button).toHaveCSS('background-color', colours.buttonBackground)
+      await expect(button).toHaveCSS('color', colours.buttonText)
+      await expectSufficientContrast(page, ['<h1>', '<p>', 'id="retry-button"'])
+    })
+  })
+}

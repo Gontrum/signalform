@@ -21,7 +21,7 @@ const {
 const i18nStore = useI18nStore()
 const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
 
-// Same active/inactive treatment as the library filter chips: a filled dark
+// Same active/inactive treatment as the library filter chips: a filled
 // pill, plus the dot below the icon so "on" survives greyscale and colour
 // blindness. The repeat icon additionally swaps glyph for 'track'.
 const MODE_BUTTON_CLASS =

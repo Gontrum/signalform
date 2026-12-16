@@ -1,14 +1,21 @@
 /**
  * WCAG AA Color Contrast Audit (S02/M002)
  *
- * Runs axe-core color-contrast checks on key views using mocked APIs.
+ * Runs axe-core color-contrast checks on key views using mocked APIs, once in
+ * light and once in dark.
  * Requires: pnpm dev running on localhost:3000 (or webServer in playwright.config.ts).
  *
  * axe-core uses real browser computed styles — this is the only reliable way
  * to check color contrast (happy-dom/jsdom don't compute CSS).
  */
-import { test, expect, type Page } from '@playwright/test'
-import AxeBuilder from '@axe-core/playwright'
+import { test, expect } from '@playwright/test'
+import {
+  describeInBothSchemes,
+  dropRequest,
+  expectSufficientContrast,
+  failRequest,
+  playingStatus,
+} from '../helpers/contrast.ts'
 import { openFilterPopover } from '../helpers/libraryFilters.ts'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import {
@@ -100,15 +107,6 @@ const autocompleteWithQuality = {
   query: 'pink',
 }
 
-const playingStatus = {
-  status: 'playing',
-  currentTime: 65,
-  trackDuration: 240,
-  volume: 70,
-  currentTrack: { ...localTrack, duration: 240 },
-  queuePreview: [],
-}
-
 const userWithoutToken = {
   users: [{ id: 'user-ada', name: 'Ada', hasListenBrainzToken: false }],
 }
@@ -121,64 +119,7 @@ const userWithToken = {
 
 const allKeysConfig = { ...listenBrainzConfig, hasFanartKey: true, hasDiscogsToken: true }
 
-const NEUTRAL_600 = 'rgb(82, 82, 82)'
-const ACCENT_50 = 'rgb(239, 246, 255)'
-const ACCENT_600_INSET_RING = /rgb\(37, 99, 235\) 0px 0px 0px 2px inset/
-
-const failRequest = async (page: Page, path: string): Promise<void> => {
-  await page.route(
-    (url: URL) => url.pathname === path,
-    (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: JSON.stringify({ code: 'LMS_UNREACHABLE', message: 'unreachable' }),
-      }),
-  )
-}
-
-const dropRequest = async (page: Page, path: string): Promise<void> => {
-  await page.route(
-    (url: URL) => url.pathname === path,
-    (route) => route.abort(),
-  )
-}
-
-const settle = async (page: Page): Promise<void> => {
-  await page.mouse.move(0, 0)
-  await page.evaluate(async () => {
-    const finite = document
-      .getAnimations()
-      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-    await Promise.allSettled(finite.map((animation) => animation.finished))
-  })
-}
-
-// `measuredTexts` guards against a vacuous pass: axe files text it cannot
-// resolve a background for under "incomplete", not under "violations".
-const expectSufficientContrast = async (
-  page: Page,
-  measuredTexts: readonly string[],
-): Promise<void> => {
-  await settle(page)
-  const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
-
-  const violations = results.violations.flatMap((violation) =>
-    violation.nodes.map((node) => `${node.html} -> ${node.any.map((c) => c.message).join(' ')}`),
-  )
-  expect(violations).toEqual([])
-
-  const measured = results.passes.flatMap((pass) => pass.nodes.map((node) => node.html)).join('\n')
-  const unresolved = results.incomplete
-    .flatMap((check) => check.nodes.map((node) => node.html))
-    .join('\n')
-  for (const text of measuredTexts) {
-    expect(measured).toContain(text)
-    expect(unresolved).not.toContain(text)
-  }
-}
-
-test.describe('WCAG AA Color Contrast', () => {
+describeInBothSchemes('WCAG AA Color Contrast', () => {
   test('search view (home) has no color-contrast violations', async ({ page }) => {
     await setupApiMocks(page, {
       config: listenBrainzConfig,
@@ -215,15 +156,13 @@ test.describe('WCAG AA Color Contrast', () => {
     await page.goto('/queue')
     // waitForLoadState('networkidle') is avoided here: socket.io abort-retries
     // keep the network busy indefinitely when no backend is running in CI.
-    await page.waitForSelector('[data-testid="queue-view"]')
+    await expect(page.getByTestId('queue-track')).toHaveCount(1)
 
-    const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
-
-    expect(results.violations).toEqual([])
+    await expectSufficientContrast(page, ['Queued Track', 'Queue Artist · 4:00'])
   })
 })
 
-test.describe('WCAG AA Color Contrast with data on screen', () => {
+describeInBothSchemes('WCAG AA Color Contrast with data on screen', (colours) => {
   // Tall enough that nothing under test sits outside a scroller's visible area.
   test.use({ viewport: { width: 1280, height: 1200 } })
 
@@ -293,16 +232,16 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
 
     await input.press('ArrowDown')
     await expect(row).toHaveAttribute('aria-selected', 'true')
-    await expect(row).toHaveCSS('background-color', ACCENT_50)
-    await expect(row).toHaveCSS('box-shadow', ACCENT_600_INSET_RING)
+    await expect(row).toHaveCSS('background-color', colours.accentTint)
+    await expect(row).toHaveCSS('box-shadow', colours.accentInsetRing)
     await expectSufficientContrast(page, ['FLAC 16/44.1', 'FLAC 24/96', 'Animals', 'Meddle'])
 
     await input.press('ArrowDown')
     await input.press('ArrowDown')
     await expect(footer).toHaveAttribute('aria-selected', 'true')
     await expect(row).toHaveAttribute('aria-selected', 'false')
-    await expect(footer).toHaveCSS('background-color', ACCENT_50)
-    await expect(footer).toHaveCSS('box-shadow', ACCENT_600_INSET_RING)
+    await expect(footer).toHaveCSS('background-color', colours.accentTint)
+    await expect(footer).toHaveCSS('box-shadow', colours.accentInsetRing)
     await expect(row.getByTestId('quality-badge')).toBeVisible()
     await expectSufficientContrast(page, [await footer.innerText(), 'FLAC 16/44.1', 'FLAC 24/96'])
   })
@@ -325,8 +264,8 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
     ])
 
     const reorder = page.getByTestId('queue-track-reorder')
-    await expect(reorder.nth(1)).toHaveCSS('color', NEUTRAL_600)
-    await expect(reorder.nth(2)).toHaveCSS('color', NEUTRAL_600)
+    await expect(reorder.nth(1)).toHaveCSS('color', colours.textMuted)
+    await expect(reorder.nth(2)).toHaveCSS('color', colours.textMuted)
   })
 
   test('queue in select mode with every row selected', async ({ page }) => {
@@ -584,7 +523,7 @@ test.describe('WCAG AA Color Contrast with data on screen', () => {
   })
 })
 
-test.describe('WCAG AA Color Contrast on a phone', () => {
+describeInBothSchemes('WCAG AA Color Contrast on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
   test('mini player with a failed pause', async ({ page }) => {

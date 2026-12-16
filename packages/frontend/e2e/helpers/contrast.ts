@@ -1,0 +1,96 @@
+import { test, expect, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { localTrack } from './fixtures.ts'
+
+export interface SchemeColours {
+  readonly textMuted: string
+  readonly accentTint: string
+  readonly accentInsetRing: RegExp
+}
+
+const schemeColours = {
+  light: {
+    textMuted: 'rgb(82, 82, 82)',
+    accentTint: 'rgb(239, 246, 255)',
+    accentInsetRing: /rgb\(37, 99, 235\) 0px 0px 0px 2px inset/,
+  },
+  dark: {
+    textMuted: 'rgb(179, 179, 179)',
+    accentTint: 'rgb(30, 42, 68)',
+    accentInsetRing: /rgb\(96, 165, 250\) 0px 0px 0px 2px inset/,
+  },
+} as const satisfies Record<'light' | 'dark', SchemeColours>
+
+export const describeInBothSchemes = (
+  title: string,
+  defineTests: (colours: SchemeColours) => void,
+): void => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test.describe(`${title} (${colorScheme})`, () => {
+      test.use({ colorScheme })
+      defineTests(schemeColours[colorScheme])
+    })
+  }
+}
+
+export const playingStatus = {
+  status: 'playing',
+  currentTime: 65,
+  trackDuration: 240,
+  volume: 70,
+  currentTrack: { ...localTrack, duration: 240 },
+  queuePreview: [],
+}
+
+export const failRequest = async (page: Page, path: string): Promise<void> => {
+  await page.route(
+    (url: URL) => url.pathname === path,
+    (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'LMS_UNREACHABLE', message: 'unreachable' }),
+      }),
+  )
+}
+
+export const dropRequest = async (page: Page, path: string): Promise<void> => {
+  await page.route(
+    (url: URL) => url.pathname === path,
+    (route) => route.abort(),
+  )
+}
+
+const settle = async (page: Page): Promise<void> => {
+  await page.mouse.move(0, 0)
+  await page.evaluate(async () => {
+    const finite = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+    await Promise.allSettled(finite.map((animation) => animation.finished))
+  })
+}
+
+// `measuredTexts` guards against a vacuous pass: axe files text it cannot
+// resolve a background for under "incomplete", not under "violations".
+export const expectSufficientContrast = async (
+  page: Page,
+  measuredTexts: readonly string[],
+): Promise<void> => {
+  await settle(page)
+  const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
+
+  const violations = results.violations.flatMap((violation) =>
+    violation.nodes.map((node) => `${node.html} -> ${node.any.map((c) => c.message).join(' ')}`),
+  )
+  expect(violations).toEqual([])
+
+  const measured = results.passes.flatMap((pass) => pass.nodes.map((node) => node.html)).join('\n')
+  const unresolved = results.incomplete
+    .flatMap((check) => check.nodes.map((node) => node.html))
+    .join('\n')
+  for (const text of measuredTexts) {
+    expect(measured).toContain(text)
+    expect(unresolved).not.toContain(text)
+  }
+}

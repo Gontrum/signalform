@@ -65,7 +65,12 @@ test.describe('Recovery live smoke', () => {
       'content',
       'Signalform Music Player',
     )
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#171717')
+    await expect(
+      page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]'),
+    ).toHaveAttribute('content', '#fafafa')
+    await expect(
+      page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]'),
+    ).toHaveAttribute('content', '#0f0f0f')
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.json')
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
       'href',
