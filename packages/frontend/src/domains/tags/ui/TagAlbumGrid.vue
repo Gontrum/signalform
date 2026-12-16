@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import Banner from '@/ui/Banner.vue'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import QualityBadge from '@/ui/QualityBadge.vue'
@@ -19,6 +20,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (event: 'load-more'): void
+  (event: 'retry'): void
   (event: 'album-click', album: TagAlbum, key: string): void
 }>()
 
@@ -48,13 +50,19 @@ const albumKey = (album: TagAlbum, index: number): string =>
       <LoadingSpinner size="lg" color="accent-400" />
     </div>
 
-    <div
-      v-else-if="status === 'error'"
-      data-testid="error-state"
-      class="py-20 text-center text-neutral-500"
-    >
-      <p class="text-lg">{{ errorMessage }}</p>
-    </div>
+    <Banner v-else-if="status === 'error'" variant="error" class="my-4" data-testid="error-state">
+      {{ errorMessage }}
+      <template #action>
+        <button
+          type="button"
+          data-testid="tag-albums-retry"
+          class="min-h-11 px-2 text-xs font-medium text-error-content underline"
+          @click="emit('retry')"
+        >
+          {{ t('common.tryAgain') }}
+        </button>
+      </template>
+    </Banner>
 
     <div v-else-if="albums.length === 0" data-testid="empty-state" class="py-20">
       <EmptyState :title="t('tags.emptyTitle')" :subtitle="t('tags.emptyDescription')">

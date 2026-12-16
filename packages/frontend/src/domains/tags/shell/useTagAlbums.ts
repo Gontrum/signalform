@@ -21,6 +21,7 @@ type UseTagAlbumsResult = {
   readonly isLoadingMore: Ref<boolean>
   readonly resolvingKey: Ref<string | null>
   readonly loadMore: () => Promise<void>
+  readonly retry: () => Promise<void>
   readonly handleAlbumClick: (album: TagAlbum, key: string) => Promise<void>
 }
 
@@ -46,11 +47,17 @@ export const useTagAlbums = (): UseTagAlbumsResult => {
   // token is no longer current belongs to a tag the user already left.
   const requestRef = { current: 0 }
 
+  // Paging runs over Discogs candidates, not over the albums that survived the
+  // server's availability filter, so the next offset is the candidate count —
+  // not `albums.value.length`.
+  const candidateOffsetRef = { current: 0 }
+
   const loadFirstPage = async (): Promise<void> => {
     requestRef.current += 1
     const token = requestRef.current
     const tag = tagId.value
 
+    candidateOffsetRef.current = 0
     albums.value = []
     hasMore.value = false
     isLoadingMore.value = false
@@ -82,10 +89,13 @@ export const useTagAlbums = (): UseTagAlbumsResult => {
     status.value = 'success'
   }
 
-  // Paging runs over Discogs candidates, not over the albums that survived the
-  // server's availability filter, so the next offset is the candidate count —
-  // not `albums.value.length`.
-  const candidateOffsetRef = { current: 0 }
+  const retry = async (): Promise<void> => {
+    if (status.value === 'loading' || isLoadingMore.value) {
+      return
+    }
+
+    await loadFirstPage()
+  }
 
   const loadMore = async (): Promise<void> => {
     const tag = tagId.value
@@ -159,7 +169,6 @@ export const useTagAlbums = (): UseTagAlbumsResult => {
   watch(
     [tagId, text],
     () => {
-      candidateOffsetRef.current = 0
       void loadFirstPage()
     },
     { immediate: true },
@@ -173,6 +182,7 @@ export const useTagAlbums = (): UseTagAlbumsResult => {
     isLoadingMore,
     resolvingKey,
     loadMore,
+    retry,
     handleAlbumClick,
   }
 }

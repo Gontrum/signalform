@@ -90,10 +90,10 @@ describe('TagAlbumGrid — translated visible text', () => {
   it('shows the missing Discogs-token hint in both languages', () => {
     const errorProps: GridOverrides = { status: 'error', errorKind: 'discogs-config', albums: [] }
 
-    expect(mountGrid('en', errorProps).get('[data-testid="error-state"]').text()).toBe(
+    expect(mountGrid('en', errorProps).get('[data-testid="error-state"] p').text()).toBe(
       'Add a Discogs token in Settings to load albums.',
     )
-    expect(mountGrid('de', errorProps).get('[data-testid="error-state"]').text()).toBe(
+    expect(mountGrid('de', errorProps).get('[data-testid="error-state"] p').text()).toBe(
       'Trage in den Einstellungen einen Discogs-Token ein.',
     )
   })
@@ -101,11 +101,20 @@ describe('TagAlbumGrid — translated visible text', () => {
   it('shows the Discogs-unreachable error text in both languages', () => {
     const errorProps: GridOverrides = { status: 'error', errorKind: 'discogs', albums: [] }
 
-    expect(mountGrid('en', errorProps).get('[data-testid="error-state"]').text()).toBe(
+    expect(mountGrid('en', errorProps).get('[data-testid="error-state"] p').text()).toBe(
       'Discogs is unreachable — please try again.',
     )
-    expect(mountGrid('de', errorProps).get('[data-testid="error-state"]').text()).toBe(
+    expect(mountGrid('de', errorProps).get('[data-testid="error-state"] p').text()).toBe(
       'Discogs nicht erreichbar — bitte erneut versuchen.',
     )
+  })
+
+  it.each([
+    ['en', 'Try Again'],
+    ['de', 'Erneut versuchen'],
+  ] as const)('labels the retry button in %s', (language, label) => {
+    const wrapper = mountGrid(language, { status: 'error', errorKind: 'discogs', albums: [] })
+
+    expect(wrapper.get('[data-testid="tag-albums-retry"]').text()).toBe(label)
   })
 })

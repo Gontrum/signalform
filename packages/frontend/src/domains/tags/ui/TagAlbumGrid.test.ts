@@ -167,7 +167,7 @@ describe('TagAlbumGrid', () => {
   it('shows the Discogs error message instead of the grid', () => {
     const wrapper = mountGrid({ status: 'error', errorKind: 'discogs', albums: [] })
 
-    expect(wrapper.find('[data-testid="error-state"]').text()).toBe(
+    expect(wrapper.find('[data-testid="error-state"] p').text()).toBe(
       'Discogs is unreachable — please try again.',
     )
     expect(wrapper.find('[data-testid="tag-albums-grid"]').exists()).toBe(false)
@@ -176,9 +176,33 @@ describe('TagAlbumGrid', () => {
   it('shows the generic error message for any other failure', () => {
     const wrapper = mountGrid({ status: 'error', errorKind: 'other', albums: [] })
 
-    expect(wrapper.find('[data-testid="error-state"]').text()).toBe(
+    expect(wrapper.find('[data-testid="error-state"] p').text()).toBe(
       'This could not be loaded — please try again.',
     )
+  })
+
+  it.each(['discogs', 'discogs-config', 'other'] as const)(
+    'announces the %s error and emits retry once per click',
+    async (errorKind) => {
+      const wrapper = mountGrid({ status: 'error', errorKind, albums: [] })
+
+      expect(wrapper.get('[data-testid="error-state"]').attributes('role')).toBe('alert')
+
+      await wrapper.get('[data-testid="tag-albums-retry"]').trigger('click')
+
+      expect(wrapper.emitted('retry')).toEqual([[]])
+    },
+  )
+
+  it.each<readonly [string, Partial<GridProps>, string]>([
+    ['loading', { status: 'loading', albums: [] }, 'loading-state'],
+    ['empty', { albums: [] }, 'empty-state'],
+    ['success', {}, 'tag-albums-grid'],
+  ])('offers no retry in the %s state', (_state, overrides, shownTestId) => {
+    const wrapper = mountGrid(overrides)
+
+    expect(wrapper.find(`[data-testid="${shownTestId}"]`).exists()).toBe(true)
+    expect(wrapper.find('[data-testid="tag-albums-retry"]').exists()).toBe(false)
   })
 
   it('shows the empty state when the page carries no album', () => {

@@ -33,6 +33,7 @@ const TagAlbumsHarness = defineComponent({
       isLoadingMore,
       resolvingKey,
       loadMore,
+      retry,
       handleAlbumClick,
     } = useTagAlbums()
 
@@ -45,6 +46,7 @@ const TagAlbumsHarness = defineComponent({
         isLoadingMore: isLoadingMore.value,
         resolvingKey: resolvingKey.value,
         onLoadMore: () => void loadMore(),
+        onRetry: () => void retry(),
         onAlbumClick: (album: TagAlbum, key: string) => void handleAlbumClick(album, key),
       })
   },
@@ -104,6 +106,14 @@ const mountHarness = async (initialPath = '/?tag=qsound'): Promise<MountedHarnes
 
 const firstCard = (wrapper: VueWrapper): Omit<DOMWrapper<Element>, 'exists'> =>
   wrapper.get('[data-testid="tag-album-card"]')
+
+const albumTitles = (wrapper: VueWrapper): readonly string[] =>
+  wrapper.findAll('[data-testid="tag-album-title"]').map((el) => el.text())
+
+const clickRetry = async (wrapper: VueWrapper): Promise<void> => {
+  await wrapper.get('[data-testid="tag-albums-retry"]').trigger('click')
+  await flushPromises()
+}
 
 const deferred = <T>(): {
   readonly promise: Promise<T>
@@ -227,7 +237,7 @@ describe('useTagAlbums', () => {
 
     const { wrapper } = await mountHarness()
 
-    expect(wrapper.find('[data-testid="error-state"]').text()).toBe(
+    expect(wrapper.find('[data-testid="error-state"] p').text()).toBe(
       'Discogs is unreachable — please try again.',
     )
     expect(wrapper.find('[data-testid="tag-albums-grid"]').exists()).toBe(false)
@@ -299,5 +309,118 @@ describe('useTagAlbums', () => {
 
     expect(firstCard(wrapper).attributes('aria-busy')).toBe('false')
     expect(firstCard(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  describe('retry', () => {
+    it('requests the same tag and text from the start and shows the albums', async () => {
+      mockGetTagAlbumsPage
+        .mockResolvedValueOnce(err(discogsError))
+        .mockResolvedValueOnce(ok(page()))
+
+      const { wrapper } = await mountHarness('/?tag=sacd&q=coltrane')
+      await clickRetry(wrapper)
+
+      expect(mockGetTagAlbumsPage.mock.calls).toEqual([
+        ['sacd', 'coltrane', 0, 12],
+        ['sacd', 'coltrane', 0, 12],
+      ])
+      expect(albumTitles(wrapper)).toEqual(['The Immaculate Collection', 'The Soul Cages'])
+      expect(wrapper.find('[data-testid="error-state"]').exists()).toBe(false)
+    })
+
+    it('shows the error kind of the second failure', async () => {
+      mockGetTagAlbumsPage
+        .mockResolvedValueOnce(err(discogsError))
+        .mockResolvedValueOnce(err({ ...discogsError, code: 'DISCOGS_NOT_CONFIGURED' }))
+
+      const { wrapper } = await mountHarness()
+      await clickRetry(wrapper)
+
+      expect(wrapper.get('[data-testid="error-state"] p').text()).toBe(
+        'Add a Discogs token in Settings to load albums.',
+      )
+    })
+
+    it('shows loading while the retry is in flight', async () => {
+      const pending = deferred<unknown>()
+      mockGetTagAlbumsPage
+        .mockResolvedValueOnce(err(discogsError))
+        .mockReturnValueOnce(pending.promise)
+
+      const { wrapper } = await mountHarness()
+      await clickRetry(wrapper)
+
+      expect(wrapper.find('[data-testid="loading-state"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="error-state"]').exists()).toBe(false)
+
+      pending.resolve(ok(page()))
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="loading-state"]').exists()).toBe(false)
+      expect(albumTitles(wrapper)).toEqual(['The Immaculate Collection', 'The Soul Cages'])
+    })
+
+    it('sends one request for two quick retries', async () => {
+      const pending = deferred<unknown>()
+      mockGetTagAlbumsPage.mockResolvedValueOnce(err(discogsError)).mockReturnValue(pending.promise)
+
+      const { wrapper } = await mountHarness()
+      const button = wrapper.get('[data-testid="tag-albums-retry"]')
+      await Promise.all([button.trigger('click'), button.trigger('click')])
+      await flushPromises()
+
+      expect(mockGetTagAlbumsPage).toHaveBeenCalledTimes(2)
+
+      pending.resolve(ok(page()))
+      await flushPromises()
+
+      expect(albumTitles(wrapper)).toEqual(['The Immaculate Collection', 'The Soul Cages'])
+    })
+
+    it('continues paging from the second page after a successful retry', async () => {
+      mockGetTagAlbumsPage
+        .mockResolvedValueOnce(ok(page({ hasMore: true })))
+        .mockResolvedValueOnce(ok(page({ hasMore: true })))
+        .mockResolvedValueOnce(err(discogsError))
+        .mockResolvedValueOnce(ok(page({ albums: [tidalAlbum], hasMore: true })))
+        .mockResolvedValueOnce(ok(page({ albums: [localAlbum] })))
+
+      const { wrapper, router } = await mountHarness('/?tag=sacd')
+      await wrapper.get('[data-testid="tag-albums-load-more"]').trigger('click')
+      await flushPromises()
+      await router.push('/?tag=hdcd')
+      await flushPromises()
+      await clickRetry(wrapper)
+      await wrapper.get('[data-testid="tag-albums-load-more"]').trigger('click')
+      await flushPromises()
+
+      expect(mockGetTagAlbumsPage.mock.calls).toEqual([
+        ['sacd', '', 0, 12],
+        ['sacd', '', 12, 12],
+        ['hdcd', '', 0, 12],
+        ['hdcd', '', 0, 12],
+        ['hdcd', '', 12, 12],
+      ])
+      expect(albumTitles(wrapper)).toEqual(['The Soul Cages', 'The Immaculate Collection'])
+    })
+
+    it('drops a retry response that arrives after the tag changed', async () => {
+      const pending = deferred<unknown>()
+      mockGetTagAlbumsPage
+        .mockResolvedValueOnce(err(discogsError))
+        .mockReturnValueOnce(pending.promise)
+        .mockResolvedValueOnce(ok(page({ albums: [localAlbum] })))
+
+      const { wrapper, router } = await mountHarness('/?tag=sacd')
+      await clickRetry(wrapper)
+      await router.push('/?tag=hdcd')
+      await flushPromises()
+
+      pending.resolve(ok(page({ albums: [tidalAlbum], hasMore: true })))
+      await flushPromises()
+
+      expect(albumTitles(wrapper)).toEqual(['The Immaculate Collection'])
+      expect(wrapper.find('[data-testid="tag-albums-load-more"]').exists()).toBe(false)
+    })
   })
 })

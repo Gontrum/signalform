@@ -82,6 +82,7 @@ const {
   isLoadingMore: tagIsLoadingMore,
   resolvingKey: tagResolvingKey,
   loadMore: loadMoreTagAlbums,
+  retry: retryTagAlbums,
   handleAlbumClick: handleTagAlbumClick,
 } = useTagAlbums()
 
@@ -323,6 +324,7 @@ const searchFieldClass = computed(() =>
             :is-loading-more="tagIsLoadingMore"
             :resolving-key="tagResolvingKey"
             @load-more="loadMoreTagAlbums"
+            @retry="retryTagAlbums"
             @album-click="handleTagAlbumClick"
           />
 
