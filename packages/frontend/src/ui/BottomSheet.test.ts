@@ -81,6 +81,17 @@ describe('BottomSheet — rendering', () => {
 
     wrapper.unmount()
   })
+
+  it('starts with the header row that holds the title and the close button', async () => {
+    const wrapper = mountSheet()
+    await open(wrapper)
+
+    const firstChild = panelOf(wrapper).firstElementChild
+    expect(firstChild?.querySelector('h2')?.textContent).toBe('Sort & filter')
+    expect(firstChild?.querySelector('[data-testid="bottom-sheet-close"]')).not.toBeNull()
+
+    wrapper.unmount()
+  })
 })
 
 describe('BottomSheet — closing', () => {

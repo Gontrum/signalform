@@ -109,8 +109,6 @@ const handleKeydown = (event: KeyboardEvent): void => {
       class="relative max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white px-4 pb-8 pt-3 shadow-lg focus:outline-none"
       @keydown="handleKeydown"
     >
-      <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-200" aria-hidden="true" />
-
       <div class="mb-3 flex items-center justify-between gap-3">
         <h2 :id="titleId" class="text-base font-semibold text-neutral-900">{{ title }}</h2>
         <button
