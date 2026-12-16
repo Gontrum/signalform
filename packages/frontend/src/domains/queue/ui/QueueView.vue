@@ -515,8 +515,8 @@ watch([currentTrackKey, isLoading], async ([key, loading], [previousKey]) => {
                 >
                   <div class="min-w-0">
                     <p
-                      class="truncate text-[15px] font-medium text-text"
-                      :class="{ 'text-accent-strong': track.isCurrent }"
+                      class="truncate text-[15px] font-medium"
+                      :class="track.isCurrent ? 'text-accent-strong' : 'text-text'"
                     >
                       {{ track.title }}
                     </p>

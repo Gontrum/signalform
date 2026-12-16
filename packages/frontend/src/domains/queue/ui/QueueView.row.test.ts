@@ -202,6 +202,20 @@ describe('QueueView – track row', () => {
     expect(textColours(artistLine?.classes())).toEqual([colour])
   })
 
+  it.each([
+    { row: 'normal', index: NORMAL_ROW, colour: 'text-text' },
+    { row: 'current', index: CURRENT_ROW, colour: 'text-accent-strong' },
+    { row: 'radio', index: RADIO_ROW, colour: 'text-text' },
+  ])('colours the title of a $row row only $colour', async ({ index, colour }) => {
+    const wrapper = await mountQueue()
+    const title = rowAt(wrapper, index).get('[data-testid="queue-track-jump"] p')
+
+    expect(title.text()).toBe(tracks[index]?.title)
+    expect(
+      title.classes().filter((name) => name === 'text-text' || name === 'text-accent-strong'),
+    ).toEqual([colour])
+  })
+
   it('toggles a track once when the area around its checkbox is tapped', async () => {
     const wrapper = await mountQueue()
     await enterSelectMode(wrapper)
