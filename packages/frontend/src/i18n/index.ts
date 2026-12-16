@@ -234,10 +234,13 @@ export type MessageKey =
   | 'settings.discoverySlider'
   | 'settings.discoveryComfort'
   | 'settings.discoveryNew'
+  | 'home.radioHeading'
   | 'home.personalRadio'
+  | 'home.personalRadioDescription'
   | 'home.personalRadioStarting'
   | 'home.personalRadioError'
   | 'home.lovedRadio'
+  | 'home.lovedRadioDescription'
   | 'home.lovedRadioStarting'
   | 'home.lovedRadioError'
   | 'sleepTimer.label'
@@ -667,10 +670,13 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.discoverySlider': 'Comfort ↔ Discovery',
     'settings.discoveryComfort': 'Only familiar',
     'settings.discoveryNew': 'Only new',
+    'home.radioHeading': 'Radio',
     'home.personalRadio': 'Personal Radio',
+    'home.personalRadioDescription': 'Music that fits what you listen to',
     'home.personalRadioStarting': 'Starting…',
     'home.personalRadioError': 'Could not start Personal Radio',
     'home.lovedRadio': 'Loved Tracks Radio',
+    'home.lovedRadioDescription': 'Your loved tracks in random order',
     'home.lovedRadioStarting': 'Starting…',
     'home.lovedRadioError': 'Could not start Loved Tracks Radio',
     'sleepTimer.label': 'Sleep timer',
@@ -1114,10 +1120,13 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'settings.discoverySlider': 'Komfort ↔ Entdeckung',
     'settings.discoveryComfort': 'Nur Bekanntes',
     'settings.discoveryNew': 'Nur Neues',
+    'home.radioHeading': 'Radio',
     'home.personalRadio': 'Persönliches Radio',
+    'home.personalRadioDescription': 'Musik passend zu dem, was du hörst',
     'home.personalRadioStarting': 'Wird gestartet…',
     'home.personalRadioError': 'Persönliches Radio konnte nicht gestartet werden',
     'home.lovedRadio': 'Lieblingstitel-Radio',
+    'home.lovedRadioDescription': 'Deine Lieblingstitel in zufälliger Folge',
     'home.lovedRadioStarting': 'Wird gestartet…',
     'home.lovedRadioError': 'Lieblingstitel-Radio konnte nicht gestartet werden',
     'sleepTimer.label': 'Sleep-Timer',

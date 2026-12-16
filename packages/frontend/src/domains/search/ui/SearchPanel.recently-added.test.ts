@@ -84,7 +84,7 @@ describe('SearchPanel — recently added albums', () => {
     vi.useRealTimers()
   })
 
-  it('shows the row between the field and the radio buttons', async () => {
+  it('shows the row between the field and the radio cards', async () => {
     const { wrapper } = await mountPanel()
 
     expect(wrapper.findAll(ALBUM)).toHaveLength(2)

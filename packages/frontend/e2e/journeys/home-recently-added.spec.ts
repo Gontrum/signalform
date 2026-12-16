@@ -154,7 +154,7 @@ for (const { width, height, visibleTiles, libraryTab, searchTab } of [
       await page.goto('/')
       await expect(page.getByTestId('recently-added-placeholders')).toBeVisible()
       const radio = page.getByTestId('personal-radio-button')
-      await expect(radio).toHaveText('Persönliches Radio')
+      await expect(radio).toHaveAccessibleName('Persönliches Radio')
       const placeholder = await boxOf(page.getByTestId('recently-added-placeholder').nth(1))
       const before = await boxOf(radio)
       await expectNoInnerHorizontalOverflow(page, 'home while loading')

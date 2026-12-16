@@ -16,6 +16,7 @@ import { setupApiMocks } from '../helpers/mockApi.ts'
 import {
   populatedAutocompleteResponse,
   emptyAutocompleteResponse,
+  listenBrainzConfig,
   localTrack,
   populatedSearchResponse,
   recentlyAddedAlbumsResponse,
@@ -56,6 +57,7 @@ for (const breakpoint of breakpoints) {
             ? {
                 autocomplete: populatedAutocompleteResponse,
                 libraryAlbums: recentlyAddedAlbumsResponse,
+                config: listenBrainzConfig,
               }
             : {}),
           ...(isNowPlayingRoute ? { playbackStatus: playingStatusWithProgressResponse } : {}),
@@ -83,6 +85,7 @@ for (const breakpoint of breakpoints) {
           await expect(page.getByTestId('recently-added-album')).toHaveCount(
             recentlyAddedAlbumsResponse.albums.length,
           )
+          await expect(page.getByTestId('loved-radio-button')).toBeVisible()
           const homeResults = await analyzeA11y(page)
           expect(homeResults.violations).toEqual([])
 

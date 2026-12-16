@@ -180,16 +180,34 @@ const expectSufficientContrast = async (
 
 test.describe('WCAG AA Color Contrast', () => {
   test('search view (home) has no color-contrast violations', async ({ page }) => {
-    await setupApiMocks(page, { libraryAlbums: recentlyAddedAlbumsResponse })
+    await setupApiMocks(page, {
+      config: listenBrainzConfig,
+      libraryAlbums: recentlyAddedAlbumsResponse,
+    })
     await page.goto('/')
     await page.waitForSelector('[data-testid="search-input"]')
     await expect(page.getByTestId('recently-added-album').first()).toBeVisible()
+    await expect(page.getByTestId('loved-radio-button')).toBeVisible()
 
     await expectSufficientContrast(page, [
       'Recently added',
       recentlyAddedAlbumsResponse.albums[0]!.title,
       recentlyAddedAlbumsResponse.albums[0]!.artist,
+      'Personal Radio',
+      'Music that fits what you listen to',
+      'Loved Tracks Radio',
+      'Your loved tracks in random order',
     ])
+  })
+
+  test('search view (home) with the ListenBrainz hint has no color-contrast violations', async ({
+    page,
+  }) => {
+    await setupApiMocks(page, { config: { personalRadioEnabled: true } })
+    await page.goto('/')
+    await expect(page.getByTestId('radio-profile-listenbrainz-hint')).toBeVisible()
+
+    await expectSufficientContrast(page, ['data-testid="radio-profile-listenbrainz-hint"'])
   })
 
   test('queue view has no color-contrast violations', async ({ page }) => {

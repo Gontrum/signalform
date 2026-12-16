@@ -158,7 +158,7 @@ test.describe('Toast on a phone (375px)', () => {
     await expect(toast).toHaveText('Persönliches Radio konnte nicht gestartet werden')
     await expect(toast).toBeInViewport({ ratio: 1 })
     await expect(button).toBeEnabled()
-    await expect(button).toHaveText('Persönliches Radio')
+    await expect(button).toHaveAccessibleName('Persönliches Radio')
   })
 })
 

@@ -45,7 +45,7 @@ export const useHomeScrollMemory = ({
 
   watch(isHomeShown, markTouched)
 
-  // The radio buttons wait for the config; before them the pane is too short to scroll that far.
+  // The radio section waits for the config; before it the pane is too short to scroll that far.
   watch(
     isContentComplete,
     () => {

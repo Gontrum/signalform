@@ -118,9 +118,9 @@ for (const viewport of [
   })
 }
 
-for (const { width, height, overflows } of [
-  { width: 375, height: 500, overflows: false },
-  { width: 667, height: 375, overflows: true },
+for (const { width, height } of [
+  { width: 375, height: 500 },
+  { width: 667, height: 375 },
 ] as const) {
   test.describe(`search home at ${String(width)}x${String(height)} with the mini player`, () => {
     test.use({ viewport: { width, height } })
@@ -130,9 +130,7 @@ for (const { width, height, overflows } of [
       await expect(page.getByTestId('mini-player')).toBeVisible()
       const pane = page.getByTestId('search-home')
       const scrolled = await scrollToEnd(pane)
-      if (overflows) {
-        expect(scrolled).toBeGreaterThan(16)
-      }
+      expect(scrolled).toBeGreaterThan(16)
 
       const paneBox = await boxOf(pane)
       const field = page.getByTestId('search-field')

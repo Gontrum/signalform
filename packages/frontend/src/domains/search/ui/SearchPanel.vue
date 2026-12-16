@@ -7,6 +7,7 @@ import EmptyState from '@/ui/EmptyState.vue'
 import AutocompleteDropdown from './AutocompleteDropdown.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
+import RadioCards from './RadioCards.vue'
 import RecentlyAddedRow from './RecentlyAddedRow.vue'
 import SearchResultsList from './SearchResultsList.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
@@ -242,39 +243,15 @@ watch(
           {{ suggestionCountLabel }}
         </div>
 
-        <!-- Personal Radio — only shown when feature is enabled in settings -->
-        <div
+        <RadioCards
           v-if="!showFullResults && personalRadioEnabled"
-          class="mt-6 flex flex-col items-center gap-2"
-        >
-          <p
-            v-if="showProfileListenBrainzHint"
-            class="max-w-sm text-center text-xs text-neutral-500"
-            data-testid="radio-profile-listenbrainz-hint"
-          >
-            {{ t(listenBrainzHintKey) }}
-          </p>
-          <template v-if="personalRadioAvailable">
-            <button
-              type="button"
-              data-testid="personal-radio-button"
-              :disabled="personalRadioLoading"
-              :class="BUTTON_SECONDARY_CLASS"
-              @click="handlePersonalRadioStart"
-            >
-              {{ personalRadioLoading ? t('home.personalRadioStarting') : t('home.personalRadio') }}
-            </button>
-            <button
-              type="button"
-              data-testid="loved-radio-button"
-              :disabled="lovedRadioLoading"
-              :class="BUTTON_SECONDARY_CLASS"
-              @click="startLovedRadioMode"
-            >
-              {{ lovedRadioLoading ? t('home.lovedRadioStarting') : t('home.lovedRadio') }}
-            </button>
-          </template>
-        </div>
+          :is-available="personalRadioAvailable"
+          :is-personal-starting="personalRadioLoading"
+          :is-loved-starting="lovedRadioLoading"
+          :hint-key="showProfileListenBrainzHint ? listenBrainzHintKey : undefined"
+          @start-personal="handlePersonalRadioStart"
+          @start-loved="startLovedRadioMode"
+        />
 
         <template v-if="showFullResults">
           <!-- Tidal Unavailable Warning -->

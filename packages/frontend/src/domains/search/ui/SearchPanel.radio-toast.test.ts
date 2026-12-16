@@ -118,15 +118,16 @@ describe('SearchPanel — toast after a failed radio start', () => {
         vi.fn(() => request.promise),
       )
       const radioButton = wrapper.get(`[data-testid="${button}"]`)
+      const title = radioButton.get('[data-testid="radio-card-title"]')
 
       await radioButton.trigger('click')
-      expect(radioButton.text()).toBe('Starting…')
+      expect(title.text()).toBe('Starting…')
       expect(radioButton.attributes('disabled')).toBeDefined()
       request.reject(new TypeError('Failed to fetch'))
       await flushPromises()
 
       expect(useToastStore().current).toMatchObject({ message, variant: 'error' })
-      expect(radioButton.text()).toBe(label)
+      expect(title.text()).toBe(label)
       expect(radioButton.attributes('disabled')).toBeUndefined()
     },
   )
