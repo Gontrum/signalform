@@ -1,21 +1,10 @@
 import type { QueueTrack } from '@signalform/shared'
-import type { QueueAutoScrollConfig, QueueDropPosition, QueueMutationError } from './types'
+import type { QueueAutoScrollConfig, QueueDropPosition } from './types'
 
 export const getQueueEntryKey = (track: QueueTrack): string => `${track.position}:${track.id}`
 
 export const getQueueOrder = (tracks: readonly QueueTrack[]): string =>
   tracks.map(getQueueEntryKey).join('\n')
-
-export const mapQueueMutationError = (
-  error: QueueMutationError,
-  fallbackMessage: string,
-): string => {
-  if (error.type === 'VALIDATION_ERROR' || error.type === 'SERVER_ERROR') {
-    return error.message
-  }
-
-  return fallbackMessage
-}
 
 export const getCurrentQueueTrack = (tracks: readonly QueueTrack[]): QueueTrack | null =>
   tracks.find((track) => track.isCurrent) ?? null

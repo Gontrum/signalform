@@ -1,4 +1,4 @@
-import type { BaseApiError, ValidationError } from '@/domains/shared/core/api-errors'
+import { createActionErrorMessage, type ActionError } from '@/domains/shared/core/error-messages'
 import type { MessageKey } from '@/i18n'
 import type { SourceTranslator } from '@/utils/sourceInfo'
 
@@ -14,8 +14,6 @@ type PlaybackOperation =
   | 'shuffle'
   | 'repeat'
 
-type PlaybackError = BaseApiError | ValidationError
-
 const ACTION_KEYS: Readonly<Record<PlaybackOperation, MessageKey>> = {
   play: 'nowPlaying.error.action.play',
   next: 'nowPlaying.error.action.next',
@@ -29,40 +27,8 @@ const ACTION_KEYS: Readonly<Record<PlaybackOperation, MessageKey>> = {
   repeat: 'nowPlaying.error.action.repeat',
 }
 
-const getServerReasonKey = (message: string): MessageKey => {
-  if (message.includes('Cannot connect to music server')) {
-    return 'nowPlaying.error.reason.unreachable'
-  }
-
-  if (message.includes('did not respond')) {
-    return 'nowPlaying.error.reason.timeout'
-  }
-
-  return 'nowPlaying.error.reason.failed'
-}
-
-const getReasonKey = (error: PlaybackError): MessageKey => {
-  switch (error.type) {
-    case 'TIMEOUT_ERROR':
-      return 'nowPlaying.error.reason.timeout'
-    case 'NETWORK_ERROR':
-      return 'nowPlaying.error.reason.network'
-    case 'SERVER_ERROR':
-      return getServerReasonKey(error.message)
-    case 'VALIDATION_ERROR':
-      return 'nowPlaying.error.reason.invalidRequest'
-    case 'ABORT_ERROR':
-      return 'nowPlaying.error.reason.cancelled'
-    default:
-      return 'nowPlaying.error.reason.retry'
-  }
-}
-
 export const createPlaybackErrorMessage = (
   t: SourceTranslator,
-  error: PlaybackError,
+  error: ActionError,
   operation: PlaybackOperation = 'play',
-): string =>
-  t('nowPlaying.error.message')
-    .replace('{action}', t(ACTION_KEYS[operation]))
-    .replace('{reason}', t(getReasonKey(error)))
+): string => createActionErrorMessage(t, error, ACTION_KEYS[operation])

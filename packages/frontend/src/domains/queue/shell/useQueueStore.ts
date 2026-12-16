@@ -6,6 +6,7 @@ import { useI18nStore } from '@/app/i18nStore'
 import { useToastStore } from '@/app/toastStore'
 import { useWebSocket } from '@/app/useWebSocket'
 import type { MessageKey } from '@/i18n'
+import type { SourceTranslator } from '@/utils/sourceInfo'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import {
   getQueue,
@@ -22,9 +23,10 @@ import {
   getCurrentQueueTrack,
   getQueueOrder,
   getUpcomingQueueTracks,
-  mapQueueMutationError,
   reorderQueueTracks,
 } from '../core/service'
+import { createQueueErrorMessage, type QueueOperation } from '../core/error-messages'
+import type { QueueMutationError } from '../core/types'
 
 type QueueStoreSnapshot = {
   readonly tracks: readonly QueueTrack[]
@@ -42,7 +44,15 @@ type SupersededQueue = {
   readonly expiresAt: number
 }
 
+type QueueFailure = {
+  readonly error: QueueMutationError
+  readonly operation: QueueOperation
+}
+
 const LATE_ECHO_WINDOW_MS = 2000
+
+const describeFailure = (t: SourceTranslator, failure: QueueFailure | undefined): string | null =>
+  failure === undefined ? null : createQueueErrorMessage(t, failure.error, failure.operation)
 
 export const useQueueStore = defineStore('queue', () => {
   const i18nStore = useI18nStore()
@@ -52,15 +62,15 @@ export const useQueueStore = defineStore('queue', () => {
 
   const tracks = ref<readonly QueueTrack[]>([])
   const isLoading = ref(false)
-  const error = ref<string | null>(null)
+  const loadFailure = shallowRef<QueueFailure>()
   const jumpFailed = ref(false)
   const isJumping = ref(false)
   const removeBusyTrackId = ref<string | null>(null)
   const reorderBusyTrackId = ref<string | null>(null)
-  const lastMutationError = ref<string | null>(null)
+  const mutationFailure = shallowRef<QueueFailure>()
   const isRadioMode = ref(false)
   const isRadioModeUpdating = ref(false)
-  const radioModeError = ref<string | null>(null)
+  const radioModeFailure = shallowRef<QueueFailure>()
   const radioBoundaryIndex = ref<number | null>(null)
   const radioUnavailableMessage = ref<string | null>(null)
   const pendingQueueRefresh = ref(false)
@@ -79,6 +89,9 @@ export const useQueueStore = defineStore('queue', () => {
   // Derived rather than stored: a sentence written into a ref when the jump
   // failed would keep the language that was active at that moment.
   const jumpError = computed<string | null>(() => (jumpFailed.value ? t('queue.jumpFailed') : null))
+  const error = computed(() => describeFailure(t, loadFailure.value))
+  const lastMutationError = computed(() => describeFailure(t, mutationFailure.value))
+  const radioModeError = computed(() => describeFailure(t, radioModeFailure.value))
   const currentTrack = computed(() => getCurrentQueueTrack(tracks.value))
   const upcomingTracks = computed(() => getUpcomingQueueTracks(tracks.value))
   const selectedCount = computed(() => selectedTrackIds.value.size)
@@ -139,7 +152,7 @@ export const useQueueStore = defineStore('queue', () => {
     radioBoundaryIndex.value = payload.radioBoundaryIndex ?? null
     removeBusyTrackId.value = null
     reorderBusyTrackId.value = null
-    lastMutationError.value = null
+    mutationFailure.value = undefined
   }
 
   const applyQueueSnapshot = (snapshot: QueueStoreSnapshot): void => {
@@ -154,7 +167,7 @@ export const useQueueStore = defineStore('queue', () => {
   const resetMutationState = (): void => {
     removeBusyTrackId.value = null
     reorderBusyTrackId.value = null
-    lastMutationError.value = null
+    mutationFailure.value = undefined
   }
 
   const commitQueueSnapshot = (snapshot: QueueStoreSnapshot): void => {
@@ -188,9 +201,9 @@ export const useQueueStore = defineStore('queue', () => {
       if (result.ok) {
         advanceQueueSyncTimestamp()
         applyQueueSnapshot(result.value)
-        error.value = null
+        loadFailure.value = undefined
       } else {
-        error.value = result.error.message
+        loadFailure.value = { error: result.error, operation: 'load' }
       }
 
       if (pendingQueueRefresh.value) {
@@ -290,7 +303,7 @@ export const useQueueStore = defineStore('queue', () => {
     const { url } = tracks.value[trackIndex] ?? {}
     removeBusyTrackId.value = trackId
     isRemovalPending.value = true
-    lastMutationError.value = null
+    mutationFailure.value = undefined
 
     const result = await apiRemoveFromQueue(trackIndex)
     isRemovalPending.value = false
@@ -309,7 +322,7 @@ export const useQueueStore = defineStore('queue', () => {
 
     if (!result.ok) {
       removeBusyTrackId.value = null
-      lastMutationError.value = mapQueueMutationError(result.error, 'Failed to remove track')
+      mutationFailure.value = { error: result.error, operation: 'remove' }
       await fetchQueue()
     }
   }
@@ -331,7 +344,7 @@ export const useQueueStore = defineStore('queue', () => {
     const optimisticTracks = reorderQueueTracks(tracks.value, fromIndex, toIndex)
 
     reorderBusyTrackId.value = trackId
-    lastMutationError.value = null
+    mutationFailure.value = undefined
     hasPendingQueueMutationSync.value = true
     applyQueueSnapshot({
       tracks: optimisticTracks,
@@ -355,7 +368,7 @@ export const useQueueStore = defineStore('queue', () => {
     if (!result.ok) {
       applyQueueSnapshot(previousSnapshot)
       hasPendingQueueMutationSync.value = false
-      lastMutationError.value = mapQueueMutationError(result.error, 'Failed to reorder queue')
+      mutationFailure.value = { error: result.error, operation: 'reorder' }
       await fetchQueue()
     }
   }
@@ -366,13 +379,13 @@ export const useQueueStore = defineStore('queue', () => {
     }
 
     isRadioModeUpdating.value = true
-    radioModeError.value = null
+    radioModeFailure.value = undefined
 
     const result = await apiSetRadioMode(enabled)
     if (result.ok) {
       commitQueueSnapshot(result.value)
     } else {
-      radioModeError.value = mapQueueMutationError(result.error, 'Failed to update radio mode')
+      radioModeFailure.value = { error: result.error, operation: 'radioMode' }
     }
 
     isRadioModeUpdating.value = false
@@ -410,7 +423,7 @@ export const useQueueStore = defineStore('queue', () => {
     }
 
     isClearingQueue.value = true
-    lastMutationError.value = null
+    mutationFailure.value = undefined
     exitSelectMode()
 
     const result = await apiClearQueue()
@@ -421,7 +434,7 @@ export const useQueueStore = defineStore('queue', () => {
         await fetchQueue()
       }
     } else {
-      lastMutationError.value = mapQueueMutationError(result.error, 'Failed to clear queue')
+      mutationFailure.value = { error: result.error, operation: 'clear' }
       await fetchQueue()
     }
 
@@ -446,7 +459,7 @@ export const useQueueStore = defineStore('queue', () => {
     }
 
     isBatchRemoving.value = true
-    lastMutationError.value = null
+    mutationFailure.value = undefined
     exitSelectMode()
 
     const result = await apiRemoveMultipleFromQueue(indicesToRemove)
@@ -462,10 +475,7 @@ export const useQueueStore = defineStore('queue', () => {
         variant: 'info',
       })
     } else {
-      lastMutationError.value = mapQueueMutationError(
-        result.error,
-        'Failed to remove selected tracks',
-      )
+      mutationFailure.value = { error: result.error, operation: 'removeSelected' }
       await fetchQueue()
     }
 

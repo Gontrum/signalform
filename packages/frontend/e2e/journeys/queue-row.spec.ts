@@ -4,6 +4,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { captureRequest, setupApiMocks } from '../helpers/mockApi.ts'
 import { defaultConfigResponse } from '../helpers/fixtures.ts'
+import { expectNoInnerHorizontalOverflow } from '../helpers/phoneLayout.ts'
 
 const PHONE = { width: 375, height: 812 }
 const DESKTOP = { width: 1280, height: 800 }
@@ -179,6 +180,29 @@ test.describe('Queue row details on a phone', () => {
     await expect(checkbox).not.toBeChecked()
     await checkbox.tap()
     await expect(checkbox).toBeChecked()
+  })
+
+  test('a failed removal is reported in German without overflow', async ({ page }) => {
+    await openQueue(page, { titleSuffix: LONG_SUFFIX, language: 'de' })
+    await page.route('**/api/queue/remove', async (route) => {
+      await route.fulfill({
+        status: 503,
+        json: {
+          message:
+            'Cannot connect to music server. Please check that Lyrion Music Server is running.',
+        },
+      })
+    })
+
+    await page.getByTestId('queue-track-remove').nth(2).tap()
+
+    const banner = page.getByTestId('queue-mutation-error')
+    await expect(banner).toHaveText('Entfernen: Server nicht erreichbar')
+    await expect(banner).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('queue-track')).toHaveCount(6)
+    expect(await banner.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await expectNoHorizontalOverflow(page)
+    await expectNoInnerHorizontalOverflow(page, 'queue with removal error')
   })
 
   for (const { language, name } of [

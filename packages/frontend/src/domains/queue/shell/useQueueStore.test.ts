@@ -151,7 +151,7 @@ describe('useQueueStore', () => {
     expect(store.isLoading).toBe(false)
   })
 
-  it('fetchQueue() failure: surfaces backend error message', async () => {
+  it('fetchQueue() failure: surfaces the load error', async () => {
     mockGetQueue.mockResolvedValue(
       err({ type: 'SERVER_ERROR', status: 503, message: 'LMS not reachable' }),
     )
@@ -159,7 +159,7 @@ describe('useQueueStore', () => {
     const store = useQueueStore()
     await store.fetchQueue()
 
-    expect(store.error).toBe('LMS not reachable')
+    expect(store.error).toBe('Load: failed')
     expect(store.tracks).toEqual([])
     expect(store.isLoading).toBe(false)
   })
@@ -240,7 +240,7 @@ describe('useQueueStore', () => {
     store.$patch({ tracks: [makeTrack({ id: 'existing-track' })] })
 
     await store.fetchQueue()
-    expect(store.error).toBe('LMS not reachable')
+    expect(store.error).toBe('Load: failed')
     expect(store.isLoading).toBe(false)
 
     await store.fetchQueue()
@@ -356,7 +356,7 @@ describe('useQueueStore', () => {
     await store.removeTrack('track-1', 1)
 
     expect(store.removeBusyTrackId).toBeNull()
-    expect(store.lastMutationError).toBe('queue backend unavailable')
+    expect(store.lastMutationError).toBe('Remove: failed')
     expect(store.isMutatingQueue).toBe(false)
     expect(mockGetQueue).toHaveBeenCalledTimes(1)
     expect(store.tracks[0]?.id).toBe('fresh-track')
@@ -450,7 +450,7 @@ describe('useQueueStore', () => {
     await store.reorderTrack('track-4', 4, 99)
 
     expect(store.reorderBusyTrackId).toBeNull()
-    expect(store.lastMutationError).toBe('toIndex is out of range')
+    expect(store.lastMutationError).toBe('Move: invalid request')
     expect(store.isMutatingQueue).toBe(false)
     expect(mockGetQueue).toHaveBeenCalledTimes(1)
     expect(store.tracks[0]?.id).toBe('refetched-track')
@@ -568,7 +568,7 @@ describe('useQueueStore', () => {
     expect(store.radioBoundaryIndex).toBeNull()
   })
 
-  it('setRadioMode(false) stores backend error when toggle fails', async () => {
+  it('setRadioMode(false) stores the error when toggle fails', async () => {
     mockSetRadioMode.mockResolvedValue(
       err({ type: 'SERVER_ERROR', status: 503, message: 'Radio mode controller unavailable' }),
     )
@@ -576,7 +576,7 @@ describe('useQueueStore', () => {
     const store = useQueueStore()
     await store.setRadioMode(false)
 
-    expect(store.radioModeError).toBe('Radio mode controller unavailable')
+    expect(store.radioModeError).toBe('Radio mode: failed')
     expect(store.isRadioModeUpdating).toBe(false)
   })
 
@@ -1252,7 +1252,7 @@ describe('useQueueStore', () => {
         const store = useQueueStore()
         await store.clearQueue()
 
-        expect(store.lastMutationError).toBe('clear failed')
+        expect(store.lastMutationError).toBe('Clear: failed')
         expect(store.isClearingQueue).toBe(false)
       })
 
@@ -1326,7 +1326,7 @@ describe('useQueueStore', () => {
         store.toggleTrackSelection('track-a')
         await store.removeSelectedTracks()
 
-        expect(store.lastMutationError).toBe('batch remove failed')
+        expect(store.lastMutationError).toBe('Remove: failed')
         expect(store.isBatchRemoving).toBe(false)
       })
 

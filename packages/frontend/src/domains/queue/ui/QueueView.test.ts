@@ -471,7 +471,7 @@ describe('QueueView', () => {
   // MainNavBar rendering (phone vs desktop) moved to App.vue — it is no
   // longer rendered by QueueView itself. See src/App.test.ts.
 
-  it('shows backend queue error message when fetch fails', async () => {
+  it('shows the queue error when fetch fails', async () => {
     mockGetQueue.mockResolvedValue(
       err({ type: 'SERVER_ERROR', status: 503, message: 'LMS not reachable' }),
     )
@@ -481,7 +481,7 @@ describe('QueueView', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="queue-error"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="queue-error"]').text()).toContain('LMS not reachable')
+    expect(wrapper.find('[data-testid="queue-error"]').text()).toBe('Load: failed')
   })
 
   it('shows jump error notification when jumpToTrack fails', async () => {
@@ -969,7 +969,7 @@ describe('QueueView', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="queue-mutation-error"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="queue-mutation-error"]').text()).toContain('Removal failed')
+    expect(wrapper.find('[data-testid="queue-mutation-error"]').text()).toBe('Remove: failed')
   })
 
   it('blocks duplicate remove mutations while the first row is busy', async () => {
@@ -1465,22 +1465,24 @@ describe('QueueView', () => {
 
   it('successful remove clears busy and error UI immediately from the mutation response', async () => {
     mockGetQueue.mockResolvedValue(makeQueueResponse(makeTracks()))
-    mockRemoveFromQueue.mockResolvedValue(
-      ok({
-        tracks: makeTracks().slice(1),
-        radioModeActive: false,
-        radioBoundaryIndex: null,
-      }),
-    )
+    mockRemoveFromQueue
+      .mockResolvedValueOnce(err({ type: 'NETWORK_ERROR', message: 'Failed to fetch' }))
+      .mockResolvedValueOnce(
+        ok({
+          tracks: makeTracks().slice(1),
+          radioModeActive: false,
+          radioBoundaryIndex: null,
+        }),
+      )
 
     const router = await makeQueueRouter()
     const wrapper = mount(QueueView, { global: { plugins: [router] } })
     await flushPromises()
 
-    const store = useQueueStore()
-    store.$patch({ lastMutationError: 'Stale mutation failure' })
-    await nextTick()
-    expect(wrapper.find('[data-testid="queue-mutation-error"]').exists()).toBe(true)
+    await wrapper.findAll('[data-testid="queue-track-remove"]')[0]?.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="queue-mutation-error"]').text()).toBe('Remove: no connection')
+    mockGetQueue.mockClear()
 
     await wrapper.findAll('[data-testid="queue-track-remove"]')[0]?.trigger('click')
     await nextTick()
@@ -1488,7 +1490,7 @@ describe('QueueView', () => {
     expect(wrapper.findAll('[data-testid="queue-track"]')[0]?.attributes('data-busy')).toBe('false')
     expect(wrapper.find('[data-testid="queue-mutation-error"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="queue-track-busy"]').exists()).toBe(false)
-    expect(mockGetQueue).toHaveBeenCalledTimes(1)
+    expect(mockGetQueue).not.toHaveBeenCalled()
   })
 
   it('successful reorder clears busy state and preserves radio/current rendering', async () => {

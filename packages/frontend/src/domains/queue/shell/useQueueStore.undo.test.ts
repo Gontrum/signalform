@@ -185,7 +185,7 @@ describe('useQueueStore — undo of a removal', () => {
     await store.removeTrack('2:b', 1)
 
     expect(useToastStore().current).toBeUndefined()
-    expect(store.lastMutationError).toBe('LMS unreachable')
+    expect(store.lastMutationError).toBe('Remove: failed')
   })
 
   it('shows no toast when the batch removal fails', async () => {
@@ -196,7 +196,7 @@ describe('useQueueStore — undo of a removal', () => {
     await store.removeSelectedTracks()
 
     expect(useToastStore().current).toBeUndefined()
-    expect(store.lastMutationError).toBe('LMS unreachable')
+    expect(store.lastMutationError).toBe('Remove: failed')
   })
 
   it('sends the url and index from before the removal and applies the snapshot', async () => {

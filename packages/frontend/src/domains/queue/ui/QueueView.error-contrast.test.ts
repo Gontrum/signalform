@@ -45,7 +45,7 @@ describe('QueueView — error text contrast', () => {
     await flushPromises()
 
     const error = wrapper.get('[data-testid="queue-error"]')
-    expect(error.text()).toBe('LMS not reachable')
+    expect(error.text()).toBe('Load: failed')
     expect(error.classes()).toContain('text-error-content')
     expect(error.classes()).not.toContain('text-error')
   })

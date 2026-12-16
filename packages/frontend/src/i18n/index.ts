@@ -70,6 +70,11 @@ export type MessageKey =
   | 'queue.removedCountOther'
   | 'queue.undo'
   | 'queue.restoreFailed'
+  | 'queue.error.action.remove'
+  | 'queue.error.action.reorder'
+  | 'queue.error.action.radioMode'
+  | 'queue.error.action.clear'
+  | 'queue.error.action.load'
   | 'library.emptyLocal'
   | 'library.emptyTidal'
   | 'library.featuredTidal'
@@ -396,7 +401,7 @@ export type MessageKey =
   | 'nowPlaying.skipNext'
   | 'nowPlaying.playbackTime'
   | 'nowPlaying.playbackPosition'
-  | 'nowPlaying.error.message'
+  | 'requestError.message'
   | 'nowPlaying.error.action.play'
   | 'nowPlaying.error.action.next'
   | 'nowPlaying.error.action.previous'
@@ -407,13 +412,13 @@ export type MessageKey =
   | 'nowPlaying.error.action.time'
   | 'nowPlaying.error.action.shuffle'
   | 'nowPlaying.error.action.repeat'
-  | 'nowPlaying.error.reason.timeout'
-  | 'nowPlaying.error.reason.network'
-  | 'nowPlaying.error.reason.unreachable'
-  | 'nowPlaying.error.reason.failed'
-  | 'nowPlaying.error.reason.invalidRequest'
-  | 'nowPlaying.error.reason.cancelled'
-  | 'nowPlaying.error.reason.retry'
+  | 'requestError.reason.timeout'
+  | 'requestError.reason.network'
+  | 'requestError.reason.unreachable'
+  | 'requestError.reason.failed'
+  | 'requestError.reason.invalidRequest'
+  | 'requestError.reason.cancelled'
+  | 'requestError.reason.retry'
   | 'nowPlaying.error.volumeRange'
   | 'nowPlaying.error.seekDurationUnknown'
   | 'nowPlaying.error.seekOutOfRange'
@@ -494,6 +499,11 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.removedCountOther': '{count} tracks removed',
     'queue.undo': 'Undo',
     'queue.restoreFailed': 'Could not restore track',
+    'queue.error.action.remove': 'Remove',
+    'queue.error.action.reorder': 'Move',
+    'queue.error.action.radioMode': 'Radio mode',
+    'queue.error.action.clear': 'Clear',
+    'queue.error.action.load': 'Load',
     'queue.loading': 'Loading queue…',
     'library.emptyLocal': 'No albums found in your library',
     'library.emptyTidal': 'No albums found in your Tidal library',
@@ -833,7 +843,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.skipNext': 'Skip to next track',
     'nowPlaying.playbackTime': 'Playback time: {time}',
     'nowPlaying.playbackPosition': 'Playback position: {time}',
-    'nowPlaying.error.message': '{action}: {reason}',
+    'requestError.message': '{action}: {reason}',
     'nowPlaying.error.action.play': 'Play',
     'nowPlaying.error.action.next': 'Next',
     'nowPlaying.error.action.previous': 'Previous',
@@ -844,13 +854,13 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.error.action.time': 'Position',
     'nowPlaying.error.action.shuffle': 'Shuffle',
     'nowPlaying.error.action.repeat': 'Repeat',
-    'nowPlaying.error.reason.timeout': 'server not responding',
-    'nowPlaying.error.reason.network': 'no connection',
-    'nowPlaying.error.reason.unreachable': 'server not reachable',
-    'nowPlaying.error.reason.failed': 'failed',
-    'nowPlaying.error.reason.invalidRequest': 'invalid request',
-    'nowPlaying.error.reason.cancelled': 'cancelled',
-    'nowPlaying.error.reason.retry': 'try again',
+    'requestError.reason.timeout': 'server not responding',
+    'requestError.reason.network': 'no connection',
+    'requestError.reason.unreachable': 'server not reachable',
+    'requestError.reason.failed': 'failed',
+    'requestError.reason.invalidRequest': 'invalid request',
+    'requestError.reason.cancelled': 'cancelled',
+    'requestError.reason.retry': 'try again',
     'nowPlaying.error.volumeRange': 'Volume: must be 0 to 100',
     'nowPlaying.error.seekDurationUnknown': 'Seek: track length unknown',
     'nowPlaying.error.seekOutOfRange': 'Seek: position outside the track',
@@ -930,6 +940,11 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.removedCountOther': '{count} Titel entfernt',
     'queue.undo': 'Rückgängig',
     'queue.restoreFailed': 'Titel nicht wiederhergestellt',
+    'queue.error.action.remove': 'Entfernen',
+    'queue.error.action.reorder': 'Verschieben',
+    'queue.error.action.radioMode': 'Radiomodus',
+    'queue.error.action.clear': 'Leeren',
+    'queue.error.action.load': 'Laden',
     'queue.loading': 'Warteschlange wird geladen…',
     'library.emptyLocal': 'Keine Alben in deiner Bibliothek gefunden',
     'library.emptyTidal': 'Keine Alben in deiner Tidal-Bibliothek gefunden',
@@ -1275,7 +1290,7 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.skipNext': 'Zum nächsten Titel springen',
     'nowPlaying.playbackTime': 'Wiedergabezeit: {time}',
     'nowPlaying.playbackPosition': 'Wiedergabeposition: {time}',
-    'nowPlaying.error.message': '{action}: {reason}',
+    'requestError.message': '{action}: {reason}',
     'nowPlaying.error.action.play': 'Abspielen',
     'nowPlaying.error.action.next': 'Weiter',
     'nowPlaying.error.action.previous': 'Zurück',
@@ -1286,13 +1301,13 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'nowPlaying.error.action.time': 'Laufzeit',
     'nowPlaying.error.action.shuffle': 'Zufall',
     'nowPlaying.error.action.repeat': 'Wiederholen',
-    'nowPlaying.error.reason.timeout': 'Server antwortet nicht',
-    'nowPlaying.error.reason.network': 'keine Verbindung',
-    'nowPlaying.error.reason.unreachable': 'Server nicht erreichbar',
-    'nowPlaying.error.reason.failed': 'fehlgeschlagen',
-    'nowPlaying.error.reason.invalidRequest': 'ungültige Anfrage',
-    'nowPlaying.error.reason.cancelled': 'abgebrochen',
-    'nowPlaying.error.reason.retry': 'erneut versuchen',
+    'requestError.reason.timeout': 'Server antwortet nicht',
+    'requestError.reason.network': 'keine Verbindung',
+    'requestError.reason.unreachable': 'Server nicht erreichbar',
+    'requestError.reason.failed': 'fehlgeschlagen',
+    'requestError.reason.invalidRequest': 'ungültige Anfrage',
+    'requestError.reason.cancelled': 'abgebrochen',
+    'requestError.reason.retry': 'erneut versuchen',
     'nowPlaying.error.volumeRange': 'Lautstärke: nur 0 bis 100 möglich',
     'nowPlaying.error.seekDurationUnknown': 'Spulen: Titellänge unbekannt',
     'nowPlaying.error.seekOutOfRange': 'Spulen: Position außerhalb des Titels',
