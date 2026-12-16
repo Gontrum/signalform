@@ -401,6 +401,29 @@ are covered automatically without manual config updates.
 - **Comments**: explain the "why", not the "what". See the comment rules in
   `AGENTS.md`.
 
+### Colour and buttons
+
+- **Black is selected, blue acts.** Chips, segments, switches and play modes
+  that are on use `selected` (light in dark mode), the active desktop tab uses
+  `ink`. `accent` and `accent-fill` are for what triggers something or leads
+  somewhere, and for playback: progress, volume, the current track. Native
+  checkboxes are blue as well.
+- **Red** is for errors and the second step of a delete confirmation, never for
+  a button at rest. Two deliberate exceptions show a state: the heart of a loved
+  track and the muted volume.
+- **At most one filled primary button per screen.** Everything else is secondary
+  or an icon button. The round play button of the player does not count.
+- **A standard button takes its classes from `platform/ui/buttons.ts`**, a chip
+  from `platform/ui/chips.ts`. Own classes are for shapes these files do not
+  cover: transport controls, buttons on a cover or photo, menu items, text
+  links.
+- **One colour class per property and state.** Write
+  `isLoved ? 'text-error' : 'text-text-faint'`, not a base class plus an
+  override: both have the same specificity, so Tailwind's output order decides
+  which one wins. A `toContain` class assertion passes either way, so a test for a
+  state colour reads the computed colour in the browser, in light and dark
+  (`e2e/journeys/state-colours.spec.ts`).
+
 ## Known limitations
 
 Deliberate boundaries of the current design, not defects. They are listed
