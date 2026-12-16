@@ -11,6 +11,7 @@ import AlbumListRow from '@/domains/library/ui/AlbumListRow.vue'
 import FilterAdjustedMessage from '@/domains/library/ui/FilterAdjustedMessage.vue'
 import LibraryFilterControls from '@/domains/library/ui/LibraryFilterControls.vue'
 import LibraryFilterPopover from '@/domains/library/ui/LibraryFilterPopover.vue'
+import RescanButton from '@/domains/library/ui/RescanButton.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { useResponsiveLayout } from '@/app/useResponsiveLayout'
 import {
@@ -234,8 +235,8 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
 <template>
   <div data-testid="library-view" class="h-full min-h-0 overflow-y-auto bg-white">
     <!-- On a phone the rescan control rides in the app bar instead of holding
-         a 56px row of its own above the grid: it is a maintenance action, run
-         once in a while, and the bar has the space for it. -->
+         a place in the filter row as on wider viewports: it is a maintenance
+         action, run once in a while, and the bar has the space for it. -->
     <PageHeader v-if="isPhone" :title="t('nav.library')">
       <template #trailing>
         <RouterLink
@@ -245,30 +246,12 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         >
           {{ t('playlists.title') }}
         </RouterLink>
-        <button
+        <RescanButton
           v-if="activeSource === 'local'"
-          type="button"
-          data-testid="rescan-library-button"
-          :disabled="isRescanning"
-          :class="[ICON_BUTTON_CLASS, '-outline-offset-2']"
-          :aria-label="isRescanning ? t('library.rescanAriaScanning') : t('library.rescanAriaIdle')"
-          @click="handleRescan"
-        >
-          <svg
-            :class="['h-5 w-5', isRescanning ? 'animate-spin' : '']"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-          </svg>
-        </button>
+          :is-scanning="isRescanning"
+          class="-outline-offset-2"
+          @rescan="handleRescan"
+        />
       </template>
     </PageHeader>
     <h1 v-else class="sr-only">{{ t('nav.library') }}</h1>
@@ -427,41 +410,6 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         </div>
       </div>
 
-      <!-- Rescan library button (local only) -->
-      <div v-if="activeSource === 'local' && !isPhone" class="mb-3 flex items-center gap-3 sm:mb-6">
-        <button
-          type="button"
-          data-testid="rescan-library-button"
-          :disabled="isRescanning"
-          :class="BUTTON_SECONDARY_CLASS"
-          @click="handleRescan"
-        >
-          <svg
-            :class="['h-4 w-4 flex-shrink-0', isRescanning ? 'animate-spin' : '']"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-          </svg>
-          {{ isRescanning ? t('library.rescanScanning') : t('library.rescanButton') }}
-        </button>
-        <span
-          v-if="rescanMessage"
-          data-testid="rescan-message"
-          class="text-sm text-neutral-500"
-          role="status"
-          aria-live="polite"
-          >{{ rescanMessage }}</span
-        >
-      </div>
-
       <!-- Outside the state branches below: a reload must not unmount the field
            being typed in, nor an error or empty result the way out of it. -->
       <div
@@ -469,7 +417,10 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
         ref="filterBar"
         :class="['relative', filterControls.sheet ? 'mb-2' : 'mb-3 sm:mb-4']"
       >
-        <div :class="['flex items-center gap-2', isPhone ? 'flex-wrap gap-y-3 sm:gap-y-4' : '']">
+        <div
+          data-testid="library-filter-row"
+          :class="['flex items-center gap-2', isPhone ? 'flex-wrap gap-y-3 sm:gap-y-4' : '']"
+        >
           <div :class="isPhone ? 'w-full' : 'min-w-40 max-w-md flex-1'">
             <input
               data-testid="library-search-input"
@@ -535,7 +486,25 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
               />
             </svg>
           </button>
+
+          <RescanButton
+            v-if="!isPhone"
+            :is-scanning="isRescanning"
+            has-tooltip
+            class="ml-auto flex-shrink-0"
+            @rescan="handleRescan"
+          />
         </div>
+
+        <p
+          v-if="!isPhone && rescanMessage"
+          data-testid="rescan-message"
+          class="mt-2 text-sm text-neutral-500"
+          role="status"
+          aria-live="polite"
+        >
+          {{ rescanMessage }}
+        </p>
 
         <FilterAdjustedMessage
           v-if="filterControls.popover && adjustedFilter !== null"

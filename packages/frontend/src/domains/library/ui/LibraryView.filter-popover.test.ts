@@ -136,7 +136,7 @@ describe('LibraryView — the desktop filter row', () => {
     expect(wrapper.get(byId('filter-adjusted-message')).text()).toBe(expected.adjusted)
   })
 
-  it('puts search field, summary button and reset in one row, in that order', async () => {
+  it('puts search field, summary, reset and rescan button in one row, in that order', async () => {
     sessionStorage.setItem('library-decade-filter', '1990s')
     const wrapper = await mountView()
 
@@ -145,10 +145,15 @@ describe('LibraryView — the desktop filter row', () => {
       control.getAttribute('data-testid'),
     )
 
-    expect(ids).toEqual(['library-search-input', 'filter-summary', 'filter-summary-clear'])
+    expect(ids).toEqual([
+      'library-search-input',
+      'filter-summary',
+      'filter-summary-clear',
+      'rescan-library-button',
+    ])
   })
 
-  it('leaves only the search field in artist mode', async () => {
+  it('drops summary, reset and popover in artist mode', async () => {
     sessionStorage.setItem('library-decade-filter', '1990s')
     const wrapper = await mountView()
     const field = wrapper.get(byId('library-search-input')).element

@@ -101,14 +101,19 @@ describe('LibraryView — shared button styles', () => {
     )
   })
 
-  it.each(['rescan-library-button', 'load-more-button'])(
-    'styles %s as a secondary button above phone width',
-    async (testId) => {
-      const wrapper = await mountView()
+  it('styles the rescan button as an icon button at the row end above phone width', async () => {
+    const wrapper = await mountView()
 
-      expect(sorted(classesOf(wrapper, testId))).toEqual(tokens(BUTTON_SECONDARY_CLASS))
-    },
-  )
+    expect(sorted(classesOf(wrapper, 'rescan-library-button'))).toEqual(
+      tokens(ICON_BUTTON_CLASS, 'ml-auto flex-shrink-0'),
+    )
+  })
+
+  it('styles load-more-button as a secondary button above phone width', async () => {
+    const wrapper = await mountView()
+
+    expect(sorted(classesOf(wrapper, 'load-more-button'))).toEqual(tokens(BUTTON_SECONDARY_CLASS))
+  })
 
   it('styles the clear button beside the filter summary as an icon button', async () => {
     isPhone.value = true

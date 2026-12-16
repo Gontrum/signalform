@@ -1,8 +1,8 @@
 /**
  * LibraryView — what the phone keeps above the album grid. The rescan button
  * is a maintenance action run once in a while, so on a phone it rides in the
- * app bar instead of holding a row of its own; its status line only exists
- * while a scan is running. Above phone width nothing about it changes.
+ * app bar instead of the filter row; its status line only exists while a scan
+ * is running. Wider viewports are covered in LibraryView.rescan.test.ts.
  *
  * Own file because LibraryView.test.ts is already 38 KB.
  */
@@ -105,7 +105,7 @@ beforeEach(() => {
 })
 
 describe('LibraryView — the rescan control on a phone', () => {
-  it('puts the rescan button in the app bar instead of a row above the grid', async () => {
+  it('puts the rescan button in the app bar instead of the filter row', async () => {
     const wrapper = await mountView()
 
     const button = wrapper.find('[data-testid="rescan-library-button"]')
@@ -113,9 +113,11 @@ describe('LibraryView — the rescan control on a phone', () => {
     expect(button.element.closest('[data-testid="page-header"]')).not.toBeNull()
     expect(button.text()).toBe('')
     expect(button.attributes('aria-label')).toBe('Refresh local library')
+    expect(button.attributes('title')).toBeUndefined()
+    expect(wrapper.findAll('[data-testid="rescan-library-button"]')).toHaveLength(1)
   })
 
-  it('keeps the rescan row above the grid on wider viewports', async () => {
+  it('keeps the rescan button out of the app bar on wider viewports', async () => {
     isPhone.value = false
 
     const wrapper = await mountView()
@@ -123,7 +125,8 @@ describe('LibraryView — the rescan control on a phone', () => {
     const button = wrapper.find('[data-testid="rescan-library-button"]')
     expect(button.exists()).toBe(true)
     expect(button.element.closest('[data-testid="page-header"]')).toBeNull()
-    expect(button.text()).toBe('Refresh library')
+    expect(button.element.closest('[data-testid="library-filter-row"]')).not.toBeNull()
+    expect(button.text()).toBe('')
   })
 
   it('starts a scan from the app bar', async () => {
@@ -145,7 +148,11 @@ describe('LibraryView — the rescan control on a phone', () => {
     await wrapper.find('[data-testid="rescan-library-button"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="rescan-message"]').text()).toBe('Starting scan…')
+    const message = wrapper.get('[data-testid="rescan-message"]')
+    expect(message.text()).toBe('Starting scan…')
+    expect(message.element.nextElementSibling?.getAttribute('data-testid')).toBe(
+      'library-controls-row',
+    )
   })
 
   it('hides the app-bar button on the Tidal tab, which has nothing to rescan', async () => {

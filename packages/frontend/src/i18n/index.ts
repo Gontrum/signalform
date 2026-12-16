@@ -79,7 +79,6 @@ export type MessageKey =
   | 'library.emptyTidal'
   | 'library.featuredTidal'
   | 'library.noFilterMatch'
-  | 'library.rescanButton'
   | 'library.rescanScanning'
   | 'library.rescanStarting'
   | 'library.rescanServerError'
@@ -509,7 +508,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'library.emptyTidal': 'No albums found in your Tidal library',
     'library.featuredTidal': 'New on Tidal',
     'library.noFilterMatch': 'No albums match the current filters',
-    'library.rescanButton': 'Refresh library',
     'library.rescanScanning': 'Scanning…',
     'library.rescanStarting': 'Starting scan…',
     'library.rescanServerError': 'Could not reach music server',
@@ -950,7 +948,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'library.emptyTidal': 'Keine Alben in deiner Tidal-Bibliothek gefunden',
     'library.featuredTidal': 'Neu bei Tidal',
     'library.noFilterMatch': 'Keine Alben entsprechen den aktuellen Filtern',
-    'library.rescanButton': 'Bibliothek aktualisieren',
     'library.rescanScanning': 'Bibliothek wird durchsucht…',
     'library.rescanStarting': 'Scan wird gestartet…',
     'library.rescanServerError': 'Musikserver konnte nicht erreicht werden',

@@ -133,8 +133,13 @@ const ariaLabelOf = (wrapper: VueWrapper, testId: string): string | undefined =>
 
 const rescanButtonOf = (
   wrapper: VueWrapper,
-): { readonly ariaLabel: string | undefined; readonly text: string } => ({
+): {
+  readonly ariaLabel: string | undefined
+  readonly title: string | undefined
+  readonly text: string
+} => ({
   ariaLabel: ariaLabelOf(wrapper, 'rescan-library-button'),
+  title: wrapper.find('[data-testid="rescan-library-button"]').attributes('title'),
   text: wrapper.find('[data-testid="rescan-library-button"]').text(),
 })
 
@@ -241,32 +246,42 @@ describe('LibraryView — accessible names of the browsing controls', () => {
     ])
   })
 
-  it('names the idle rescan button by its caption in both languages', async () => {
+  it('names the idle rescan button and its tooltip in both languages', async () => {
     const wrapper = await mountView()
-    expect(rescanButtonOf(wrapper)).toEqual({ ariaLabel: undefined, text: 'Refresh library' })
+    expect(rescanButtonOf(wrapper)).toEqual({
+      ariaLabel: 'Refresh local library',
+      title: 'Refresh local library',
+      text: '',
+    })
 
     await switchTo('de')
 
     expect(rescanButtonOf(wrapper)).toEqual({
-      ariaLabel: undefined,
-      text: 'Bibliothek aktualisieren',
+      ariaLabel: 'Lokale Bibliothek aktualisieren',
+      title: 'Lokale Bibliothek aktualisieren',
+      text: '',
     })
   })
 
-  it('names the running rescan button by its caption in both languages', async () => {
+  it('names the running rescan button and its tooltip in both languages', async () => {
     // Never resolves, so the button stays in its scanning state for the assertion.
     vi.mocked(triggerLibraryRescan).mockReturnValue(new Promise(() => {}))
 
     const wrapper = await mountView()
     await wrapper.find('[data-testid="rescan-library-button"]').trigger('click')
     await flushPromises()
-    expect(rescanButtonOf(wrapper)).toEqual({ ariaLabel: undefined, text: 'Scanning…' })
+    expect(rescanButtonOf(wrapper)).toEqual({
+      ariaLabel: 'Scanning library…',
+      title: 'Scanning library…',
+      text: '',
+    })
 
     await switchTo('de')
 
     expect(rescanButtonOf(wrapper)).toEqual({
-      ariaLabel: undefined,
-      text: 'Bibliothek wird durchsucht…',
+      ariaLabel: 'Bibliothek wird durchsucht…',
+      title: 'Bibliothek wird durchsucht…',
+      text: '',
     })
   })
 
@@ -275,17 +290,26 @@ describe('LibraryView — accessible names of the browsing controls', () => {
     vi.mocked(triggerLibraryRescan).mockReturnValue(new Promise(() => {}))
 
     const wrapper = await mountView()
-    expect(rescanButtonOf(wrapper)).toEqual({ ariaLabel: 'Refresh local library', text: '' })
+    expect(rescanButtonOf(wrapper)).toEqual({
+      ariaLabel: 'Refresh local library',
+      title: undefined,
+      text: '',
+    })
 
     await switchTo('de')
     expect(rescanButtonOf(wrapper)).toEqual({
       ariaLabel: 'Lokale Bibliothek aktualisieren',
+      title: undefined,
       text: '',
     })
 
     await wrapper.find('[data-testid="rescan-library-button"]').trigger('click')
     await flushPromises()
-    expect(rescanButtonOf(wrapper)).toEqual({ ariaLabel: 'Bibliothek wird durchsucht…', text: '' })
+    expect(rescanButtonOf(wrapper)).toEqual({
+      ariaLabel: 'Bibliothek wird durchsucht…',
+      title: undefined,
+      text: '',
+    })
   })
 })
 

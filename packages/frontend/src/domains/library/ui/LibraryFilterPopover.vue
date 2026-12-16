@@ -23,8 +23,8 @@ const MIN_HEIGHT_PX = 240
 
 const maxHeight = ref(MIN_HEIGHT_PX)
 
-// Measured, not a constant: a wrapped controls row and the adjusted message
-// both move the lower edge of the anchor.
+// Measured, not a constant: a wrapped controls row, the scan status and the
+// adjusted message all move the lower edge of the anchor.
 const fitBelowAnchor = (): void => {
   if (props.open && props.anchor !== null) {
     const spaceBelow = window.innerHeight - props.anchor.getBoundingClientRect().bottom
