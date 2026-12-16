@@ -14,6 +14,7 @@ import QueueActions from './QueueActions.vue'
 import { getQueueEntryKey, isRadioTrack as isQueueRadioTrack } from '../core/service'
 import { useQueueDrag } from '../shell/useQueueDrag'
 import { useQueueScrollMemory } from '../shell/useQueueScrollMemory'
+import { useRestoredTrackFocus } from '../shell/useRestoredTrackFocus'
 import { useQueueStore } from '../shell/useQueueStore'
 
 const router = useRouter()
@@ -258,6 +259,8 @@ const { hasSavedPosition } = useQueueScrollMemory(
   trackListEl,
   () => !isLoading.value && tracks.value.length > 0,
 )
+
+useRestoredTrackFocus(trackListEl)
 
 // A position carried back from the last visit is the user's own; centring the
 // current track on arrival would silently overwrite it.

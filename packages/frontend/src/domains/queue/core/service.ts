@@ -3,6 +3,9 @@ import type { QueueAutoScrollConfig, QueueDropPosition, QueueMutationError } fro
 
 export const getQueueEntryKey = (track: QueueTrack): string => `${track.position}:${track.id}`
 
+export const getQueueOrder = (tracks: readonly QueueTrack[]): string =>
+  tracks.map(getQueueEntryKey).join('\n')
+
 export const mapQueueMutationError = (
   error: QueueMutationError,
   fallbackMessage: string,

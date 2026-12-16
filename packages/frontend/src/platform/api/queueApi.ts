@@ -17,6 +17,7 @@ const QueueTrackSchema = z.object({
   duration: z.number(),
   isCurrent: z.boolean(),
   addedBy: z.enum(['user', 'radio']).optional(),
+  url: z.string().optional(),
   source: z.enum(['local', 'qobuz', 'tidal']).optional(),
   audioQuality: AudioQualitySchema.optional(),
 })
@@ -205,6 +206,23 @@ export const removeFromQueue = async (
     },
     'Failed to remove track from queue',
     'Remove track request',
+  )
+}
+
+export const restoreToQueue = async (
+  trackUrl: string,
+  trackIndex: number,
+): Promise<Result<QueueSnapshot | undefined, QueueApiError>> => {
+  return await runOptionalQueueSnapshotRequest(
+    getApiUrl('/api/queue/restore'),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trackUrl, trackIndex }),
+      signal: AbortSignal.timeout(15000),
+    },
+    'Failed to restore track to queue',
+    'Restore track request',
   )
 }
 

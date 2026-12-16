@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   deriveRadioBoundaryIndex,
   getQueueEntryKey,
+  getQueueOrder,
   getQueueAutoScrollDelta,
   getQueueDropHalf,
   getQueueDropPosition,
@@ -366,5 +367,38 @@ describe('queue core reorder helpers', () => {
         },
       ]),
     ).toBe(1)
+  })
+})
+
+describe('getQueueOrder', () => {
+  it('joins the entry keys in queue order', () => {
+    expect(getQueueOrder(buildTracks(['b', 'a']))).toBe('1:b\n2:a')
+  })
+
+  it('differs when the same tracks are in another order', () => {
+    const tracks = buildTracks(['a', 'b', 'c'])
+
+    expect(getQueueOrder(reorderQueueTracks(tracks, 0, 2))).not.toBe(getQueueOrder(tracks))
+  })
+
+  it.each([
+    ['first', ['b', 'c']],
+    ['middle', ['a', 'c']],
+    ['last', ['a', 'b']],
+  ])('differs when the %s track is removed', (_, remainingIds) => {
+    expect(getQueueOrder(buildTracks(remainingIds))).not.toBe(
+      getQueueOrder(buildTracks(['a', 'b', 'c'])),
+    )
+  })
+
+  it('stays the same when only the current track changes', () => {
+    const tracks = buildTracks(['a', 'b'])
+    const withCurrent = tracks.map((track) => ({ ...track, isCurrent: track.id === 'b' }))
+
+    expect(getQueueOrder(withCurrent)).toBe(getQueueOrder(tracks))
+  })
+
+  it('is empty for an empty queue', () => {
+    expect(getQueueOrder([])).toBe('')
   })
 })

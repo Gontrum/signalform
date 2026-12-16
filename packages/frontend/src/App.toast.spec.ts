@@ -61,6 +61,7 @@ describe('App.vue — toast', () => {
 
   afterEach(() => {
     useToastStore().dismiss()
+    vi.useRealTimers()
   })
 
   it.each(['/', '/now-playing'])(
@@ -142,7 +143,29 @@ describe('App.vue — toast', () => {
     await wrapper.get('[data-testid="toast"]').trigger('pointerleave')
     await vi.advanceTimersByTimeAsync(5000)
     expect(wrapper.find('[data-testid="toast"]').exists()).toBe(false)
-    vi.useRealTimers()
+    wrapper.unmount()
+  })
+
+  it('keeps a toast with an action while the action has keyboard focus', async () => {
+    setupTestEnv()
+    const wrapper = await mountAppAt('/')
+    vi.useFakeTimers()
+    useToastStore().show({
+      message: 'Removed',
+      variant: 'info',
+      action: { label: 'Undo', run: vi.fn() },
+    })
+    await nextTick()
+
+    await wrapper.get('[data-testid="toast-action"]').trigger('focusin')
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(wrapper.find('[data-testid="toast"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="toast-action"]').trigger('focusout')
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(wrapper.find('[data-testid="toast"]').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(wrapper.find('[data-testid="toast"]').exists()).toBe(false)
     wrapper.unmount()
   })
 

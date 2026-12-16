@@ -4,6 +4,7 @@ import {
   addAlbumToQueue,
   addTrackListToQueue,
   removeFromQueue,
+  restoreToQueue,
   reorderQueue,
   setRadioMode,
   clearQueue,
@@ -321,6 +322,73 @@ describe('queueApi', () => {
       if (!result.ok) {
         expect(result.error.type).toBe('TIMEOUT_ERROR')
       }
+    })
+  })
+
+  describe('restoreToQueue', () => {
+    it('posts url and index and keeps the track url of the returned snapshot', async () => {
+      const snapshot = {
+        tracks: [
+          {
+            id: '7',
+            position: 1,
+            title: 'Airbag',
+            artist: 'Radiohead',
+            album: 'OK Computer',
+            duration: 284,
+            isCurrent: false,
+            url: 'file:///music/airbag.flac',
+          },
+        ],
+        radioModeActive: false,
+        radioBoundaryIndex: null,
+      }
+      fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => snapshot })
+
+      const result = await restoreToQueue('file:///music/airbag.flac', 4)
+
+      expect(result).toEqual({ ok: true, value: snapshot })
+      const { url, options } = getFetchCall(0)
+      expect(url).toContain('/api/queue/restore')
+      expect(options.method).toBe('POST')
+      expect(parseJsonBody(options.body)).toEqual({
+        trackUrl: 'file:///music/airbag.flac',
+        trackIndex: 4,
+      })
+      expect(options.signal).toBeInstanceOf(AbortSignal)
+    })
+
+    it('returns undefined on a 204 response', async () => {
+      fetchMock.mockResolvedValue({ ok: true, status: 204 })
+
+      expect(await restoreToQueue('file:///music/airbag.flac', 0)).toEqual({
+        ok: true,
+        value: undefined,
+      })
+    })
+
+    it.each([
+      { status: 400, type: 'VALIDATION_ERROR' },
+      { status: 503, type: 'SERVER_ERROR' },
+    ])('returns $type with the backend message on $status', async ({ status, type }) => {
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status,
+        json: async () => ({ message: 'not restored' }),
+      })
+
+      expect(await restoreToQueue('file:///music/airbag.flac', 0)).toEqual({
+        ok: false,
+        error: { type, status, message: 'not restored' },
+      })
+    })
+
+    it('returns TIMEOUT_ERROR when the request times out', async () => {
+      fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'))
+
+      const result = await restoreToQueue('file:///music/airbag.flac', 0)
+
+      expect(result.ok ? undefined : result.error.type).toBe('TIMEOUT_ERROR')
     })
   })
 

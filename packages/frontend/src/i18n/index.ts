@@ -65,6 +65,11 @@ export type MessageKey =
   | 'queue.jumpFailed'
   | 'queue.added'
   | 'queue.addFailed'
+  | 'queue.removed'
+  | 'queue.removedCountOne'
+  | 'queue.removedCountOther'
+  | 'queue.undo'
+  | 'queue.restoreFailed'
   | 'library.emptyLocal'
   | 'library.emptyTidal'
   | 'library.featuredTidal'
@@ -483,6 +488,11 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.jumpFailed': 'Failed to jump to track',
     'queue.added': 'Added to queue',
     'queue.addFailed': 'Could not add to queue',
+    'queue.removed': 'Removed from queue',
+    'queue.removedCountOne': '{count} track removed',
+    'queue.removedCountOther': '{count} tracks removed',
+    'queue.undo': 'Undo',
+    'queue.restoreFailed': 'Could not restore track',
     'queue.loading': 'Loading queue…',
     'library.emptyLocal': 'No albums found in your library',
     'library.emptyTidal': 'No albums found in your Tidal library',
@@ -913,6 +923,11 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.jumpFailed': 'Wechsel zum Titel fehlgeschlagen',
     'queue.added': 'Zur Warteschlange hinzugefügt',
     'queue.addFailed': 'Nicht zur Warteschlange hinzugefügt',
+    'queue.removed': 'Aus Warteschlange entfernt',
+    'queue.removedCountOne': '{count} Titel entfernt',
+    'queue.removedCountOther': '{count} Titel entfernt',
+    'queue.undo': 'Rückgängig',
+    'queue.restoreFailed': 'Titel nicht wiederhergestellt',
     'queue.loading': 'Warteschlange wird geladen…',
     'library.emptyLocal': 'Keine Alben in deiner Bibliothek gefunden',
     'library.emptyTidal': 'Keine Alben in deiner Tidal-Bibliothek gefunden',

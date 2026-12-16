@@ -1,13 +1,18 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
+import { until } from '@vueuse/core'
 import type { QueueTrack, QueueUpdatedPayload } from '@signalform/shared'
 import { useI18nStore } from '@/app/i18nStore'
+import { useToastStore } from '@/app/toastStore'
 import { useWebSocket } from '@/app/useWebSocket'
+import type { MessageKey } from '@/i18n'
+import { buildCountLabel } from '@/domains/enrichment/core/service'
 import {
   getQueue,
   jumpToTrack as apiJumpToTrack,
   removeFromQueue as apiRemoveFromQueue,
   reorderQueue as apiReorderQueue,
+  restoreToQueue as apiRestoreToQueue,
   setRadioMode as apiSetRadioMode,
   clearQueue as apiClearQueue,
   removeMultipleFromQueue as apiRemoveMultipleFromQueue,
@@ -15,6 +20,7 @@ import {
 import {
   deriveRadioBoundaryIndex,
   getCurrentQueueTrack,
+  getQueueOrder,
   getUpcomingQueueTracks,
   mapQueueMutationError,
   reorderQueueTracks,
@@ -26,8 +32,23 @@ type QueueStoreSnapshot = {
   readonly radioBoundaryIndex: number | null
 }
 
+type RestoredTrack = {
+  readonly url: string
+  readonly index: number
+}
+
+type SupersededQueue = {
+  readonly order: string
+  readonly expiresAt: number
+}
+
+const LATE_ECHO_WINDOW_MS = 2000
+
 export const useQueueStore = defineStore('queue', () => {
   const i18nStore = useI18nStore()
+  const toastStore = useToastStore()
+  const t = (key: MessageKey): string => i18nStore.t(key)
+  const locale = (): string => i18nStore.currentLanguage
 
   const tracks = ref<readonly QueueTrack[]>([])
   const isLoading = ref(false)
@@ -50,12 +71,14 @@ export const useQueueStore = defineStore('queue', () => {
   const selectedTrackIds = ref<ReadonlySet<string>>(new Set())
   const isClearingQueue = ref(false)
   const isBatchRemoving = ref(false)
+  const isRemovalPending = ref(false)
+  const isRestoringTrack = ref(false)
+  const supersededQueue = shallowRef<SupersededQueue>()
+  const lastRestoredTrack = shallowRef<RestoredTrack>()
 
   // Derived rather than stored: a sentence written into a ref when the jump
   // failed would keep the language that was active at that moment.
-  const jumpError = computed<string | null>(() =>
-    jumpFailed.value ? i18nStore.t('queue.jumpFailed') : null,
-  )
+  const jumpError = computed<string | null>(() => (jumpFailed.value ? t('queue.jumpFailed') : null))
   const currentTrack = computed(() => getCurrentQueueTrack(tracks.value))
   const upcomingTracks = computed(() => getUpcomingQueueTracks(tracks.value))
   const selectedCount = computed(() => selectedTrackIds.value.size)
@@ -69,7 +92,18 @@ export const useQueueStore = defineStore('queue', () => {
       reorderBusyTrackId.value !== null ||
       isRadioModeUpdating.value ||
       isClearingQueue.value ||
-      isBatchRemoving.value,
+      isBatchRemoving.value ||
+      isRestoringTrack.value,
+  )
+  // removeBusyTrackId is not enough: a websocket update clears it before the
+  // removal has answered, and that answer would overwrite a restored track.
+  const isQueueBusy = computed(
+    () =>
+      isMutatingQueue.value ||
+      isRemovalPending.value ||
+      hasPendingQueueMutationSync.value ||
+      isJumping.value ||
+      activeQueueFetch.value !== null,
   )
 
   // +1 turns "at or before the last applied state" into strictly older, so
@@ -78,11 +112,24 @@ export const useQueueStore = defineStore('queue', () => {
     latestQueueSyncTimestamp.value = latestQueueSyncTimestamp.value + 1
   }
 
+  const isSupersededQueue = (queue: readonly QueueTrack[]): boolean =>
+    supersededQueue.value !== undefined &&
+    Date.now() < supersededQueue.value.expiresAt &&
+    getQueueOrder(queue) === supersededQueue.value.order
+
   const applyQueueUpdate = (payload: QueueUpdatedPayload): void => {
     // Only strictly older events are stale; an equal timestamp can be a
     // genuinely newer server event on the same millisecond — dropping it
     // would leave the queue stale until the next event.
     if (payload.timestamp < latestQueueSyncTimestamp.value) {
+      return
+    }
+
+    // Late echo of the undone removal or a new removal elsewhere: only the server can tell.
+    if (isSupersededQueue(payload.tracks)) {
+      if (!isRestoringTrack.value) {
+        void fetchQueue()
+      }
       return
     }
 
@@ -96,6 +143,9 @@ export const useQueueStore = defineStore('queue', () => {
   }
 
   const applyQueueSnapshot = (snapshot: QueueStoreSnapshot): void => {
+    if (isSupersededQueue(snapshot.tracks)) {
+      supersededQueue.value = undefined
+    }
     tracks.value = snapshot.tracks
     isRadioMode.value = snapshot.radioModeActive
     radioBoundaryIndex.value = snapshot.radioBoundaryIndex
@@ -157,7 +207,7 @@ export const useQueueStore = defineStore('queue', () => {
   }
 
   const jumpToTrack = async (trackIndex: number): Promise<void> => {
-    if (isJumping.value || hasPendingQueueMutationSync.value) {
+    if (isJumping.value || hasPendingQueueMutationSync.value || isRestoringTrack.value) {
       return
     }
 
@@ -179,22 +229,80 @@ export const useQueueStore = defineStore('queue', () => {
     isJumping.value = false
   }
 
+  const claimQueueForRestore = async (): Promise<void> => {
+    if (isQueueBusy.value) {
+      await until(isQueueBusy).toBe(false, { flush: 'sync' })
+      await claimQueueForRestore()
+      return
+    }
+
+    isRestoringTrack.value = true
+  }
+
+  const restoreTrack = async (track: RestoredTrack): Promise<void> => {
+    await claimQueueForRestore()
+    supersededQueue.value = { order: getQueueOrder(tracks.value), expiresAt: Infinity }
+
+    const result = await apiRestoreToQueue(track.url, track.index)
+    if (!result.ok) {
+      supersededQueue.value = undefined
+      toastStore.show({ message: t('queue.restoreFailed'), variant: 'error' })
+      await fetchQueue()
+      isRestoringTrack.value = false
+      return
+    }
+
+    if (supersededQueue.value !== undefined) {
+      supersededQueue.value = {
+        ...supersededQueue.value,
+        expiresAt: Date.now() + LATE_ECHO_WINDOW_MS,
+      }
+    }
+
+    if (result.value !== undefined) {
+      commitQueueSnapshot(result.value)
+    } else {
+      await fetchQueue()
+    }
+
+    isRestoringTrack.value = false
+    lastRestoredTrack.value = track
+  }
+
+  const showRemovedToast = (url: string | undefined, index: number): void => {
+    toastStore.show({
+      message: t('queue.removed'),
+      variant: 'info',
+      ...(url !== undefined && {
+        action: {
+          label: t('queue.undo'),
+          run: (): void => void restoreTrack({ url, index }),
+        },
+      }),
+    })
+  }
+
   const removeTrack = async (trackId: string, trackIndex: number): Promise<void> => {
     if (isMutatingQueue.value || hasPendingQueueMutationSync.value) {
       return
     }
 
+    const { url } = tracks.value[trackIndex] ?? {}
     removeBusyTrackId.value = trackId
+    isRemovalPending.value = true
     lastMutationError.value = null
 
     const result = await apiRemoveFromQueue(trackIndex)
+    isRemovalPending.value = false
     if (result.ok) {
       if (result.value !== undefined) {
         commitQueueSnapshot(result.value)
+        showRemovedToast(url, trackIndex)
         return
       }
 
       resetMutationState()
+      showRemovedToast(url, trackIndex)
       await fetchQueue()
       return
     }
@@ -253,7 +361,7 @@ export const useQueueStore = defineStore('queue', () => {
   }
 
   const setRadioMode = async (enabled: boolean): Promise<void> => {
-    if (isRadioModeUpdating.value) {
+    if (isRadioModeUpdating.value || isRestoringTrack.value) {
       return
     }
 
@@ -320,6 +428,9 @@ export const useQueueStore = defineStore('queue', () => {
     isClearingQueue.value = false
   }
 
+  const removedCountLabel = (count: number): string =>
+    buildCountLabel(count, t('queue.removedCountOne'), t('queue.removedCountOther'), locale())
+
   const removeSelectedTracks = async (): Promise<void> => {
     if (isMutatingQueue.value || hasPendingQueueMutationSync.value) {
       return
@@ -346,6 +457,10 @@ export const useQueueStore = defineStore('queue', () => {
         hasPendingQueueMutationSync.value = false
         await fetchQueue()
       }
+      toastStore.show({
+        message: removedCountLabel(indicesToRemove.length),
+        variant: 'info',
+      })
     } else {
       lastMutationError.value = mapQueueMutationError(
         result.error,
@@ -364,6 +479,7 @@ export const useQueueStore = defineStore('queue', () => {
   // resync the full queue. The store lives for the app lifetime, so these
   // listeners are registered exactly once and need no teardown.
   onReconnect(() => {
+    supersededQueue.value = undefined
     void fetchQueue()
   })
 
@@ -413,6 +529,7 @@ export const useQueueStore = defineStore('queue', () => {
     radioModeError,
     radioBoundaryIndex,
     radioUnavailableMessage,
+    lastRestoredTrack,
     currentTrack,
     upcomingTracks,
     fetchQueue,

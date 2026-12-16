@@ -31,7 +31,12 @@ const addTrack = async (page: Page): Promise<void> => {
 
 const settledBox = async (
   locator: Locator,
-): Promise<{ readonly left: number; right: number; top: number; bottom: number }> =>
+): Promise<{
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
+}> =>
   await locator.evaluate(async (element) => {
     await Promise.all(element.getAnimations().map((animation) => animation.finished))
     const { left, right, top, bottom } = element.getBoundingClientRect()
