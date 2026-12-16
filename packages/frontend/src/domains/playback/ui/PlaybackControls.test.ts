@@ -78,8 +78,8 @@ describe('PlaybackControls', () => {
       const { wrapper } = await whenPlaybackControlsIsMounted()
 
       const classes = wrapper.get('[data-testid="play-pause-button"]').classes()
-      expect(classes).toContain('bg-accent-600')
-      expect(classes).not.toContain('bg-accent-500')
+      expect(classes).toContain('bg-accent-fill')
+      expect(classes).not.toContain('bg-accent-marker')
     })
 
     it.each(['previous-button', 'next-button'])(

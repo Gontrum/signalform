@@ -27,12 +27,12 @@ watch([() => playbackStore.currentTrack?.id, () => playbackStore.currentTrack?.c
   <div
     v-if="shouldShowPhonePlaybackShortcut"
     data-testid="mini-player-bar"
-    class="flex w-full flex-shrink-0 items-stretch border-t border-neutral-200 bg-white"
+    class="flex w-full flex-shrink-0 items-stretch border-t border-border bg-surface"
   >
     <button
       data-testid="mini-player"
       type="button"
-      class="flex min-h-15 min-w-0 flex-1 items-center gap-3 bg-transparent px-4 py-2 text-left -outline-offset-2 hover:bg-neutral-50"
+      class="flex min-h-15 min-w-0 flex-1 items-center gap-3 bg-transparent px-4 py-2 text-left -outline-offset-2 hover:bg-surface-hover"
       @click="navigateToNowPlaying"
       @keydown.space.prevent="navigateToNowPlaying"
     >
@@ -52,7 +52,7 @@ watch([() => playbackStore.currentTrack?.id, () => playbackStore.currentTrack?.c
             ? t('nowPlaying.playingBadge')
             : t('nowPlaying.pausedBadge')
         }}</span>
-        <p data-testid="mini-player-title" class="truncate text-sm font-medium text-neutral-900">
+        <p data-testid="mini-player-title" class="truncate text-sm font-medium text-text">
           {{ playbackStore.currentTrack?.title ?? t('nav.queue') }}
         </p>
         <p
@@ -62,7 +62,7 @@ watch([() => playbackStore.currentTrack?.id, () => playbackStore.currentTrack?.c
         >
           {{ playbackStore.error }}
         </p>
-        <p v-else data-testid="mini-player-artist" class="truncate text-xs text-neutral-500">
+        <p v-else data-testid="mini-player-artist" class="truncate text-xs text-text-faint">
           {{
             playbackStore.currentTrack?.artist ??
             (hasQueuedTracks ? t('nowPlaying.viewFullQueue') : t('nowPlaying.queueEmpty'))
@@ -75,13 +75,13 @@ watch([() => playbackStore.currentTrack?.id, () => playbackStore.currentTrack?.c
     <button
       data-testid="mini-player-playpause"
       type="button"
-      class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center bg-transparent px-2 -outline-offset-2 hover:bg-neutral-50"
+      class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center bg-transparent px-2 -outline-offset-2 hover:bg-surface-hover"
       :aria-label="playbackStore.isCurrentlyPlaying ? t('nowPlaying.pause') : t('nowPlaying.play')"
       @click="handlePlayPause"
     >
       <svg
         v-if="playbackStore.isCurrentlyPlaying"
-        class="h-6 w-6 text-accent-600"
+        class="h-6 w-6 text-accent"
         fill="currentColor"
         viewBox="0 0 24 24"
         aria-hidden="true"
@@ -91,7 +91,7 @@ watch([() => playbackStore.currentTrack?.id, () => playbackStore.currentTrack?.c
       </svg>
       <svg
         v-else
-        class="h-6 w-6 text-accent-600"
+        class="h-6 w-6 text-accent"
         fill="currentColor"
         viewBox="0 0 24 24"
         aria-hidden="true"
@@ -104,17 +104,12 @@ watch([() => playbackStore.currentTrack?.id, () => playbackStore.currentTrack?.c
     <button
       data-testid="mini-player-next"
       type="button"
-      class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center bg-transparent pl-2 pr-4 -outline-offset-2 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+      class="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center bg-transparent pl-2 pr-4 -outline-offset-2 hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
       :disabled="!canSkipNext"
       :aria-label="t('nowPlaying.skipNext')"
       @click="handleNext"
     >
-      <svg
-        class="h-6 w-6 text-accent-600"
-        fill="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
+      <svg class="h-6 w-6 text-accent" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z" />
       </svg>
     </button>

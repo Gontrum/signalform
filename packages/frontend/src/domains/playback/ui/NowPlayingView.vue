@@ -17,7 +17,7 @@ onMounted(() => {
 <template>
   <main
     data-testid="now-playing-view"
-    class="flex h-full min-h-0 flex-col bg-white pb-[env(safe-area-inset-bottom)]"
+    class="flex h-full min-h-0 flex-col bg-surface pb-[env(safe-area-inset-bottom)]"
   >
     <PageHeader ref="header" :title="t('nowPlaying.title')" show-back back-icon="down" />
 

@@ -38,14 +38,14 @@ describe('NowPlayingPanel — sleep timer button colour', () => {
   it('carries only the accent colour while a timer runs', async () => {
     const classes = await sleepButtonClasses(1800)
 
-    expect(classes).toContain('text-accent-700')
-    expect(classes).not.toContain('text-neutral-500')
+    expect(classes).toContain('text-accent-strong')
+    expect(classes).not.toContain('text-text-faint')
   })
 
   it('carries only the muted colour while no timer runs', async () => {
     const classes = await sleepButtonClasses(0)
 
-    expect(classes).toContain('text-neutral-500')
-    expect(classes).not.toContain('text-accent-700')
+    expect(classes).toContain('text-text-faint')
+    expect(classes).not.toContain('text-accent-strong')
   })
 })

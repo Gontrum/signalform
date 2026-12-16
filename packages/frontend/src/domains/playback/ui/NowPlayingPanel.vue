@@ -72,7 +72,7 @@ const albumPageAriaLabel = computed((): string =>
 <template>
   <div
     data-testid="now-playing-panel"
-    class="flex min-h-full flex-col items-center rounded-2xl border border-neutral-200 bg-white px-5 pb-5 pt-6 shadow-md sm:sticky sm:top-0 sm:justify-center sm:p-8"
+    class="flex min-h-full flex-col items-center rounded-2xl border border-border bg-surface px-5 pb-5 pt-6 shadow-md sm:sticky sm:top-0 sm:justify-center sm:p-8"
     :class="{
       'justify-start': isPhone,
     }"
@@ -104,7 +104,7 @@ const albumPageAriaLabel = computed((): string =>
 
       <!-- Track Info -->
       <div class="w-full max-w-sm space-y-2">
-        <h2 data-testid="track-title" class="text-xl font-semibold text-neutral-900 truncate">
+        <h2 data-testid="track-title" class="text-xl font-semibold text-text truncate">
           {{ playbackStore.currentTrack?.title }}
         </h2>
         <button
@@ -112,12 +112,12 @@ const albumPageAriaLabel = computed((): string =>
           type="button"
           data-testid="track-artist"
           :aria-label="artistPageAriaLabel"
-          class="min-h-11 max-w-full px-2 text-base text-neutral-600 truncate hover:underline hover:text-neutral-900 focus:underline focus:text-neutral-900"
+          class="min-h-11 max-w-full px-2 text-base text-text-muted truncate hover:underline hover:text-text focus:underline focus:text-text"
           @click="navigateToArtist"
         >
           {{ playbackStore.currentTrack?.artist }}
         </button>
-        <p v-else data-testid="track-artist" class="text-base text-neutral-600 truncate">
+        <p v-else data-testid="track-artist" class="text-base text-text-muted truncate">
           {{ playbackStore.currentTrack?.artist }}
         </p>
         <button
@@ -125,12 +125,12 @@ const albumPageAriaLabel = computed((): string =>
           type="button"
           data-testid="track-album"
           :aria-label="albumPageAriaLabel"
-          class="min-h-11 max-w-full px-2 text-sm text-neutral-500 truncate hover:underline hover:text-neutral-700 focus:underline focus:text-neutral-700"
+          class="min-h-11 max-w-full px-2 text-sm text-text-faint truncate hover:underline hover:text-text-secondary focus:underline focus:text-text-secondary"
           @click="navigateToAlbum"
         >
           {{ playbackStore.currentTrack?.album }}
         </button>
-        <p v-else data-testid="track-album" class="text-sm text-neutral-500 truncate">
+        <p v-else data-testid="track-album" class="text-sm text-text-faint truncate">
           {{ playbackStore.currentTrack?.album }}
         </p>
         <PlaybackErrorBanner v-if="playbackStore.hasError" class="mt-2" />
@@ -151,7 +151,7 @@ const albumPageAriaLabel = computed((): string =>
           <p
             v-if="alsoAvailableText"
             data-testid="also-available-now-playing"
-            class="text-xs text-neutral-600"
+            class="text-xs text-text-muted"
           >
             {{ alsoAvailableText }}
           </p>
@@ -182,11 +182,11 @@ const albumPageAriaLabel = computed((): string =>
             data-testid="sleep-timer-button"
             :aria-expanded="isSleepMenuOpen"
             aria-haspopup="menu"
-            class="flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus:text-neutral-900 transition-colors"
+            class="flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus:text-text transition-colors"
             :class="
               isSleepTimerActive
-                ? 'bg-accent-100 text-accent-700'
-                : 'text-neutral-500 hover:text-neutral-900'
+                ? 'bg-accent-tint-strong text-accent-strong'
+                : 'text-text-faint hover:text-text'
             "
             @click="toggleSleepMenu"
           >
@@ -224,7 +224,7 @@ const albumPageAriaLabel = computed((): string =>
               type="button"
               role="menuitem"
               :data-testid="`sleep-timer-preset-${preset.minutes}`"
-              class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus-visible:bg-neutral-100"
+              class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-text-body hover:bg-surface-sunken focus-visible:bg-surface-sunken"
               @click="selectSleepPreset(preset.minutes)"
             >
               {{ t(preset.key) }}
@@ -234,7 +234,7 @@ const albumPageAriaLabel = computed((): string =>
               type="button"
               role="menuitem"
               data-testid="sleep-timer-off"
-              class="mt-1 flex min-h-11 items-center rounded-lg border-t border-neutral-100 px-3 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus-visible:bg-neutral-100"
+              class="mt-1 flex min-h-11 items-center rounded-lg border-t border-border-subtle px-3 text-left text-sm text-text-body hover:bg-surface-sunken focus-visible:bg-surface-sunken"
               @click="selectSleepOff"
             >
               {{ t('sleepTimer.off') }}
@@ -249,7 +249,7 @@ const albumPageAriaLabel = computed((): string =>
           :aria-label="isLoved ? t('nowPlaying.unloveTrack') : t('nowPlaying.loveTrack')"
           :disabled="isLoving"
           data-testid="love-button"
-          class="min-h-11 min-w-11 flex items-center justify-center rounded-full text-neutral-500 hover:text-error focus:text-error disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          class="min-h-11 min-w-11 flex items-center justify-center rounded-full text-text-faint hover:text-error focus:text-error disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           :class="{ 'text-error': isLoved }"
           @click="toggleLove"
         >
@@ -285,12 +285,12 @@ const albumPageAriaLabel = computed((): string =>
             class="overflow-hidden"
           >
             <p class="truncate text-sm">
-              <span class="font-medium text-neutral-800">{{ track.title }}</span>
-              <span class="text-neutral-500"> · {{ track.artist }}</span>
+              <span class="font-medium text-text-body">{{ track.title }}</span>
+              <span class="text-text-faint"> · {{ track.artist }}</span>
             </p>
           </li>
         </ul>
-        <p v-else data-testid="queue-empty" class="text-sm text-neutral-600">
+        <p v-else data-testid="queue-empty" class="text-sm text-text-muted">
           {{ t('nowPlaying.queueEmpty') }}
         </p>
       </div>
@@ -307,7 +307,7 @@ const albumPageAriaLabel = computed((): string =>
       <template #icon>
         <!-- Music Note Icon (simple SVG) -->
         <svg
-          class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-neutral-500"
+          class="h-12 w-12 md:h-14 md:w-14 lg:h-20 lg:w-20 text-text-faint"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -337,8 +337,8 @@ const albumPageAriaLabel = computed((): string =>
             class="overflow-hidden"
           >
             <p class="truncate text-sm">
-              <span class="font-medium text-neutral-800">{{ track.title }}</span>
-              <span class="text-neutral-500"> · {{ track.artist }}</span>
+              <span class="font-medium text-text-body">{{ track.title }}</span>
+              <span class="text-text-faint"> · {{ track.artist }}</span>
             </p>
           </li>
         </ul>

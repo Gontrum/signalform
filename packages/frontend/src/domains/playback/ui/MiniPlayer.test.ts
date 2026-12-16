@@ -218,8 +218,8 @@ describe('MiniPlayer', () => {
     const icon = wrapper.get(`[data-testid="${testId}"] svg`)
     expect(icon.get('path').attributes('d')).toContain(path)
     expect(icon.attributes('aria-hidden')).toBe('true')
-    expect(icon.classes()).toContain('text-accent-600')
-    expect(icon.classes()).not.toContain('text-accent-500')
+    expect(icon.classes()).toContain('text-accent')
+    expect(icon.classes()).not.toContain('text-accent-marker')
   })
 
   const nameParts = (wrapper: VueWrapper): readonly string[] =>

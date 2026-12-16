@@ -18,7 +18,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
     <button
       type="button"
       :data-testid="buttonTestid"
-      class="flex min-h-11 w-full items-center justify-between gap-2 text-left text-xs font-semibold uppercase tracking-wider text-neutral-600 hover:text-neutral-900 focus:text-neutral-900"
+      class="flex min-h-11 w-full items-center justify-between gap-2 text-left text-xs font-semibold uppercase tracking-wider text-text-muted hover:text-text focus:text-text"
       @click="emit('open')"
     >
       <span>

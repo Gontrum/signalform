@@ -126,12 +126,8 @@ describe('PlaybackControls shuffle/repeat buttons', () => {
     const context = await whenControlsAreMounted()
     await givenModes('songs', 'playlist')
 
-    expect(context.wrapper.get('[data-testid="shuffle-button"]').classes()).toContain(
-      'bg-neutral-900',
-    )
-    expect(context.wrapper.get('[data-testid="repeat-button"]').classes()).toContain(
-      'bg-neutral-900',
-    )
+    expect(context.wrapper.get('[data-testid="shuffle-button"]').classes()).toContain('bg-selected')
+    expect(context.wrapper.get('[data-testid="repeat-button"]').classes()).toContain('bg-selected')
   })
 
   it('draws repeat track with a different icon than repeat playlist', async () => {

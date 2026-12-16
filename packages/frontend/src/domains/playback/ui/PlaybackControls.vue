@@ -27,10 +27,10 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
 const MODE_BUTTON_CLASS =
   'relative flex min-h-11 min-w-11 items-center justify-center rounded-full border transition-colors'
 
-const MODE_ACTIVE_CLASS = 'border-neutral-900 bg-neutral-900 text-white'
+const MODE_ACTIVE_CLASS = 'border-selected bg-selected text-on-selected'
 
 const MODE_INACTIVE_CLASS =
-  'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900'
+  'border-border bg-surface text-text-muted hover:border-border-hover hover:text-text'
 
 const modeButtonClass = (isActive: boolean): readonly string[] => [
   MODE_BUTTON_CLASS,
@@ -109,7 +109,7 @@ const modeButtonClass = (isActive: boolean): readonly string[] => [
     <button
       type="button"
       data-testid="play-pause-button"
-      class="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-accent-600 hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50 transition-colors shadow-md"
+      class="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-accent-fill hover:bg-accent-fill-hover disabled:cursor-not-allowed disabled:opacity-50 transition-colors shadow-md"
       :disabled="playbackStore.isLoading"
       :aria-label="
         playbackStore.isPlaying && !playbackStore.isPaused

@@ -96,6 +96,18 @@ describe('VolumeControl', () => {
     expect(stops).toEqual([0, volume, volume, 100])
   })
 
+  it('draws the fill and the track from the colour tokens', async () => {
+    const wrapper = mount(VolumeControl)
+    await flushPromises()
+    setPlaybackStoreState(usePlaybackStore(), { currentVolume: 73 })
+    await wrapper.vm.$nextTick()
+
+    const { style } = wrapper.get<HTMLInputElement>('input[type="range"]').element
+    expect(style.backgroundImage).toBe(
+      'linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) 73%, var(--color-track) 73%, var(--color-track) 100%)',
+    )
+  })
+
   it('clips the fill to the 4px track inside a 44px hit area', () => {
     const slider = mount(VolumeControl).get<HTMLInputElement>('input[type="range"]')
 

@@ -2,7 +2,7 @@
   <div class="progress-container flex w-full flex-col gap-2 py-2">
     <!-- Time display -->
     <div
-      class="time-display flex justify-between text-xs font-medium text-neutral-600 [font-variant-numeric:tabular-nums]"
+      class="time-display flex justify-between text-xs font-medium text-text-muted [font-variant-numeric:tabular-nums]"
       role="timer"
       :aria-label="timeAriaLabel"
     >
@@ -17,13 +17,13 @@
       @mousedown="handleMouseDown"
       @touchstart="handleTouchStart"
     >
-      <div class="progress-track relative h-1 w-full rounded-sm bg-neutral-200">
+      <div class="progress-track relative h-1 w-full rounded-sm bg-track">
         <div
-          class="progress-fill absolute h-full rounded-sm bg-accent-600 transition-[width] duration-100 ease-linear motion-reduce:transition-none"
+          class="progress-fill absolute h-full rounded-sm bg-accent transition-[width] duration-100 ease-linear motion-reduce:transition-none"
           :style="{ width: progressPercent + '%' }"
         />
         <div
-          class="progress-thumb absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-white bg-accent-600 shadow transition-transform duration-100 ease-out hover:scale-125 active:cursor-grabbing active:bg-accent-700 motion-reduce:transition-none [@media(hover:none)]:h-5 [@media(hover:none)]:w-5"
+          class="progress-thumb absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-surface bg-accent shadow transition-transform duration-100 ease-out hover:scale-125 active:cursor-grabbing active:bg-accent-strong motion-reduce:transition-none [@media(hover:none)]:h-5 [@media(hover:none)]:w-5"
           :style="{ left: progressPercent + '%' }"
           role="slider"
           tabindex="0"
