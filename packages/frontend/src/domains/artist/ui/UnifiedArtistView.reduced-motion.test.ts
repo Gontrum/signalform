@@ -76,22 +76,20 @@ describe('UnifiedArtistView — placeholders under reduced motion', () => {
     })
   })
 
-  it.each(['enrichment-skeleton', 'top-tracks-loading'])(
-    'gives every bar of %s the reduced-motion class while loading',
-    async (testId) => {
-      const router = await createTestRouter(
-        [{ path: '/artist/unified', name: 'unified-artist', component: UnifiedArtistView }],
-        '/artist/unified?name=Radiohead',
-      )
-      const wrapper = mount(UnifiedArtistView, { global: { plugins: [router] } })
-      await flushPromises()
+  it.each([
+    ['enrichment-skeleton', 3],
+    ['top-tracks-loading', 45],
+  ])('gives every bar of %s the reduced-motion class while loading', async (testId, count) => {
+    const router = await createTestRouter(
+      [{ path: '/artist/unified', name: 'unified-artist', component: UnifiedArtistView }],
+      '/artist/unified?name=Radiohead',
+    )
+    const wrapper = mount(UnifiedArtistView, { global: { plugins: [router] } })
+    await flushPromises()
 
-      const bars = wrapper.findAll(`[data-testid="${testId}"] > div`)
-      expect(bars.map((bar) => bar.classes().includes('motion-reduce:animate-none'))).toEqual([
-        true,
-        true,
-        true,
-      ])
-    },
-  )
+    const bars = wrapper.findAll(`[data-testid="${testId}"] .animate-pulse`)
+    expect(bars.map((bar) => bar.classes().includes('motion-reduce:animate-none'))).toEqual(
+      Array.from({ length: count }, () => true),
+    )
+  })
 })

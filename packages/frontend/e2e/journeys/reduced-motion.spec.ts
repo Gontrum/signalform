@@ -36,7 +36,7 @@ const placeholders = [
     screen: '/artist/unified',
     heldPath: '/api/artist/top-tracks',
     testId: 'top-tracks-loading',
-    bars: 3,
+    bars: 45,
   },
 ] as const
 
@@ -50,7 +50,7 @@ for (const { screen, heldPath, testId, bars } of placeholders) {
 
       const placeholder = page.getByTestId(testId)
       await expect(placeholder).toBeVisible()
-      await expect(placeholder.locator(':not(:has(*))')).toHaveCount(bars)
+      await expect(placeholder.locator('.animate-pulse')).toHaveCount(bars)
       expect(await animationNamesIn(placeholder)).toEqual(
         reducedMotion === 'reduce' ? [] : Array.from({ length: bars }, () => 'pulse'),
       )

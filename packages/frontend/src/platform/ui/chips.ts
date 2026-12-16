@@ -16,7 +16,7 @@ export const CHIP_ROW_EDGE_BLEED_CLASS = '-mx-4 px-4 sm:mx-0 sm:px-0'
 
 export const CHIP_ROW_CLASS = `${CHIP_ROW_EDGE_BLEED_CLASS} ${CHIP_ROW_FLUSH_CLASS}`
 
-const CHIP_CLASS =
+export const CHIP_CLASS =
   'min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors -outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
 
 const CHIP_ACTIVE_CLASS = 'border-neutral-900 bg-neutral-900 text-white'

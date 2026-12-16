@@ -2,15 +2,17 @@
 import { onMounted, useTemplateRef, watch } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
 import PageHeader from '@/ui/PageHeader.vue'
-import LoadingSpinner from '@/ui/LoadingSpinner.vue'
+import LoadingArea from '@/ui/LoadingArea.vue'
 import TrackRow from '@/ui/TrackRow.vue'
 import ArtistHero from './ArtistHero.vue'
+import EnrichmentSkeleton from './EnrichmentSkeleton.vue'
 import SimilarArtistGrid from './SimilarArtistGrid.vue'
+import TopTracksSkeleton from './TopTracksSkeleton.vue'
+import UnifiedArtistSkeleton from './UnifiedArtistSkeleton.vue'
 import { buildCountLabel } from '@/domains/enrichment/core/service'
 import { useTrackRowPlayback } from '@/domains/playback/shell/useTrackRowPlayback'
 import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from '@/platform/ui/buttons'
 import { chipClass } from '@/platform/ui/chips'
-import { SKELETON_CLASS } from '@/platform/ui/skeleton'
 import { useUnifiedArtistView } from '../shell/useUnifiedArtistView'
 import type { ArtistTopTrack } from '../core/types'
 
@@ -54,6 +56,7 @@ const {
   handleGenreRadioStart,
 } = useUnifiedArtistView(t('artist.errorNotFoundMessage'))
 
+const scroller = useTemplateRef<HTMLElement>('scroller')
 const header = useTemplateRef<InstanceType<typeof PageHeader>>('header')
 
 const focusTitle = (): void => {
@@ -62,7 +65,14 @@ const focusTitle = (): void => {
 
 onMounted(focusTitle)
 // Another artist only changes the query, so this view is not mounted again.
-watch(artistName, focusTitle, { flush: 'post' })
+watch(
+  artistName,
+  () => {
+    scroller.value?.scrollTo({ top: 0 })
+    focusTitle()
+  },
+  { flush: 'post' },
+)
 
 const { rowState, isRowPending, tapRow } = useTrackRowPlayback()
 
@@ -85,17 +95,17 @@ const playsLabel = (count: number): string =>
 </script>
 
 <template>
-  <div class="h-full min-h-0 overflow-y-auto bg-white" data-testid="unified-artist-view">
+  <div
+    ref="scroller"
+    class="h-full min-h-0 overflow-y-auto bg-white"
+    data-testid="unified-artist-view"
+  >
     <PageHeader ref="header" :title="artistName" :show-back="true" />
 
     <!-- Loading -->
-    <div
-      v-if="status === 'loading'"
-      class="flex h-64 items-center justify-center px-4 py-4 sm:px-6"
-      data-testid="loading-state"
-    >
-      <LoadingSpinner size="md" color="current" />
-    </div>
+    <LoadingArea v-if="status === 'loading'" class="px-4 py-4 sm:px-6" data-testid="loading-state">
+      <UnifiedArtistSkeleton :artist-name="artistName" :hero-image-url="heroImageUrl" />
+    </LoadingArea>
 
     <!-- Error -->
     <div
@@ -159,11 +169,7 @@ const playsLabel = (count: number): string =>
           </h2>
 
           <!-- Enrichment skeleton -->
-          <div v-if="enrichmentLoading" data-testid="enrichment-skeleton" class="mt-2 space-y-2">
-            <div :class="[SKELETON_CLASS, 'h-4 w-48 rounded']" />
-            <div :class="[SKELETON_CLASS, 'h-3 w-full rounded']" />
-            <div :class="[SKELETON_CLASS, 'h-3 w-3/4 rounded']" />
-          </div>
+          <EnrichmentSkeleton v-if="enrichmentLoading" data-testid="enrichment-skeleton" />
 
           <!-- Enrichment error message -->
           <p
@@ -246,7 +252,7 @@ const playsLabel = (count: number): string =>
         data-testid="top-tracks-section"
         class="mb-8"
       >
-        <div class="mb-3 flex items-center justify-between gap-3">
+        <div class="mb-3 flex min-h-11 items-center justify-between gap-3">
           <h2 class="text-lg font-semibold text-neutral-900">
             {{ t('artist.topTracksHeading') }}
           </h2>
@@ -260,11 +266,7 @@ const playsLabel = (count: number): string =>
             {{ t('artist.addAllTopTracksToQueue') }}
           </button>
         </div>
-        <div v-if="topTracksLoading" data-testid="top-tracks-loading" class="space-y-2">
-          <div :class="[SKELETON_CLASS, 'h-12 rounded']" />
-          <div :class="[SKELETON_CLASS, 'h-12 rounded']" />
-          <div :class="[SKELETON_CLASS, 'h-12 rounded']" />
-        </div>
+        <TopTracksSkeleton v-if="topTracksLoading" data-testid="top-tracks-loading" />
         <ol v-else data-testid="top-tracks-list" class="space-y-1">
           <li v-for="track in topTracks" :key="track.rank">
             <TrackRow

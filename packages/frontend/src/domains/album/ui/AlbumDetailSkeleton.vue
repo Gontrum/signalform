@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
-import { BUTTON_BASE_CLASS } from '@/platform/ui/buttons'
+import ButtonSkeleton from '@/ui/ButtonSkeleton.vue'
 import SkeletonTextLine from '@/ui/SkeletonTextLine.vue'
 import TrackRowSkeleton from '@/ui/TrackRowSkeleton.vue'
 import { SKELETON_CLASS } from '@/platform/ui/skeleton'
@@ -16,8 +16,8 @@ const t = (key: MessageKey): string => i18nStore.t(key)
 const ROW_COUNT = 8
 
 const BUTTONS = [
-  { label: 'home.playAlbum', borderClass: '' },
-  { label: 'home.addAlbumToQueueButton', borderClass: 'border border-transparent' },
+  { label: 'home.playAlbum', shape: 'primary' },
+  { label: 'home.addAlbumToQueueButton', shape: 'secondary' },
 ] as const
 </script>
 
@@ -39,15 +39,14 @@ const BUTTONS = [
         <SkeletonTextLine v-if="hasYear" data-testid="skeleton-year" size="sm" bar-class="w-10" />
         <SkeletonTextLine size="sm" bar-class="w-16" />
         <div data-testid="skeleton-actions" class="flex gap-2">
-          <div
-            v-for="{ label, borderClass } in BUTTONS"
+          <ButtonSkeleton
+            v-for="{ label, shape } in BUTTONS"
             :key="label"
-            data-testid="skeleton-button"
-            :class="[BUTTON_BASE_CLASS, SKELETON_CLASS, 'mt-2', borderClass]"
-          >
-            <span class="h-5 w-5" />
-            <span class="invisible">{{ t(label) }}</span>
-          </div>
+            class="mt-2"
+            :label="t(label)"
+            :shape="shape"
+            has-icon
+          />
         </div>
       </div>
     </div>
