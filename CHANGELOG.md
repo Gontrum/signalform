@@ -5,6 +5,26 @@ All notable changes to Signalform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-17
+
+### Added
+
+- tracks and albums have a "more" menu in the search, on album pages, among an
+  artist's top tracks and in the library. "Play next" puts them right behind the
+  current track, "Add to end of queue" does what the plus button did before
+- on an album page, the menu can also play a single track without the ones after
+  it
+
+### Changed
+
+- the "more" menu replaces the plus button, and the queue button on an album
+  page opens the same menu
+
+### Fixed
+
+- on touch devices, tapping the middle of a cover in the library grid opens the
+  album. An invisible play button there used to replace the queue
+
 ## [1.6.0] - 2026-12-17
 
 ### Added
