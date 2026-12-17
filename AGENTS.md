@@ -77,6 +77,9 @@ or entirely missing sort/merge passes anyway — the test is green but proves
 nothing. This is measured, not theoretical: a 2026-07 mutation-testing run on
 `artist-scorer.ts` killed 24/30 mutants, and 5 of the 6 survivors were exactly
 this pattern — order-only assertions over coincidentally pre-sorted fixtures.
+After adding or changing such logic in a backend `core/` file, run
+`pnpm --filter @signalform/backend mutate --mutate <path relative to packages/backend>`
+and close every surviving mutant with a test, unless it is equivalent.
 
 Tests must be written in the same agent delegation as the code they cover. When
 delegating to `@core-dev` or `@shell-dev`, always include explicit test requirements
