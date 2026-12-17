@@ -190,6 +190,14 @@ export default [
     },
   },
 
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "max-depth": ["error", 3],
+    },
+  },
+
   // Ignore patterns
   {
     ignores: ["dist/", "node_modules/", "*.config.ts", "*.config.js"],

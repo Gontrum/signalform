@@ -204,6 +204,16 @@ export default [
     },
   },
 
+  {
+    name: 'complexity-ceiling',
+    files: ['src/**/*.{ts,vue}'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      complexity: ['error', 15],
+      'max-depth': ['error', 3],
+    },
+  },
+
   // Ignore patterns
   {
     ignores: [

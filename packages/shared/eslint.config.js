@@ -13,6 +13,15 @@ export default [
     },
   },
 
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      complexity: ["error", 15],
+      "max-depth": ["error", 3],
+    },
+  },
+
   // Ignore patterns
   {
     ignores: ["dist/", "node_modules/", "*.config.js"],
