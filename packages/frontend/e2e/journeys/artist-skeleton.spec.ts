@@ -9,7 +9,7 @@ import {
   playingStatusResponse,
 } from '../helpers/fixtures.ts'
 import {
-  animationNamesIn,
+  expectPulseOnlyWithoutReducedMotion,
   expectSameBox,
   holdResponse,
   settledBox,
@@ -273,12 +273,7 @@ test('the placeholders on the hero image are translucent white', async ({ page }
   ).toEqual(Array.from({ length: 3 }, () => WHITE_AT_20_PERCENT))
 })
 
-for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-  test(`Artist skeleton with ${reducedMotion}`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion })
-    await openLoading(page)
-
-    const names = new Set(await animationNamesIn(page.getByTestId('loading-state')))
-    expect([...names]).toEqual(reducedMotion === 'reduce' ? [] : ['pulse'])
-  })
-}
+test('Artist skeleton pulses only without reduced motion', async ({ page }) => {
+  await openLoading(page)
+  await expectPulseOnlyWithoutReducedMotion(page, page.getByTestId('loading-state'))
+})

@@ -69,8 +69,12 @@ for (const viewport of [
   test.describe(`search home at ${String(viewport.width)}x${String(viewport.height)}`, () => {
     test.use({ viewport })
 
-    test('the field does not move when the results appear', async ({ page }) => {
+    test('nothing scrolls sideways and the field does not move when the results appear', async ({
+      page,
+    }) => {
       await openHome(page)
+      await expectNoInnerHorizontalOverflow(page, 'search home')
+
       const field = page.getByTestId('search-input')
       const onHome = await boxOf(field)
       const pane = await boxOf(page.getByTestId('search-home'))
@@ -109,11 +113,6 @@ for (const viewport of [
       const hint = page.getByTestId('min-length-hint')
       await expect(hint).toBeVisible()
       await expectUncovered(hint)
-    })
-
-    test('nothing scrolls sideways', async ({ page }) => {
-      await openHome(page)
-      await expectNoInnerHorizontalOverflow(page, 'search home')
     })
   })
 }

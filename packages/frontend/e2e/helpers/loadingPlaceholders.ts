@@ -22,6 +22,25 @@ export const animationNamesIn = (placeholder: Locator): Promise<readonly string[
       .filter((name) => name !== 'none'),
   )
 
+/**
+ * `reduce` comes first: an empty list would also pass with no placeholder
+ * left, and the pulse found afterwards in the same area rules that out.
+ */
+export const expectPulseOnlyWithoutReducedMotion = async (
+  page: Page,
+  area: Locator,
+): Promise<void> => {
+  for (const { reducedMotion, expected } of [
+    { reducedMotion: 'reduce', expected: [] },
+    { reducedMotion: 'no-preference', expected: ['pulse'] },
+  ] as const) {
+    await page.emulateMedia({ reducedMotion })
+    await expect(area, `still loading with ${reducedMotion}`).toBeVisible()
+    const names = new Set(await animationNamesIn(area))
+    expect([...names], `placeholder animations with ${reducedMotion}`).toEqual(expected)
+  }
+}
+
 export type Box = {
   readonly x: number
   readonly y: number

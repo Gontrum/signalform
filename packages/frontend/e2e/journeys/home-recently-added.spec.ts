@@ -104,7 +104,9 @@ for (const { width, height, visibleTiles, libraryTab, searchTab } of [
   test.describe(`recently added on home at ${String(width)}x${String(height)}`, () => {
     test.use({ viewport: { width, height } })
 
-    test('the row sits between field and radio and cuts a tile at the edge', async ({ page }) => {
+    test('the row sits between field and radio and cuts a tile at the edge, only the page scrolls vertically and nothing overflows', async ({
+      page,
+    }) => {
       await openHome(page)
       await expect(tilesOf(page)).toHaveCount(albums.length)
       await expect(tilesOf(page).first()).toHaveAccessibleName(
@@ -114,8 +116,12 @@ for (const { width, height, visibleTiles, libraryTab, searchTab } of [
       const field = await boxOf(page.getByTestId('search-field'))
       const section = await boxOf(page.getByTestId('recently-added'))
       const radio = await boxOf(page.getByTestId('personal-radio-button'))
-      expect(section.y).toBeGreaterThanOrEqual(field.y + field.height)
-      expect(section.y + section.height).toBeLessThanOrEqual(radio.y)
+      expect(section.y, 'the row starts below the field').toBeGreaterThanOrEqual(
+        field.y + field.height,
+      )
+      expect(section.y + section.height, 'the row ends above the radio').toBeLessThanOrEqual(
+        radio.y,
+      )
 
       const row = await boxOf(rowOf(page))
       const first = await boxOf(tilesOf(page).nth(0))
@@ -123,7 +129,7 @@ for (const { width, height, visibleTiles, libraryTab, searchTab } of [
       const step = second.x - first.x
       const wholeTiles = Math.floor((row.x + row.width - first.x) / step)
       const cut = (row.x + row.width - first.x - wholeTiles * step) / first.width
-      expect(Math.abs(wholeTiles + cut - visibleTiles)).toBeLessThanOrEqual(0.15)
+      expect(Math.abs(wholeTiles + cut - visibleTiles), 'visible tiles').toBeLessThanOrEqual(0.15)
 
       for (const testId of ['recently-added-title', 'recently-added-artist']) {
         const text = page.getByTestId(testId).first()
@@ -131,12 +137,10 @@ for (const { width, height, visibleTiles, libraryTab, searchTab } of [
         expect(textHeight, testId).toBeLessThanOrEqual(20)
         expect(await text.evaluate((el) => el.scrollWidth > el.clientWidth), testId).toBe(true)
       }
-    })
 
-    test('only the page scrolls vertically and nothing overflows', async ({ page }) => {
-      await openHome(page)
       expect(
         (await findVerticalScrollers(page)).filter((testId) => testId !== 'right-panel'),
+        'only the page scrolls vertically',
       ).toEqual(['search-home'])
       await expectNoInnerHorizontalOverflow(page, 'home with the row')
     })

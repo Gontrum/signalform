@@ -21,75 +21,59 @@ import {
 test.describe('Phone Layout (375px)', () => {
   test.use({ viewport: { width: 375, height: 812 } })
 
-  test('right panel is hidden on phone', async ({ page }) => {
-    await setupApiMocks(page, {})
-    await page.goto('/')
-    await page.waitForSelector('[data-testid="search-input"]')
-
-    const rightPanel = page.locator('[data-testid="right-panel"]')
-    // Right panel should not be rendered on phone
-    await expect(rightPanel).toHaveCount(0)
-  })
-
-  test('left panel is full width on phone', async ({ page }) => {
-    await setupApiMocks(page, {})
-    await page.goto('/')
-    await page.waitForSelector('[data-testid="search-input"]')
-
-    const leftPanel = page.locator('[data-testid="left-panel"]')
-    const box = await leftPanel.boundingBox()
-    expect(box?.width).toBeGreaterThanOrEqual(370)
-  })
-
-  test('nav links are accessible on phone', async ({ page }) => {
-    await setupApiMocks(page, {})
-    await page.goto('/')
+  const expectBottomNavWithoutOverflow = async (page: Page): Promise<void> => {
+    // The bottom nav is global, so it renders on every route — waiting on it
+    // (instead of the Home-only left panel) also asserts the regression fix.
     await page.waitForSelector('[data-testid="bottom-nav"]')
+    await expect(page.locator('[data-testid="bottom-nav"]')).toBeVisible()
 
-    // On phone, primary navigation lives in the bottom tab bar, not the top nav.
-    const bottomNav = page.locator('[data-testid="bottom-nav"]')
-    await expect(bottomNav).toBeVisible()
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow, 'horizontal overflow of the document').toBeLessThanOrEqual(1)
+  }
 
-    const searchLink = page.locator('[data-testid="bottom-nav-search"]')
-    await expect(searchLink).toBeVisible()
-
-    // The top-nav link row is not rendered on phone.
-    await expect(page.locator('[data-testid="nav-links"]')).toHaveCount(0)
-  })
-
-  test('search input is visible and usable on phone', async ({ page }) => {
+  test('home on phone has no right panel, a full-width left panel, header and search input, and a bottom nav without horizontal overflow', async ({
+    page,
+  }) => {
     await setupApiMocks(page, {})
     await page.goto('/')
     await page.waitForSelector('[data-testid="search-input"]')
+
+    await expect(page.locator('[data-testid="right-panel"]')).toHaveCount(0)
+
+    const leftPanelBox = await page.locator('[data-testid="left-panel"]').boundingBox()
+    expect(leftPanelBox?.width, 'left panel width').toBeGreaterThanOrEqual(370)
+
+    const header = page.getByTestId('search-container').getByTestId('page-header')
+    await expect(header).toBeVisible()
+    const headerBox = await header.boundingBox()
+    expect(headerBox?.x, 'page header left edge').toBe(0)
+    expect(headerBox?.width, 'page header width').toBe(375)
 
     const input = page.locator('[data-testid="search-input"]')
     await expect(input).toBeVisible()
+    const inputBox = await input.boundingBox()
+    expect(inputBox?.width, 'search input width').toBeGreaterThan(300)
 
-    const box = await input.boundingBox()
-    // Input should span most of phone width
-    expect(box?.width).toBeGreaterThan(300)
+    // On phone, primary navigation lives in the bottom tab bar, not the top nav.
+    await expectBottomNavWithoutOverflow(page)
+    await expect(page.locator('[data-testid="bottom-nav-search"]')).toBeVisible()
+    await expect(page.locator('[data-testid="nav-links"]')).toHaveCount(0)
   })
 
   // Regression guard: the global bottom nav must be present on every route (it
   // used to live only in the Home layout, leaving other routes without phone
   // navigation), and the wide four-item nav must not overflow the viewport on
   // phones (long German labels once produced an ugly horizontal scroll).
-  for (const path of ['/', '/queue', '/library', '/settings']) {
+  // The home case is part of the test above.
+  for (const path of ['/queue', '/library', '/settings']) {
     test(`bottom nav is visible with no horizontal overflow on phone at ${path}`, async ({
       page,
     }) => {
       await setupApiMocks(page, {})
       await page.goto(path)
-
-      // The bottom nav is global, so it renders on every route — waiting on it
-      // (instead of the Home-only left panel) also asserts the regression fix.
-      await page.waitForSelector('[data-testid="bottom-nav"]')
-      await expect(page.locator('[data-testid="bottom-nav"]')).toBeVisible()
-
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      )
-      expect(overflow).toBeLessThanOrEqual(1)
+      await expectBottomNavWithoutOverflow(page)
     })
   }
 
@@ -114,7 +98,9 @@ test.describe('Phone Layout (375px)', () => {
   // whole point of that trade is a second row of covers. One row was the old
   // bar and it passed with 3px to spare — any new control line would have
   // broken it while the test still read as green.
-  test('two full album rows fit on a phone without scrolling', async ({ page }) => {
+  test('two full album rows fit on a phone without scrolling and the three library controls share one line', async ({
+    page,
+  }) => {
     await setupApiMocks(page, { libraryAlbums: sixAlbums })
     await page.goto('/library')
     await page.waitForSelector('[data-testid="album-grid"]')
@@ -146,6 +132,29 @@ test.describe('Phone Layout (375px)', () => {
         viewBottom - ((secondRowBottom?.y ?? 0) + (secondRowBottom?.height ?? 0))
       }px above the fold`,
     )
+
+    // The source tabs, the Albums/Artists switch and the grid/list toggle share
+    // one line. A wrap would silently give the height back, and every other
+    // assertion here would still pass.
+    const row = page.locator('[data-testid="library-controls-row"]')
+    const rowBox = await row.boundingBox()
+    // One line of 44px controls inside a 1px-bordered, 4px-padded group.
+    expect(rowBox?.height, 'height of the controls row').toBeLessThanOrEqual(60)
+
+    for (const testId of ['source-selector', 'browse-mode-toggle', 'view-toggle']) {
+      const control = page.locator(`[data-testid="${testId}"]`)
+      await expect(control).toBeVisible()
+      const box = await control.boundingBox()
+      expect(box?.y ?? 0, `${testId} top`).toBeGreaterThanOrEqual(rowBox?.y ?? 0)
+      expect((box?.y ?? 0) + (box?.height ?? 0), `${testId} bottom`).toBeLessThanOrEqual(
+        (rowBox?.y ?? 0) + (rowBox?.height ?? 0),
+      )
+    }
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow, 'horizontal overflow of the document').toBeLessThanOrEqual(1)
   })
 
   // The case above measures an idle app, and that is the reason it read green
@@ -213,36 +222,7 @@ test.describe('Phone Layout (375px)', () => {
     })
   })
 
-  // The source tabs, the Albums/Artists switch and the grid/list toggle share
-  // one line. A wrap would silently give the height back, and every other
-  // assertion here would still pass.
-  test('the three library controls share one line', async ({ page }) => {
-    await setupApiMocks(page, { libraryAlbums: sixAlbums })
-    await page.goto('/library')
-    await page.waitForSelector('[data-testid="album-grid"]')
-
-    const row = page.locator('[data-testid="library-controls-row"]')
-    const rowBox = await row.boundingBox()
-    // One line of 44px controls inside a 1px-bordered, 4px-padded group.
-    expect(rowBox?.height).toBeLessThanOrEqual(60)
-
-    for (const testId of ['source-selector', 'browse-mode-toggle', 'view-toggle']) {
-      const control = page.locator(`[data-testid="${testId}"]`)
-      await expect(control).toBeVisible()
-      const box = await control.boundingBox()
-      expect(box?.y ?? 0, `${testId} top`).toBeGreaterThanOrEqual(rowBox?.y ?? 0)
-      expect((box?.y ?? 0) + (box?.height ?? 0), `${testId} bottom`).toBeLessThanOrEqual(
-        (rowBox?.y ?? 0) + (rowBox?.height ?? 0),
-      )
-    }
-
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(1)
-  })
-
-  test('library filter chips stay on one scrollable line inside the phone sheet', async ({
+  test('library filter chips stay on one scrollable line inside the phone sheet, which returns focus to the summary line', async ({
     page,
   }) => {
     await setupApiMocks(page, { libraryAlbums: sixAlbums })
@@ -251,7 +231,13 @@ test.describe('Phone Layout (375px)', () => {
 
     // On a phone the chip rows only exist while the sheet is open.
     await expect(page.locator('[data-testid="sort-chip-row"]')).toHaveCount(0)
+    // Opened by a tap on purpose. `document.activeElement` is <body> on
+    // macOS/WebKit after a click on a <button>; the sheet is handed its
+    // trigger instead, and the focus check at the end proves it.
     await page.locator('[data-testid="filter-summary"]').click()
+    const sheet = page.locator('[data-testid="bottom-sheet"]')
+    await expect(sheet).toBeVisible()
+    await expect(sheet).toBeFocused()
     await page.waitForSelector('[data-testid="genre-chips"]')
 
     for (const testId of ['sort-chip-row', 'decade-chip-row', 'genre-chips']) {
@@ -265,23 +251,7 @@ test.describe('Phone Layout (375px)', () => {
     const genreOverflow = await page
       .locator('[data-testid="genre-chips"]')
       .evaluate((el) => el.scrollWidth - el.clientWidth)
-    expect(genreOverflow).toBeGreaterThan(0)
-  })
-
-  // The sheet is opened by a tap here on purpose. `document.activeElement` is
-  // <body> on macOS/WebKit after a click on a <button>; the sheet is handed
-  // its trigger instead, and this is the case that proves it.
-  test('the filter sheet returns focus to the summary line it was opened from', async ({
-    page,
-  }) => {
-    await setupApiMocks(page, { libraryAlbums: sixAlbums })
-    await page.goto('/library')
-    await page.waitForSelector('[data-testid="filter-summary"]')
-
-    await page.locator('[data-testid="filter-summary"]').click()
-    const sheet = page.locator('[data-testid="bottom-sheet"]')
-    await expect(sheet).toBeVisible()
-    await expect(sheet).toBeFocused()
+    expect(genreOverflow, 'genre chips scroll').toBeGreaterThan(0)
 
     await page.keyboard.press('Escape')
 
@@ -536,7 +506,9 @@ test.describe('Phone Layout (375px)', () => {
   // The invariant this whole change exists to restore. Asserted with the
   // tallest content the screen can render, because a short playlist would let a
   // second scroller sit there unused and unnoticed.
-  test('the playlists screen has exactly one vertical scroll container', async ({ page }) => {
+  test('the playlists screen with an expanded saved playlist has one vertical scroll container that reaches the last track, the import section and its body', async ({
+    page,
+  }) => {
     await setupApiMocks(page, playlistMocks)
     await openPlaylistsScreen(page)
 
@@ -550,6 +522,35 @@ test.describe('Phone Layout (375px)', () => {
     expect(scrollers, `vertical scrollers on /playlists: ${scrollers.join(' | ')}`).toEqual([
       'playlists-view',
     ])
+
+    // The panel is plain content now, so its own box may run past the fold —
+    // what has to hold is that the screen's scroller reaches all of it.
+    await expectVerticallyReachable(
+      page,
+      '[data-testid="playlist-track-row"]:last-of-type',
+      'last track of an expanded saved playlist',
+    )
+    await expectVerticallyReachable(
+      page,
+      '[data-testid="playlist-import-section"]',
+      'import section below an expanded saved playlist',
+    )
+
+    // `overflow-y: auto` computes `overflow-x: visible` to `auto` as well, so
+    // any element given a vertical scroller becomes a horizontal one too — a
+    // long track title would then drag the row sideways.
+    await expectNoInnerHorizontalOverflow(page, 'expanded playlists screen')
+
+    // Opened last, at the very bottom of an already-scrolled screen: the import
+    // body is the part most likely to unfold past the scroller's own extent.
+    await page.getByTestId('playlist-import-toggle').click()
+    await expect(page.getByTestId('playlist-import-submit')).toBeVisible()
+
+    await expectVerticallyReachable(
+      page,
+      '[data-testid="playlist-import-submit"]',
+      'import submit at the bottom of a scrolled screen',
+    )
   })
 
   test('the search home has exactly one vertical scroll container', async ({ page }) => {
@@ -630,18 +631,6 @@ test.describe('Phone Layout (375px)', () => {
     expect(await findVerticalScrollers(page)).toEqual(['full-results-list'])
   })
 
-  test('the search page header spans the full phone width', async ({ page }) => {
-    await setupApiMocks(page, {})
-    await page.goto('/')
-    const header = page.getByTestId('search-container').getByTestId('page-header')
-    await expect(header).toBeVisible()
-
-    const box = await header.boundingBox()
-
-    expect(box?.x).toBe(0)
-    expect(box?.width).toBe(375)
-  })
-
   test.describe('search home on a 667x375 phone', () => {
     test.use({ viewport: { width: 667, height: 375 } })
 
@@ -677,34 +666,6 @@ test.describe('Phone Layout (375px)', () => {
     })
   })
 
-  test('an expanded saved playlist stays reachable on the playlists screen', async ({ page }) => {
-    await setupApiMocks(page, playlistMocks)
-    await openPlaylistsScreen(page)
-
-    await page.getByTestId('playlist-tracks-toggle').first().click()
-    await expect(page.getByTestId('playlist-track-row')).toHaveCount(
-      longPlaylistTracksResponse.tracks.length,
-    )
-
-    // The panel is plain content now, so its own box may run past the fold —
-    // what has to hold is that the screen's scroller reaches all of it.
-    await expectVerticallyReachable(
-      page,
-      '[data-testid="playlist-track-row"]:last-of-type',
-      'last track of an expanded saved playlist',
-    )
-    await expectVerticallyReachable(
-      page,
-      '[data-testid="playlist-import-section"]',
-      'import section below an expanded saved playlist',
-    )
-
-    // `overflow-y: auto` computes `overflow-x: visible` to `auto` as well, so
-    // any element given a vertical scroller becomes a horizontal one too — a
-    // long track title would then drag the row sideways.
-    await expectNoInnerHorizontalOverflow(page, 'expanded playlists screen')
-  })
-
   test('an expanded Tidal playlist stays reachable on the playlists screen', async ({ page }) => {
     await setupApiMocks(page, playlistMocks)
     await openPlaylistsScreen(page)
@@ -722,45 +683,21 @@ test.describe('Phone Layout (375px)', () => {
     )
   })
 
-  // Opened last, at the very bottom of an already-scrolled screen: the import
-  // body is the part most likely to unfold past the scroller's own extent.
-  test('the import body stays reachable at the bottom of a scrolled screen', async ({ page }) => {
-    await setupApiMocks(page, playlistMocks)
-    await openPlaylistsScreen(page)
-
-    await page.getByTestId('playlist-tracks-toggle').first().click()
-    await expect(page.getByTestId('playlist-track-row')).toHaveCount(
-      longPlaylistTracksResponse.tracks.length,
-    )
-
-    await page.getByTestId('playlist-import-toggle').click()
-    await expect(page.getByTestId('playlist-import-submit')).toBeVisible()
-
-    await expectVerticallyReachable(
-      page,
-      '[data-testid="playlist-import-submit"]',
-      'import submit at the bottom of a scrolled screen',
-    )
-  })
-
   // The menu item that opened the screen keeps focus otherwise, and the
   // Popover returns focus to its trigger on close — so the order of those two
   // handlers decides whether the route change is announced at all.
-  test('entering the playlists screen moves focus to its title', async ({ page }) => {
+  test('entering the playlists screen moves focus to its title and the back control returns to the queue', async ({
+    page,
+  }) => {
     await setupApiMocks(page, playlistMocks)
     await openPlaylistsScreen(page)
 
     await expect(
       page.getByTestId('playlists-view').getByRole('heading', { level: 1, name: 'Playlists' }),
     ).toBeFocused()
-  })
 
-  // Installed as a PWA there is no browser back button: without the header's
-  // own back control this screen is a dead end that costs a force-quit.
-  test('the back control returns from the playlists screen to the queue', async ({ page }) => {
-    await setupApiMocks(page, playlistMocks)
-    await openPlaylistsScreen(page)
-
+    // Installed as a PWA there is no browser back button: without the header's
+    // own back control this screen is a dead end that costs a force-quit.
     await page.getByTestId('playlists-view').getByTestId('page-header-back').click()
 
     await expect(page.getByTestId('queue-view')).toBeVisible()

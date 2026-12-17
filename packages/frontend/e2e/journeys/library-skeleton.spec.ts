@@ -9,7 +9,7 @@ import {
   tagAlbumsResponse,
 } from '../helpers/fixtures.ts'
 import {
-  animationNamesIn,
+  expectPulseOnlyWithoutReducedMotion,
   expectSameBox,
   holdResponse,
   settledBox,
@@ -249,24 +249,18 @@ test.describe('Library skeleton on a phone', () => {
   for (const scenario of cases) {
     const area = scenario.area ?? 'loading-state'
 
-    test(`${scenario.name} loads in one vertical scroller without overflow`, async ({ page }) => {
+    test(`${scenario.name} loads in one vertical scroller without overflow and pulses only without reduced motion`, async ({
+      page,
+    }) => {
       await openLoading(page, scenario)
       await settledBox(page.getByTestId(area))
 
       expect(
         (await findVerticalScrollers(page)).filter((testId) => testId !== 'right-panel'),
+        'vertical scrollers while loading',
       ).toEqual(['library-view'])
       await expectNoInnerHorizontalOverflow(page, `${scenario.name} while loading`)
+      await expectPulseOnlyWithoutReducedMotion(page, page.getByTestId(area))
     })
-
-    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-      test(`${scenario.name} with ${reducedMotion}`, async ({ page }) => {
-        await page.emulateMedia({ reducedMotion })
-        await openLoading(page, scenario)
-
-        const names = new Set(await animationNamesIn(page.getByTestId(area)))
-        expect([...names]).toEqual(reducedMotion === 'reduce' ? [] : ['pulse'])
-      })
-    }
   }
 })

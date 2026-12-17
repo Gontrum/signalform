@@ -258,6 +258,113 @@ const describeProblems = (
 const labelsOf = (walk: readonly FocusedElement[]): readonly string[] =>
   walk.map(({ label }) => label)
 
+interface WalkChecks {
+  readonly title: string
+  readonly beforeWalk?: (page: Page) => Promise<void>
+  readonly afterWalk: (page: Page, walk: readonly FocusedElement[]) => Promise<void>
+}
+
+const walkChecks: Readonly<Record<string, WalkChecks | undefined>> = {
+  'search results': {
+    title: 'through every track row and on to the albums',
+    afterWalk: async (_page, walk) => {
+      const labels = labelsOf(walk)
+      const firstRow = labels.indexOf('track-row-play')
+
+      expect
+        .soft(labels.slice(firstRow, firstRow + 5), 'Tab order from the first track row')
+        .toEqual([
+          'track-row-play',
+          'track-row-add-to-queue',
+          'track-row-play',
+          'track-row-add-to-queue',
+          'album-result-item-album-local-1',
+        ])
+      expect
+        .soft(
+          labels.filter((label) => label === 'track-row-play'),
+          'one play button per track row',
+        )
+        .toHaveLength(2)
+    },
+  },
+  '/library grid': {
+    title: 'the album card overlay buttons inside',
+    afterWalk: async (_page, walk) => {
+      const overlayButtons = walk.filter(({ label }) =>
+        ['play-album-button', 'add-album-to-queue-button'].includes(label),
+      )
+
+      expect.soft(overlayButtons, 'overlay buttons of six album cards').toHaveLength(12)
+      expect
+        .soft(
+          overlayButtons.every(({ isOutlineInside }) => isOutlineInside),
+          'every overlay button is outlined inside',
+        )
+        .toBe(true)
+    },
+  },
+  '/album/42': {
+    title: 'through every track row in order',
+    afterWalk: async (_page, walk) => {
+      expect
+        .soft(
+          labelsOf(walk).filter((label) => label.startsWith('track-row')),
+          'Tab order of the album track rows',
+        )
+        .toEqual([
+          'track-row-play',
+          'track-row-add-to-queue',
+          'track-row-play',
+          'track-row-add-to-queue',
+        ])
+    },
+  },
+  '/artist/unified': {
+    title:
+      'through the top tracks without one that has no url, and without a photo only the filled radio button is white, and inside',
+    beforeWalk: async (page) => {
+      await expect(page.getByTestId('track-row')).toHaveCount(2)
+    },
+    afterWalk: async (page, walk) => {
+      const labels = labelsOf(walk)
+      const addAll = labels.indexOf('top-tracks-add-all-button')
+
+      expect
+        .soft(labels.slice(addAll, addAll + 4), 'Tab order through the top tracks')
+        .toEqual([
+          'top-tracks-add-all-button',
+          'track-row-play',
+          'track-row-add-to-queue',
+          'artist-sort-year',
+        ])
+
+      const heroButtons = walk
+        .filter(({ label }) => HERO_BUTTON_TEST_IDS.some((testid) => testid === label))
+        .map(({ label, outlineColor, isOutlineInside }) => ({
+          label,
+          outlineColor,
+          isOutlineInside,
+        }))
+      const genreTag = {
+        label: 'genre-tag-radio-button',
+        outlineColor: ACCENT_600,
+        isOutlineInside: true,
+      }
+      expect
+        .soft(heroButtons, 'hero button outlines without a photo')
+        .toEqual([
+          { label: 'artist-radio-button', outlineColor: WHITE, isOutlineInside: true },
+          genreTag,
+          genreTag,
+          genreTag,
+        ])
+      await page.getByTestId('artist-radio-button').focus()
+      await expect(page.getByTestId('artist-radio-button')).toHaveCSS('outline-offset', '-4px')
+    },
+  },
+}
+
 const screenNamed = (name: string): AppScreen => {
   const screen = focusScreens.find((candidate) => candidate.name === name)
   if (screen === undefined) {
@@ -269,95 +376,34 @@ const screenNamed = (name: string): AppScreen => {
 const outlineStyleOf = async (page: Page, testid: string): Promise<string> =>
   await page.getByTestId(testid).evaluate((element) => getComputedStyle(element).outlineStyle)
 
+// A renamed screen would otherwise drop its extra checks without a failure.
+Object.keys(walkChecks).forEach((name) => screenNamed(name))
+
 for (const viewport of VIEWPORTS) {
   test.describe(`Keyboard focus outline (${viewport.name} ${viewport.width}px)`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } })
 
     for (const screen of focusScreens) {
-      test(`every Tab stop on ${screen.name} shows the whole outline`, async ({ page }) => {
+      const extra = walkChecks[screen.name]
+      const alsoChecked = extra === undefined ? '' : `, ${extra.title}`
+
+      test(`every Tab stop on ${screen.name} shows the whole outline${alsoChecked}`, async ({
+        page,
+      }) => {
         await openFocusScreen(page, screen, viewport.name)
+        await extra?.beforeWalk?.(page)
 
         const walk = await walkFocusByTab(page)
 
-        expect(describeProblems(walk, WHITE_WITHOUT_PHOTO_TEST_IDS)).toEqual([])
-        expect(labelsOf(walk)).toEqual(
-          expect.arrayContaining([...expectedKeys(screen, viewport.name)]),
-        )
+        expect
+          .soft(describeProblems(walk, WHITE_WITHOUT_PHOTO_TEST_IDS), 'outline problems')
+          .toEqual([])
+        expect
+          .soft(labelsOf(walk), 'Tab reaches every key control')
+          .toEqual(expect.arrayContaining([...expectedKeys(screen, viewport.name)]))
+        await extra?.afterWalk(page, walk)
       })
     }
-
-    test('Tab walks through every track row and on to the albums', async ({ page }) => {
-      await openFocusScreen(page, screenNamed('search results'), viewport.name)
-
-      const labels = labelsOf(await walkFocusByTab(page))
-      const firstRow = labels.indexOf('track-row-play')
-
-      expect(labels.slice(firstRow, firstRow + 5)).toEqual([
-        'track-row-play',
-        'track-row-add-to-queue',
-        'track-row-play',
-        'track-row-add-to-queue',
-        'album-result-item-album-local-1',
-      ])
-      expect(labels.filter((label) => label === 'track-row-play')).toHaveLength(2)
-    })
-
-    test('Tab walks through every album track row in order', async ({ page }) => {
-      await openFocusScreen(page, screenNamed('/album/42'), viewport.name)
-
-      const labels = labelsOf(await walkFocusByTab(page))
-
-      expect(labels.filter((label) => label.startsWith('track-row'))).toEqual([
-        'track-row-play',
-        'track-row-add-to-queue',
-        'track-row-play',
-        'track-row-add-to-queue',
-      ])
-    })
-
-    test('Tab walks through the top tracks and skips one without a url', async ({ page }) => {
-      await openFocusScreen(page, screenNamed('/artist/unified'), viewport.name)
-      await expect(page.getByTestId('track-row')).toHaveCount(2)
-
-      const labels = labelsOf(await walkFocusByTab(page))
-      const addAll = labels.indexOf('top-tracks-add-all-button')
-
-      expect(labels.slice(addAll, addAll + 4)).toEqual([
-        'top-tracks-add-all-button',
-        'track-row-play',
-        'track-row-add-to-queue',
-        'artist-sort-year',
-      ])
-    })
-
-    test('without a photo only the filled artist radio button is white, and inside', async ({
-      page,
-    }) => {
-      await openFocusScreen(page, screenNamed('/artist/unified'), viewport.name)
-
-      const walk = await walkFocusByTab(page)
-      const heroButtons = walk
-        .filter(({ label }) => HERO_BUTTON_TEST_IDS.some((testid) => testid === label))
-        .map(({ label, outlineColor, isOutlineInside }) => ({
-          label,
-          outlineColor,
-          isOutlineInside,
-        }))
-
-      const genreTag = {
-        label: 'genre-tag-radio-button',
-        outlineColor: ACCENT_600,
-        isOutlineInside: true,
-      }
-      expect(heroButtons).toEqual([
-        { label: 'artist-radio-button', outlineColor: WHITE, isOutlineInside: true },
-        genreTag,
-        genreTag,
-        genreTag,
-      ])
-      await page.getByTestId('artist-radio-button').focus()
-      await expect(page.getByTestId('artist-radio-button')).toHaveCSS('outline-offset', '-4px')
-    })
 
     test('the artist hero buttons show a white outline on a photo', async ({ page }) => {
       const screen = screenNamed('/artist/unified')
@@ -419,17 +465,6 @@ for (const viewport of VIEWPORTS) {
         expect(labelsOf(items)).toEqual(expect.arrayContaining([...menu.items]))
       })
     }
-
-    test('a focused album card overlay button is outlined inside', async ({ page }) => {
-      await openFocusScreen(page, screenNamed('/library grid'), viewport.name)
-
-      const overlayButtons = (await walkFocusByTab(page)).filter(({ label }) =>
-        ['play-album-button', 'add-album-to-queue-button'].includes(label),
-      )
-
-      expect(overlayButtons).toHaveLength(12)
-      expect(overlayButtons.every(({ isOutlineInside }) => isOutlineInside)).toBe(true)
-    })
 
     test('the queue select mode controls show the whole outline', async ({ page }) => {
       await openFocusScreen(page, screenNamed('/queue'), viewport.name)
