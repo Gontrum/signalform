@@ -1,10 +1,7 @@
 #!/usr/bin/env sh
-# Run unit tests, type-check, lint, and the mocked E2E suite before pushing.
-# The E2E suite runs against a production build (vite preview + mocked APIs,
-# no LMS required). Chromium must be installed once:
-#   pnpm --filter frontend exec playwright install chromium
+# Run unit tests, type-check and lint before pushing.
+# The mocked E2E suite is deliberately not run here: it takes over 7 minutes
+# and CI runs it on every push. To run it locally:
+#   pnpm build && pnpm --filter frontend test:e2e:ci
 
-pnpm test && pnpm type-check && pnpm lint \
-  && pnpm --filter @signalform/shared build \
-  && pnpm --filter frontend build-only \
-  && pnpm --filter frontend test:e2e:ci
+pnpm test && pnpm type-check && pnpm lint
