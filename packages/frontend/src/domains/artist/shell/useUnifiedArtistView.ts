@@ -12,6 +12,7 @@ import { useTransientSet } from '@/app/useTransientSet'
 import { useArtistImages } from '@/domains/enrichment/shell/useArtistImage'
 import {
   getArtistByName,
+  getArtistTidalReleases,
   getArtistTopAlbums,
   getArtistTopTracks,
   startArtistRadio,
@@ -33,11 +34,14 @@ import type {
   ArtistAlbumPopularity,
   ArtistAlbumSortOption,
   ArtistByNameAlbum,
+  ArtistTidalReleases,
   ArtistTopTrack,
   SimilarArtistMatch,
   UnifiedArtistStatus,
 } from '../core/types'
 import type { ArtistByNameResponse } from '../core/types'
+
+const NO_TIDAL_RELEASES: ArtistTidalReleases = { singles: [], compilations: [] }
 
 type UseUnifiedArtistViewResult = {
   readonly status: Ref<UnifiedArtistStatus>
@@ -56,6 +60,10 @@ type UseUnifiedArtistViewResult = {
   readonly albumSort: Ref<ArtistAlbumSortOption>
   readonly sortedLocalAlbums: ComputedRef<ReadonlyArray<ArtistByNameAlbum>>
   readonly sortedTidalAlbums: ComputedRef<ReadonlyArray<ArtistByNameAlbum>>
+  readonly sortedTidalSingles: ComputedRef<ReadonlyArray<ArtistByNameAlbum>>
+  readonly sortedTidalCompilations: ComputedRef<ReadonlyArray<ArtistByNameAlbum>>
+  readonly hasReleases: ComputedRef<boolean>
+  readonly tidalReleasesLoading: Ref<boolean>
   readonly handleLocalAlbumClick: (album: ArtistByNameAlbum) => void
   readonly handleTidalAlbumClick: (album: ArtistByNameAlbum) => Promise<void>
   readonly handleSimilarArtistClick: (similarArtist: SimilarArtistMatch) => void
@@ -84,6 +92,8 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
 
   const status = ref<UnifiedArtistStatus>('loading')
   const data = ref<ArtistByNameResponse | null>(null)
+  const tidalReleases = ref<ArtistTidalReleases>(NO_TIDAL_RELEASES)
+  const tidalReleasesLoading = ref(false)
   const errorMessage = ref('')
   const enrichment = ref<ArtistEnrichment | null>(null)
   const enrichmentLoading = ref(false)
@@ -118,6 +128,20 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
     sortArtistAlbums(data.value?.tidalAlbums ?? [], albumSort.value, albumPopularity.value),
   )
 
+  const sortedTidalSingles = computed(() =>
+    sortArtistAlbums(tidalReleases.value.singles, albumSort.value, albumPopularity.value),
+  )
+
+  const sortedTidalCompilations = computed(() =>
+    sortArtistAlbums(tidalReleases.value.compilations, albumSort.value, albumPopularity.value),
+  )
+
+  const hasReleases = computed(() =>
+    [sortedLocalAlbums, sortedTidalAlbums, sortedTidalSingles, sortedTidalCompilations].some(
+      (albums) => albums.value.length > 0,
+    ),
+  )
+
   watch(
     () => getArtistImageUrl(artistName.value),
     (url) => {
@@ -141,12 +165,24 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
     topTracksLoading.value = false
   }
 
+  const loadTidalReleases = async (name: string, generation: number): Promise<void> => {
+    tidalReleasesLoading.value = true
+    const result = await getArtistTidalReleases(name)
+    if (generation !== loadGeneration.value) {
+      return
+    }
+    if (result.ok) tidalReleases.value = result.value
+    tidalReleasesLoading.value = false
+  }
+
   const loadArtist = async (name: string): Promise<void> => {
     loadGeneration.value += 1
     const generation = loadGeneration.value
 
     status.value = 'loading'
     data.value = null
+    tidalReleases.value = NO_TIDAL_RELEASES
+    tidalReleasesLoading.value = false
     enrichment.value = null
     heroImageUrl.value = null
     similarArtists.value = []
@@ -161,6 +197,8 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
       status.value = 'error'
       return
     }
+
+    void loadTidalReleases(name, generation)
 
     const artistResult = await getArtistByName(name)
     if (generation !== loadGeneration.value) {
@@ -363,6 +401,10 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
     albumSort,
     sortedLocalAlbums,
     sortedTidalAlbums,
+    sortedTidalSingles,
+    sortedTidalCompilations,
+    hasReleases,
+    tidalReleasesLoading,
     handleLocalAlbumClick,
     handleTidalAlbumClick,
     handleSimilarArtistClick,

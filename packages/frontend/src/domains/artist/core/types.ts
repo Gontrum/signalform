@@ -57,6 +57,11 @@ export type ArtistByNameResponse = {
   readonly tidalAlbums: ReadonlyArray<ArtistByNameAlbum>
 }
 
+export type ArtistTidalReleases = {
+  readonly singles: ReadonlyArray<ArtistByNameAlbum>
+  readonly compilations: ReadonlyArray<ArtistByNameAlbum>
+}
+
 export type UnifiedArtistStatus = 'loading' | 'success' | 'error'
 
 export type SimilarArtistMatch = {

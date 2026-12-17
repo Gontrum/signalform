@@ -19,6 +19,10 @@ import type { Language } from '@/types/i18n'
 vi.mock('@/platform/api/artistApi', () => ({
   getArtistDetail: vi.fn(),
   getArtistByName: vi.fn(),
+  getArtistTidalReleases: vi.fn(async () => ({
+    ok: true,
+    value: { singles: [], compilations: [] },
+  })),
   getArtistTopTracks: vi.fn(),
   getArtistTopAlbums: vi.fn(),
   startArtistRadio: vi.fn(),
@@ -56,7 +60,12 @@ vi.mock('@/platform/api/tidalAlbumsApi', () => ({
   resolveAlbum: vi.fn(),
 }))
 
-import { getArtistByName, getArtistTopAlbums, getArtistTopTracks } from '@/platform/api/artistApi'
+import {
+  getArtistByName,
+  getArtistTidalReleases,
+  getArtistTopAlbums,
+  getArtistTopTracks,
+} from '@/platform/api/artistApi'
 import { getArtistEnrichment, getSimilarArtists } from '@/platform/api/enrichmentApi'
 import { resolveAlbum } from '@/platform/api/tidalAlbumsApi'
 
@@ -241,6 +250,20 @@ describe('UnifiedArtistView – album section headings', () => {
 
   it('heads the local section in German', async () => {
     expect(headingOf(await mountView('de'), 'local-section')).toBe('In deiner Bibliothek')
+  })
+
+  it.each(['en', 'de'] as const)('heads singles and compilations in %s', async (language) => {
+    vi.mocked(getArtistTidalReleases).mockResolvedValueOnce({
+      ok: true,
+      value: {
+        singles: [{ ...tidalAlbum, id: 'single-1' }],
+        compilations: [{ ...tidalAlbum, id: 'compilation-1' }],
+      },
+    })
+    const wrapper = await mountView(language)
+
+    expect(headingOf(wrapper, 'tidal-singles-section')).toBe('Singles & EPs')
+    expect(headingOf(wrapper, 'tidal-compilations-section')).toBe('Compilations')
   })
 })
 

@@ -4,6 +4,7 @@ import { useI18nStore } from '@/app/i18nStore'
 import PageHeader from '@/ui/PageHeader.vue'
 import LoadingArea from '@/ui/LoadingArea.vue'
 import TrackRow from '@/ui/TrackRow.vue'
+import ArtistAlbumSection from './ArtistAlbumSection.vue'
 import ArtistHero from './ArtistHero.vue'
 import EnrichmentSkeleton from './EnrichmentSkeleton.vue'
 import SimilarArtistGrid from './SimilarArtistGrid.vue'
@@ -39,6 +40,10 @@ const {
   albumSort,
   sortedLocalAlbums,
   sortedTidalAlbums,
+  sortedTidalSingles,
+  sortedTidalCompilations,
+  hasReleases,
+  tidalReleasesLoading,
   handleLocalAlbumClick,
   handleTidalAlbumClick,
   handleSimilarArtistClick,
@@ -293,10 +298,7 @@ const playsLabel = (count: number): string =>
       </section>
 
       <!-- Sort buttons -->
-      <div
-        v-if="data.localAlbums.length > 0 || data.tidalAlbums.length > 0"
-        class="mb-4 flex flex-wrap items-center gap-2"
-      >
+      <div v-if="hasReleases" class="mb-4 flex flex-wrap items-center gap-2">
         <span class="text-xs font-medium uppercase tracking-wide text-text-faint">
           {{ t('artist.sortLabel') }}
         </span>
@@ -326,9 +328,9 @@ const playsLabel = (count: number): string =>
         </button>
       </div>
 
-      <!-- Empty state — both sections empty -->
+      <!-- Empty state -->
       <div
-        v-if="data.localAlbums.length === 0 && data.tidalAlbums.length === 0"
+        v-if="!hasReleases && !tidalReleasesLoading"
         class="flex h-48 items-center justify-center"
         data-testid="no-albums-message"
       >
@@ -337,81 +339,45 @@ const playsLabel = (count: number): string =>
         </p>
       </div>
 
-      <!-- In your library section -->
-      <section v-if="data.localAlbums.length > 0" class="mb-10" data-testid="local-section">
-        <h2 class="mb-4 text-xl font-semibold text-text-body">{{ t('artist.localHeading') }}</h2>
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-          <button
-            v-for="album in sortedLocalAlbums"
-            :key="album.id"
-            type="button"
-            class="flex cursor-pointer flex-col items-start gap-2 rounded-lg p-2 text-left hover:bg-surface-hover"
-            data-testid="local-album-item"
-            @click="handleLocalAlbumClick(album)"
-          >
-            <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-surface-sunken">
-              <img
-                v-if="album.coverArtUrl && !coverErrors[album.id]"
-                :src="album.coverArtUrl"
-                alt=""
-                class="h-full w-full object-cover"
-                data-testid="album-cover"
-                @error="onCoverError(album.id)"
-              />
-              <div
-                v-else
-                class="flex h-full w-full items-center justify-center text-2xl text-text-faint"
-              >
-                ♪
-              </div>
-            </div>
-            <div class="w-full">
-              <p class="truncate text-sm font-medium text-text" data-testid="album-title">
-                {{ album.title }}
-              </p>
-              <p class="truncate text-xs text-text-faint">{{ album.artist }}</p>
-            </div>
-          </button>
-        </div>
-      </section>
+      <ArtistAlbumSection
+        :heading="t('artist.localHeading')"
+        :albums="sortedLocalAlbums"
+        :cover-errors="coverErrors"
+        item-test-id="local-album-item"
+        data-testid="local-section"
+        @select="handleLocalAlbumClick"
+        @cover-error="onCoverError"
+      />
 
-      <!-- On Tidal section -->
-      <section v-if="data.tidalAlbums.length > 0" class="mb-10" data-testid="tidal-section">
-        <h2 class="mb-4 text-xl font-semibold text-text-body">{{ t('artist.tidalHeading') }}</h2>
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-          <button
-            v-for="album in sortedTidalAlbums"
-            :key="album.id"
-            type="button"
-            class="flex cursor-pointer flex-col items-start gap-2 rounded-lg p-2 text-left hover:bg-surface-hover"
-            data-testid="tidal-album-item"
-            @click="handleTidalAlbumClick(album)"
-          >
-            <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-surface-sunken">
-              <img
-                v-if="album.coverArtUrl && !coverErrors[album.id]"
-                :src="album.coverArtUrl"
-                alt=""
-                class="h-full w-full object-cover"
-                data-testid="album-cover"
-                @error="onCoverError(album.id)"
-              />
-              <div
-                v-else
-                class="flex h-full w-full items-center justify-center text-2xl text-text-faint"
-              >
-                ♪
-              </div>
-            </div>
-            <div class="w-full">
-              <p class="truncate text-sm font-medium text-text" data-testid="album-title">
-                {{ album.title }}
-              </p>
-              <p class="truncate text-xs text-text-faint">{{ album.artist }}</p>
-            </div>
-          </button>
-        </div>
-      </section>
+      <ArtistAlbumSection
+        :heading="t('artist.tidalHeading')"
+        :albums="sortedTidalAlbums"
+        :cover-errors="coverErrors"
+        item-test-id="tidal-album-item"
+        data-testid="tidal-section"
+        @select="handleTidalAlbumClick"
+        @cover-error="onCoverError"
+      />
+
+      <ArtistAlbumSection
+        :heading="t('artist.singlesHeading')"
+        :albums="sortedTidalSingles"
+        :cover-errors="coverErrors"
+        item-test-id="tidal-single-item"
+        data-testid="tidal-singles-section"
+        @select="handleTidalAlbumClick"
+        @cover-error="onCoverError"
+      />
+
+      <ArtistAlbumSection
+        :heading="t('artist.compilationsHeading')"
+        :albums="sortedTidalCompilations"
+        :cover-errors="coverErrors"
+        item-test-id="tidal-compilation-item"
+        data-testid="tidal-compilations-section"
+        @select="handleTidalAlbumClick"
+        @cover-error="onCoverError"
+      />
 
       <!-- Similar artists section -->
       <SimilarArtistGrid :artists="similarArtists" @select="handleSimilarArtistClick" />

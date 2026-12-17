@@ -211,3 +211,15 @@ test("rule 7 exempts only the key on the allowlist", () => {
   assert.equal(violations.length, 1);
   assert.match(violations[0].expression, /playlists\.import\.hint/);
 });
+
+test("rule 7 accepts the singles heading, a music term in both languages", () => {
+  const identical = [["artist.singlesHeading", "Singles & EPs"]];
+
+  assert.deepEqual(
+    findIdenticalTranslationViolations(
+      "i18n/index.ts",
+      i18n(identical, identical),
+    ),
+    [],
+  );
+});

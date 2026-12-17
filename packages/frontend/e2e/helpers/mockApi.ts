@@ -54,6 +54,7 @@ export interface ApiMocks {
   readonly tidalPlaylists?: JsonObject
   readonly tidalPlaylistTracks?: JsonObject
   readonly artistByName?: JsonObject
+  readonly artistTidalReleases?: JsonObject
   readonly artistTopTracks?: JsonObject
   readonly artistTopAlbums?: JsonObject
   readonly artistEnrichment?: JsonObject
@@ -63,6 +64,7 @@ export interface ApiMocks {
   readonly genreTags?: JsonObject
 }
 
+const emptyTidalReleasesResponse: JsonObject = { singles: [], compilations: [] }
 const emptyPlaylistsResponse: JsonObject = { playlists: [] }
 const emptyGenreTagsResponse: JsonObject = { tags: [] }
 const emptyPlaylistTracksResponse: JsonObject = { tracks: [], hasMore: false }
@@ -188,6 +190,11 @@ export const setupApiMocks = async (page: Page, mocks: ApiMocks = {}): Promise<v
 
       if (pathname === '/api/artist/by-name' && method === 'GET' && mocks.artistByName) {
         await fulfill200(route, mocks.artistByName)
+        return
+      }
+
+      if (pathname === '/api/artist/tidal-releases' && method === 'GET') {
+        await fulfill200(route, mocks.artistTidalReleases ?? emptyTidalReleasesResponse)
         return
       }
 

@@ -411,6 +411,13 @@ export const artistByNameResponse = {
   ],
 }
 
+export const artistTidalReleasesResponse = {
+  singles: [{ id: '6.3.2.0', title: 'Signal Fire', artist: 'Mara Voss', source: 'tidal' }],
+  compilations: [
+    { id: '6.3.3.0', title: 'Collected Signals', artist: 'Mara Voss', source: 'tidal' },
+  ],
+}
+
 export const artistTopTracksResponse = {
   artist: 'Mara Voss',
   tracks: [

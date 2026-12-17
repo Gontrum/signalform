@@ -976,11 +976,14 @@ const collectMessages = (block) => {
   return messages;
 };
 
-// Values that are an example rather than prose — a band and song name reads the
-// same in every language. Scoped per key on purpose: putting them in
+// Values that are an example or a music term rather than prose — a band and song
+// name or "Singles & EPs" reads the same in every language. Scoped per key on purpose: putting them in
 // PROPER_NOUNS would strip those words for rules 1, 4 and 6 too, hiding real
 // untranslated English anywhere those words appear.
-const IDENTICAL_BY_DESIGN = new Set(["playlists.import.placeholder"]);
+const IDENTICAL_BY_DESIGN = new Set([
+  "playlists.import.placeholder",
+  "artist.singlesHeading",
+]);
 
 export const findIdenticalTranslationViolations = (file, i18nSource) => {
   const blocks = findTranslationBlocks(i18nSource);

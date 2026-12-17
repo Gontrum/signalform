@@ -12,6 +12,10 @@ import { setupTestEnv, createTestRouter } from '@/test-utils'
 vi.mock('@/platform/api/artistApi', () => ({
   getArtistDetail: vi.fn(),
   getArtistByName: vi.fn(),
+  getArtistTidalReleases: vi.fn(async () => ({
+    ok: true,
+    value: { singles: [], compilations: [] },
+  })),
   getArtistTopTracks: vi.fn(),
   getArtistTopAlbums: vi.fn(),
   startArtistRadio: vi.fn(),

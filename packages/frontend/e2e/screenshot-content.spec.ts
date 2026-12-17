@@ -439,6 +439,7 @@ const setupScreenshotMocks = async (page: Page): Promise<void> => {
       }
       if (p.startsWith('/api/enrichment/artist')) return json200(route, MARA_VOSS_ENRICHMENT)
       if (p.startsWith('/api/artist/by-name')) return json200(route, MARA_VOSS_ALBUMS)
+      if (p.startsWith('/api/artist/tidal-releases')) return json200(route, { singles: [], compilations: [] })
       if (p.startsWith('/api/artist/top-tracks')) return json200(route, MARA_VOSS_TOP_TRACKS)
       if (p.startsWith('/api/artist/top-albums')) return json200(route, { artist: 'Mara Voss', albums: [] })
 

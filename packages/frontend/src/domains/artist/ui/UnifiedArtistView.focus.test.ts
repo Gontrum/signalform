@@ -12,6 +12,10 @@ vi.mock('@/platform/api/artistApi', async () => {
   const missing = err({ type: 'NOT_FOUND', message: 'none' })
   return {
     getArtistByName: vi.fn(),
+    getArtistTidalReleases: vi.fn(async () => ({
+      ok: true,
+      value: { singles: [], compilations: [] },
+    })),
     getArtistTopTracks: vi.fn().mockResolvedValue(missing),
     getArtistTopAlbums: vi.fn().mockResolvedValue(missing),
     startArtistRadio: vi.fn(),

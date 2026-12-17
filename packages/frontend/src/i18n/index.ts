@@ -332,6 +332,8 @@ export type MessageKey =
   | 'library.sourceTidal'
   | 'artist.localHeading'
   | 'artist.tidalHeading'
+  | 'artist.singlesHeading'
+  | 'artist.compilationsHeading'
   | 'album.titleFallback'
   | 'nowPlaying.dismissError'
   | 'nowPlaying.lmsConnecting'
@@ -778,6 +780,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'library.sourceTidal': 'Tidal',
     'artist.localHeading': 'In your library',
     'artist.tidalHeading': 'On Tidal',
+    'artist.singlesHeading': 'Singles & EPs',
+    'artist.compilationsHeading': 'Compilations',
     'album.titleFallback': 'Album',
     'nowPlaying.dismissError': 'Dismiss',
     'nowPlaying.lmsConnecting': 'Connecting…',
@@ -1232,6 +1236,8 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'library.sourceTidal': 'Tidal',
     'artist.localHeading': 'In deiner Bibliothek',
     'artist.tidalHeading': 'Bei Tidal',
+    'artist.singlesHeading': 'Singles & EPs',
+    'artist.compilationsHeading': 'Compilations',
     'album.titleFallback': 'Album',
     'nowPlaying.dismissError': 'Ausblenden',
     'nowPlaying.lmsConnecting': 'Verbindung wird hergestellt…',

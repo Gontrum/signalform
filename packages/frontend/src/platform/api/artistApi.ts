@@ -12,6 +12,7 @@ import type {
   ArtistTopTracksResponse,
   ArtistByNameAlbum,
   ArtistByNameResponse,
+  ArtistTidalReleases,
 } from '@/domains/artist/core/types'
 
 const ArtistByNameAlbumSchema = z.object({
@@ -22,6 +23,11 @@ const ArtistByNameAlbumSchema = z.object({
 const ArtistByNameResponseSchema = z.object({
   localAlbums: z.array(ArtistByNameAlbumSchema),
   tidalAlbums: z.array(ArtistByNameAlbumSchema),
+})
+
+const ArtistTidalReleasesSchema = z.object({
+  singles: z.array(ArtistByNameAlbumSchema),
+  compilations: z.array(ArtistByNameAlbumSchema),
 })
 
 const ArtistTopTrackSchema = z.object({
@@ -61,6 +67,11 @@ const mapArtistParseError = (message: string): ArtistApiError => ({
 
 const mapArtistThrownError = (error: unknown): ArtistApiError => mapApiThrownError(error)
 
+const withProxiedCover = (album: ArtistByNameAlbum): ArtistByNameAlbum => ({
+  ...album,
+  coverArtUrl: proxyCoverArtUrl(album.coverArtUrl),
+})
+
 export const getArtistByName = async (
   name: string,
 ): Promise<Result<ArtistByNameResponse, ArtistApiError>> => {
@@ -74,18 +85,39 @@ export const getArtistByName = async (
       schema: ArtistByNameResponseSchema,
       mapValue: (value: ArtistByNameResponse): ArtistByNameResponse => ({
         ...value,
-        localAlbums: value.localAlbums.map((album) => ({
-          ...album,
-          coverArtUrl: proxyCoverArtUrl(album.coverArtUrl),
-        })),
-        tidalAlbums: value.tidalAlbums.map((album) => ({
-          ...album,
-          coverArtUrl: proxyCoverArtUrl(album.coverArtUrl),
-        })),
+        localAlbums: value.localAlbums.map(withProxiedCover),
+        tidalAlbums: value.tidalAlbums.map(withProxiedCover),
       }),
       mapHttpError: async (response) => {
         const message =
           (await parseErrorBody(response)) ?? `Artist by-name fetch failed: HTTP ${response.status}`
+        return { type: 'SERVER_ERROR', status: response.status, message }
+      },
+      mapThrownError: mapArtistThrownError,
+      mapParseError: mapArtistParseError,
+    },
+  )
+}
+
+export const getArtistTidalReleases = async (
+  name: string,
+): Promise<Result<ArtistTidalReleases, ArtistApiError>> => {
+  return await fetchJsonResult(
+    getApiUrl(`/api/artist/tidal-releases?name=${encodeURIComponent(name)}`),
+    {
+      method: 'GET',
+      signal: AbortSignal.timeout(10000),
+    },
+    {
+      schema: ArtistTidalReleasesSchema,
+      mapValue: (value: ArtistTidalReleases): ArtistTidalReleases => ({
+        singles: value.singles.map(withProxiedCover),
+        compilations: value.compilations.map(withProxiedCover),
+      }),
+      mapHttpError: async (response) => {
+        const message =
+          (await parseErrorBody(response)) ??
+          `Artist Tidal releases fetch failed: HTTP ${response.status}`
         return { type: 'SERVER_ERROR', status: response.status, message }
       },
       mapThrownError: mapArtistThrownError,
@@ -190,4 +222,5 @@ export type {
   ArtistTopTracksResponse,
   ArtistByNameAlbum,
   ArtistByNameResponse,
+  ArtistTidalReleases,
 }

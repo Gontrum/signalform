@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { getArtistByName, getArtistTopAlbums, getArtistTopTracks } from './artistApi'
-import type { ArtistByNameResponse, ArtistApiError } from './artistApi'
+import {
+  getArtistByName,
+  getArtistTidalReleases,
+  getArtistTopAlbums,
+  getArtistTopTracks,
+} from './artistApi'
+import type { ArtistByNameAlbum, ArtistByNameResponse, ArtistApiError } from './artistApi'
 import type { Result } from '@signalform/shared'
 
 const fetchMock = vi.fn()
@@ -172,6 +177,72 @@ describe('artistApi', () => {
         expect(result.value.localAlbums).toHaveLength(0)
         expect(result.value.tidalAlbums).toHaveLength(0)
       }
+    })
+  })
+
+  describe('getArtistTidalReleases', () => {
+    const release = (id: string, title: string, cover: string): ArtistByNameAlbum => ({
+      id,
+      title,
+      artist: 'Pink Floyd',
+      source: 'tidal',
+      coverArtUrl: `http://localhost:9000/${cover}.jpg`,
+    })
+
+    it('returns singles and compilations with proxied covers', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          singles: [release('6.3.2.0', 'Money', 'money')],
+          compilations: [release('6.3.3.0', 'Echoes', 'echoes')],
+        }),
+      })
+
+      const result = await getArtistTidalReleases('Pink Floyd')
+
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          singles: [
+            {
+              ...release('6.3.2.0', 'Money', 'money'),
+              coverArtUrl: '/api/playback/cover?src=http%3A%2F%2Flocalhost%3A9000%2Fmoney.jpg',
+            },
+          ],
+          compilations: [
+            {
+              ...release('6.3.3.0', 'Echoes', 'echoes'),
+              coverArtUrl: '/api/playback/cover?src=http%3A%2F%2Flocalhost%3A9000%2Fechoes.jpg',
+            },
+          ],
+        },
+      })
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/api/artist/tidal-releases?name=Pink%20Floyd'),
+        expect.objectContaining({ method: 'GET' }),
+      )
+    })
+
+    it('returns SERVER_ERROR with status and message on 503', async () => {
+      await givenByNameApiReturns503()
+
+      expect(await getArtistTidalReleases('Pink Floyd')).toEqual({
+        ok: false,
+        error: { type: 'SERVER_ERROR', status: 503, message: 'LMS unreachable' },
+      })
+    })
+
+    it('returns PARSE_ERROR when a list is missing', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ singles: [] }),
+      })
+
+      const result = await getArtistTidalReleases('Pink Floyd')
+
+      expect(result).toMatchObject({ ok: false, error: { type: 'PARSE_ERROR' } })
     })
   })
 
