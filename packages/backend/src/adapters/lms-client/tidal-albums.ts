@@ -22,6 +22,14 @@ import {
   executeTidalItems,
 } from "./schemas.js";
 
+export type TidalArtistSection = "albums" | "singles" | "compilations";
+
+const ARTIST_SECTION_POSITION: Readonly<Record<TidalArtistSection, number>> = {
+  albums: 1,
+  singles: 2,
+  compilations: 3,
+};
+
 export type TidalAlbumsMethods = {
   readonly getTidalAlbums: (
     offset: number,
@@ -46,6 +54,7 @@ export type TidalAlbumsMethods = {
     artistId: string,
     offset: number,
     limit: number,
+    section?: TidalArtistSection,
   ) => Promise<
     Result<
       {
@@ -161,25 +170,27 @@ export const createTidalAlbumsMethods = (
     },
 
     /**
-     * Get albums for a specific Tidal artist.
+     * Get one release section (albums, singles & EPs, or compilations) of a Tidal artist.
      *
-     * Uses Tidal plugin items command with item_id:{artistId}.1 to browse the artist's
-     * "Alben" section (always position 1 in artist submenu — verified live probe 2026-03-15).
+     * Uses Tidal plugin items command with item_id:{artistId}.{position}. Positions in the
+     * artist submenu are fixed: 1 albums, 2 EPs & singles, 3 compilations.
      *
      * Live probe 2026-03-15:
      * - Artist IDs: "6.0", "6.1", etc. (from getTidalArtists / item_id:6 browse)
-     * - Album IDs: "{artistId}.1.0", "{artistId}.1.1", etc.
+     * - Album IDs: "{artistId}.{position}.0", "{artistId}.{position}.1", etc.
      * - name field: album title ONLY — NOT "{title} - {artist}" (differs from TidalAlbumRaw)
      *
      * @param artistId - Tidal artist item ID (e.g. "6.0")
      * @param offset - Pagination start index
      * @param limit - Maximum albums to return (max 500)
+     * @param section - Release section to browse (default "albums")
      * @returns Result with raw album list + total count or error
      */
     getTidalArtistAlbums: async (
       artistId: string,
       offset: number,
       limit: number,
+      section: TidalArtistSection = "albums",
     ): Promise<
       Result<
         {
@@ -189,14 +200,12 @@ export const createTidalAlbumsMethods = (
         LmsError
       >
     > => {
-      // Albums are at {artistId}.1 — the "Alben" submenu (always position 1 in artist submenu)
-      const albumsItemId = `${artistId}.1`;
       const result = await executeTidalItems(
         executeCommand,
         tidalArtistAlbumsPayloadParser,
         offset,
         limit,
-        albumsItemId,
+        `${artistId}.${ARTIST_SECTION_POSITION[section]}`,
       );
 
       if (!result.ok) {

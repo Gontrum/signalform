@@ -253,6 +253,23 @@ describe("getTidalArtistAlbums", () => {
     const calledCommand = executeCommand.mock.calls[0]?.[0];
     expect(calledCommand).toContain("item_id:6.3.1");
   });
+
+  it.each([
+    ["albums", "item_id:6.3.1"],
+    ["singles", "item_id:6.3.2"],
+    ["compilations", "item_id:6.3.3"],
+  ] as const)("browses the %s section via %s", async (section, itemId) => {
+    const executeCommand = vi
+      .fn()
+      .mockResolvedValue(ok({ loop_loop: [], count: 0 }));
+    const { getTidalArtistAlbums } = createTidalAlbumsMethods(
+      makeExecuteDeps(executeCommand),
+    );
+
+    await getTidalArtistAlbums("6.3", 0, 10, section);
+
+    expect(executeCommand.mock.calls[0]?.[0]).toContain(itemId);
+  });
 });
 
 describe("getTidalFeaturedAlbums", () => {

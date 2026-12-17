@@ -7,6 +7,7 @@
 export { createLmsClient } from "./client.js";
 export type { LmsClient } from "./client.js";
 export type { TidalAlbumMatch } from "./tidal-search.js";
+export type { TidalArtistSection } from "./tidal-albums.js";
 export { SAVED_PLAYLISTS_PAGE_LIMIT } from "./queue.js";
 export {
   addUrlsSequentially,

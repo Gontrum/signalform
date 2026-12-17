@@ -3,7 +3,9 @@ import { z } from "zod";
 import type {
   LmsClient,
   LmsConfig,
+  LmsError,
   SearchResult,
+  TidalArtistSection,
   TidalSearchArtistRaw,
 } from "../../../adapters/lms-client/index.js";
 import type { DiscoveryClient } from "../../../adapters/discovery-client/index.js";
@@ -17,7 +19,7 @@ import type {
   AlbumDetail,
   ArtistPopularityServiceError,
 } from "../core/types.js";
-import type { Result } from "@signalform/shared";
+import { ok, type Result } from "@signalform/shared";
 import { normalizeArtist } from "../../../infrastructure/normalizeArtist.js";
 import { mapTidalArtistSearch } from "../../tidal-artists/core/service.js";
 
@@ -231,38 +233,63 @@ const respondWithArtistPopularity = async <T>(
   return reply.code(200).send(result.value);
 };
 
+const findTidalArtistId = async (
+  name: string,
+  lmsClient: LmsClient,
+  config: LmsConfig,
+): Promise<Result<string | null, LmsError>> => {
+  const searchResult = await lmsClient.searchTidalArtists(name, 0, 10);
+  if (!searchResult.ok) {
+    return searchResult;
+  }
+  return ok(findMatchingTidalArtistId(name, searchResult.value, config));
+};
+
+const getTidalArtistSection = async (
+  artist: { readonly id: string; readonly name: string },
+  section: TidalArtistSection,
+  lmsClient: LmsClient,
+  config: LmsConfig,
+): Promise<Result<ReadonlyArray<AlbumEntry>, LmsError>> => {
+  const result = await lmsClient.getTidalArtistAlbums(
+    artist.id,
+    0,
+    250,
+    section,
+  );
+  if (!result.ok) {
+    return result;
+  }
+
+  const baseUrl = `http://${config.host}:${config.port}`;
+  return ok(
+    result.value.albums.map((album) => ({
+      id: album.id,
+      title: album.name,
+      artist: artist.name,
+      source: "tidal",
+      coverArtUrl: album.image ? `${baseUrl}${album.image}` : undefined,
+    })),
+  );
+};
+
 const getArtistBrowseTidalAlbums = async (
   name: string,
   lmsClient: LmsClient,
   config: LmsConfig,
 ): Promise<ReadonlyArray<AlbumEntry>> => {
-  const artistSearchResult = await lmsClient.searchTidalArtists(name, 0, 10);
-  if (!artistSearchResult.ok) {
+  const artistId = await findTidalArtistId(name, lmsClient, config);
+  if (!artistId.ok || artistId.value === null) {
     return [];
   }
 
-  const artistId = findMatchingTidalArtistId(
-    name,
-    artistSearchResult.value,
+  const albums = await getTidalArtistSection(
+    { id: artistId.value, name },
+    "albums",
+    lmsClient,
     config,
   );
-  if (artistId === null) {
-    return [];
-  }
-
-  const albumsResult = await lmsClient.getTidalArtistAlbums(artistId, 0, 250);
-  if (!albumsResult.ok) {
-    return [];
-  }
-
-  const baseUrl = `http://${config.host}:${config.port}`;
-  return albumsResult.value.albums.map((album) => ({
-    id: album.id,
-    title: album.name,
-    artist: name,
-    source: "tidal",
-    coverArtUrl: album.image ? `${baseUrl}${album.image}` : undefined,
-  }));
+  return albums.ok ? albums.value : [];
 };
 
 export const createMetadataRoute = (
@@ -400,6 +427,49 @@ export const createMetadataRoute = (
       return reply.code(200).send({
         localAlbums,
         tidalAlbums,
+      });
+    },
+  );
+
+  fastify.get<{ readonly Querystring: unknown }>(
+    "/api/artist/tidal-releases",
+    async (
+      request: FastifyRequest<{ readonly Querystring: unknown }>,
+      reply: FastifyReply,
+    ) => {
+      const validation = ArtistByNameQuerySchema.safeParse(request.query);
+      if (!validation.success) {
+        return reply
+          .code(400)
+          .send({ message: "Artist name is required", code: "INVALID_INPUT" });
+      }
+
+      const { name } = validation.data;
+
+      const artistId = await findTidalArtistId(name, lmsClient, config);
+      if (!artistId.ok) {
+        return reply
+          .code(503)
+          .send({ message: "LMS not reachable", code: "LMS_UNREACHABLE" });
+      }
+      if (artistId.value === null) {
+        return reply.code(200).send({ singles: [], compilations: [] });
+      }
+
+      const artist = { id: artistId.value, name };
+      const [singles, compilations] = await Promise.all([
+        getTidalArtistSection(artist, "singles", lmsClient, config),
+        getTidalArtistSection(artist, "compilations", lmsClient, config),
+      ]);
+      if (!singles.ok && !compilations.ok) {
+        return reply
+          .code(503)
+          .send({ message: "LMS not reachable", code: "LMS_UNREACHABLE" });
+      }
+
+      return reply.code(200).send({
+        singles: singles.ok ? singles.value : [],
+        compilations: compilations.ok ? compilations.value : [],
       });
     },
   );
