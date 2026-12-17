@@ -11,7 +11,7 @@ import {
 } from '@/platform/api/tidalAlbumsApi'
 import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
 import type { QueuePlacement } from '@/domains/queue/core/types'
-import { addAlbumToQueue, insertAlbumNext } from '@/platform/api/queueApi'
+import { enqueueAlbum } from '@/domains/queue/shell/enqueue'
 import {
   getLibraryAlbums,
   getLibraryArtists,
@@ -719,7 +719,7 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
   }
 
   const handleAddToQueue = async (albumId: string, placement: QueuePlacement): Promise<void> => {
-    const result = await (placement === 'next' ? insertAlbumNext : addAlbumToQueue)(albumId)
+    const result = await enqueueAlbum(albumId, placement)
     showAddToQueueToast(result.ok, placement)
   }
 

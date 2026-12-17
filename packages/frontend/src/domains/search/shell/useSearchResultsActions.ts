@@ -2,18 +2,16 @@ import { ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 import type { QueuePlacement } from '@/domains/queue/core/types'
-import { insertTracksNext } from '@/domains/queue/shell/insertTracksNext'
+import {
+  enqueueAlbum,
+  enqueueTidalSearchAlbum,
+  enqueueTrack,
+  enqueueTracks,
+} from '@/domains/queue/shell/enqueue'
 import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
 import { useQueueStore } from '@/domains/queue/shell/useQueueStore'
 import { useTransientSet } from '@/app/useTransientSet'
 import { playTrackList, playTidalSearchAlbum } from '@/platform/api/playbackApi'
-import {
-  addToQueue,
-  addAlbumToQueue,
-  addTrackListToQueue,
-  addTidalSearchAlbumToQueue,
-  insertAlbumNext,
-} from '@/platform/api/queueApi'
 import { useArtistImages } from '@/domains/enrichment/shell/useArtistImage'
 import { searchTidalArtists } from '@/platform/api/tidalArtistsApi'
 import type { AlbumResult, ArtistResult, TrackResult } from '../core/types'
@@ -53,19 +51,16 @@ const LMS_PLACEHOLDER_SIZE = 512
 const requestAlbum = async (
   { albumId, title, artist, source, trackUrls = [] }: AlbumResult,
   placement: QueuePlacement,
-): Promise<Awaited<ReturnType<typeof addAlbumToQueue>> | undefined> => {
+): Promise<Awaited<ReturnType<typeof enqueueAlbum>> | undefined> => {
   if (albumId) {
-    return await (placement === 'next' ? insertAlbumNext : addAlbumToQueue)(albumId)
+    return await enqueueAlbum(albumId, placement)
   }
   if (trackUrls.length === 0) {
     return undefined
   }
-  if (placement === 'next') {
-    return await insertTracksNext(trackUrls)
-  }
   return source === 'tidal'
-    ? await addTidalSearchAlbumToQueue(title, artist, trackUrls)
-    : await addTrackListToQueue(trackUrls)
+    ? await enqueueTidalSearchAlbum({ title, artist, trackUrls }, placement)
+    : await enqueueTracks(trackUrls, placement)
 }
 
 export const useSearchResultsActions = ({
@@ -159,9 +154,7 @@ export const useSearchResultsActions = ({
     result: TrackResult,
     placement: QueuePlacement,
   ): Promise<void> => {
-    const response = await (placement === 'next'
-      ? insertTracksNext([result.url])
-      : addToQueue(result.url))
+    const response = await enqueueTrack(result.url, placement)
     showAddToQueueToast(response.ok, placement)
     if (response.ok) {
       trackQueueSuccess.add(result.id)

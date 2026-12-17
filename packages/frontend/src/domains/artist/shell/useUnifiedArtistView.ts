@@ -17,11 +17,11 @@ import {
   startArtistRadio,
 } from '@/platform/api/artistApi'
 import { startGenreRadio } from '@/platform/api/genreRadioApi'
-import { addToQueue, addTrackListToQueue } from '@/platform/api/queueApi'
+import { addTrackListToQueue } from '@/platform/api/queueApi'
 import { resolveAlbum } from '@/platform/api/tidalAlbumsApi'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 import type { QueuePlacement } from '@/domains/queue/core/types'
-import { insertTracksNext } from '@/domains/queue/shell/insertTracksNext'
+import { enqueueTrack } from '@/domains/queue/shell/enqueue'
 import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
 import {
   getAlbumDetailId,
@@ -295,9 +295,7 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
     track: ArtistTopTrack,
     placement: QueuePlacement,
   ): Promise<void> => {
-    const result = await (placement === 'next'
-      ? insertTracksNext([track.url])
-      : addToQueue(track.url))
+    const result = await enqueueTrack(track.url, placement)
     showAddToQueueToast(result.ok, placement)
     if (result.ok) {
       topTrackQueueSuccess.add(track.url)

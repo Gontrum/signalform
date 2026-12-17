@@ -9,6 +9,7 @@ import {
   getQueueDropIndicatorLabel,
   getQueueReorderTargetIndex,
   reorderQueueTracks,
+  toInsertableUrls,
 } from './service'
 import type { QueueTrack } from '@signalform/shared'
 import type { QueueDropPosition } from './types'
@@ -400,5 +401,25 @@ describe('getQueueOrder', () => {
 
   it('is empty for an empty queue', () => {
     expect(getQueueOrder([])).toBe('')
+  })
+})
+
+describe('toInsertableUrls', () => {
+  it('drops empty URLs and keeps the given order', () => {
+    expect(toInsertableUrls(['c', '', 'a', '', 'b'])).toEqual(['c', 'a', 'b'])
+  })
+
+  it('drops empty URLs before cutting at 500', () => {
+    const urls = Array.from({ length: 501 }, (_, index) => `track-${index + 1}`)
+
+    const result = toInsertableUrls(['', '', ...urls])
+
+    expect(result).toHaveLength(500)
+    expect(result[0]).toBe('track-1')
+    expect(result[499]).toBe('track-500')
+  })
+
+  it('returns an empty list when every URL is empty', () => {
+    expect(toInsertableUrls(['', ''])).toEqual([])
   })
 })

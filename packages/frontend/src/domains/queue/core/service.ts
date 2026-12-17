@@ -182,3 +182,8 @@ export const getQueueAutoScrollDelta = (
 
   return 0
 }
+
+const MAX_INSERTED_TRACKS = 500
+
+export const toInsertableUrls = (urls: readonly string[]): readonly string[] =>
+  urls.filter((url) => url !== '').slice(0, MAX_INSERTED_TRACKS)

@@ -9,14 +9,8 @@ import { getTidalAlbumDetail } from '@/platform/api/tidalAlbumsApi'
 import { useTransientSet } from '@/app/useTransientSet'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 import type { QueuePlacement } from '@/domains/queue/core/types'
-import { insertTracksNext } from '@/domains/queue/shell/insertTracksNext'
+import { enqueueAlbum, enqueueTidalSearchAlbum, enqueueTrack } from '@/domains/queue/shell/enqueue'
 import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
-import {
-  addAlbumToQueue,
-  addTidalSearchAlbumToQueue,
-  addToQueue,
-  insertAlbumNext,
-} from '@/platform/api/queueApi'
 import { getAlbumDetail } from '@/platform/api/albumApi'
 import { getHistoryStateValue } from '@/utils/historyState'
 import {
@@ -230,7 +224,7 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
     if (url === '') {
       return
     }
-    const queueResult = await (placement === 'next' ? insertTracksNext([url]) : addToQueue(url))
+    const queueResult = await enqueueTrack(url, placement)
     showAddToQueueToast(queueResult.ok, placement)
     if (queueResult.ok) {
       queueSuccessUrls.add(url)
@@ -239,18 +233,17 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
     }
   }
 
-  const requestAlbum = async (placement: QueuePlacement): ReturnType<typeof addAlbumToQueue> => {
-    if (!isTidalSearchPath) {
-      return await (placement === 'next' ? insertAlbumNext : addAlbumToQueue)(albumId)
-    }
-    const trackUrls = getTidalSearchTrackUrls()
-    return placement === 'next'
-      ? await insertTracksNext(trackUrls)
-      : await addTidalSearchAlbumToQueue(tidalSearchTitle, tidalSearchArtist, trackUrls)
-  }
-
   const handleAddAlbumToQueue = async (placement: QueuePlacement): Promise<void> => {
-    const queueResult = await requestAlbum(placement)
+    const queueResult = await (isTidalSearchPath
+      ? enqueueTidalSearchAlbum(
+          {
+            title: tidalSearchTitle,
+            artist: tidalSearchArtist,
+            trackUrls: getTidalSearchTrackUrls(),
+          },
+          placement,
+        )
+      : enqueueAlbum(albumId, placement))
     showAddToQueueToast(queueResult.ok, placement)
     if (queueResult.ok) {
       albumQueueSuccessFlag.add(albumQueueKey)
