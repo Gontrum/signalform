@@ -65,3 +65,13 @@ bash scripts/build-release.sh --version 0.10.0
 
 The `--version` argument is required because the tarball name and embedded
 release metadata use that exact version.
+
+The tarball targets the machine running the build. Pass `--platform` to build
+for another one, as the release workflow does for macOS on a Linux runner:
+
+```bash
+bash scripts/build-release.sh --version 0.10.0 --platform darwin-arm64
+```
+
+This works because only the embedded Node.js binary differs between platforms.
+The script aborts a cross-platform build if a dependency ships a native module.

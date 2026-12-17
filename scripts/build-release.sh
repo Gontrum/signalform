@@ -2,10 +2,12 @@
 # build-release.sh — Build a Signalform release tarball from the monorepo.
 #
 # Usage:
-#   bash scripts/build-release.sh --version VERSION [--output-dir DIR]
+#   bash scripts/build-release.sh --version VERSION [--platform PLATFORM] [--output-dir DIR]
 #
 # Options:
 #   --version VERSION    (required) Version string, e.g. 1.2.3 or 0.0.1-test
+#   --platform PLATFORM  Target: linux-x64, linux-arm64, darwin-x64 or darwin-arm64
+#                        (default: the machine running the build)
 #   --output-dir DIR     Directory to write the tarball (default: ./dist-release/)
 #   --help               Show this help and exit
 
@@ -33,15 +35,18 @@ show_help() {
 ${SCRIPT_NAME} — Build a Signalform release tarball
 
 USAGE:
-  bash scripts/${SCRIPT_NAME} --version VERSION [--output-dir DIR]
+  bash scripts/${SCRIPT_NAME} --version VERSION [--platform PLATFORM] [--output-dir DIR]
 
 OPTIONS:
   --version VERSION    (required) Version string, e.g. 1.2.3 or 0.0.1-test
+  --platform PLATFORM  Target: linux-x64, linux-arm64, darwin-x64 or darwin-arm64
+                       (default: the machine running the build)
   --output-dir DIR     Output directory for the tarball (default: ./dist-release/)
   --help               Show this help and exit
 
 EXAMPLES:
   bash scripts/${SCRIPT_NAME} --version 1.2.3
+  bash scripts/${SCRIPT_NAME} --version 1.2.3 --platform darwin-arm64
   bash scripts/${SCRIPT_NAME} --version 0.0.1-test --output-dir /tmp/release/
 
 EOF
@@ -66,10 +71,31 @@ detect_platform() {
     *)               die "Unsupported architecture: ${arch_raw}" ;;
   esac
 
-  PLATFORM="${os}-${arch}"
+  HOST_PLATFORM="${os}-${arch}"
+}
+
+resolve_platform() {
+  PLATFORM="${ARG_PLATFORM:-${HOST_PLATFORM}}"
+
+  case "${PLATFORM}" in
+    linux-x64 | linux-arm64 | darwin-x64 | darwin-arm64) ;;
+    *) die "Unsupported platform: ${PLATFORM}" ;;
+  esac
+}
+
+# Dependencies are installed for the build machine, so a native module in the
+# tarball would carry the wrong binary on any other platform.
+reject_native_modules() {
+  local staging_dir="$1"
+  local native_modules
+
+  native_modules="$(find "${staging_dir}" -name "*.node" -type f)"
+  [ -z "${native_modules}" ] ||
+    die "Cannot build ${PLATFORM} on ${HOST_PLATFORM}, native modules found: ${native_modules}"
 }
 
 ARG_VERSION=""
+ARG_PLATFORM=""
 ARG_OUTPUT_DIR="./dist-release/"
 
 parse_args() {
@@ -78,6 +104,11 @@ parse_args() {
       --version)
         [ $# -ge 2 ] || die "--version requires an argument"
         ARG_VERSION="$2"
+        shift 2
+        ;;
+      --platform)
+        [ $# -ge 2 ] || die "--platform requires an argument"
+        ARG_PLATFORM="$2"
         shift 2
         ;;
       --output-dir)
@@ -140,13 +171,18 @@ embed_node() {
   cp "${node_dir}/bin/node" "${staging_dir}/bin/node"
   chmod +x "${staging_dir}/bin/node"
 
-  log "  Embedded Node.js: $("${staging_dir}/bin/node" --version)"
+  if [ "${platform}" = "${HOST_PLATFORM}" ]; then
+    log "  Embedded Node.js: $("${staging_dir}/bin/node" --version)"
+  else
+    log "  Embedded Node.js: v${NODE_VERSION_EMBED} for ${platform} (not runnable on ${HOST_PLATFORM})"
+  fi
   rm -rf "${node_tmp}"
 }
 
 main() {
   parse_args "$@"
   detect_platform
+  resolve_platform
 
   local version="${ARG_VERSION}"
   local output_dir="${ARG_OUTPUT_DIR}"
@@ -174,7 +210,9 @@ main() {
   pnpm --filter @signalform/backend deploy --prod \
     "${staging_dir}"
 
-
+  if [ "${PLATFORM}" != "${HOST_PLATFORM}" ]; then
+    reject_native_modules "${staging_dir}"
+  fi
 
   # Step 3: Embed Node.js binary for the target platform
   log "Step 3/6: Embedding Node.js v${NODE_VERSION_EMBED}..."
