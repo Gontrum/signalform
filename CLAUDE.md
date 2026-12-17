@@ -28,6 +28,7 @@ implementation code directly in the main context.
 - `@core-dev` – MUST be used for all pure functions in any `core/` subdirectory
 - `@shell-dev` – MUST be used for all Fastify handlers, Vue components, and composables
 - `@reviewer` – MUST be run once per feature that includes agent-written code, after its last commit and before `git push`; reads the diff only
+  Give it the feature's acceptance criteria in one to three sentences.
 
 Order at the end of a feature: commit, `@reviewer`, commit the fixes (no second
 review), then push. The pre-push hook runs `pnpm run precommit`. Never
