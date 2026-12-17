@@ -193,3 +193,16 @@ export const chooseEffectiveCandidates = (
     : artistFallback.length > 0
       ? artistFallback
       : [];
+
+export const findAdvanceIndex = (
+  beforeAdd: readonly QueueTrack[],
+  afterAdd: readonly QueueTrack[],
+): number | undefined => {
+  if (beforeAdd.length === 0) {
+    return afterAdd.length > 0 ? 0 : undefined;
+  }
+  const currentIndex = afterAdd.findIndex((track) => track.isCurrent);
+  const nextIndex = currentIndex + 1;
+  const wasLastTrack = currentIndex === beforeAdd.length - 1;
+  return wasLastTrack && nextIndex < afterAdd.length ? nextIndex : undefined;
+};

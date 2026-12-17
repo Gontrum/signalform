@@ -19,6 +19,7 @@ import type { DiscoveryClient } from "../../adapters/discovery-client/index.js";
 import type { TypedSocketIOServer } from "../../infrastructure/websocket/index.js";
 import type {
   ClientToServerEvents,
+  QueueTrack,
   ServerToClientEvents,
 } from "@signalform/shared";
 
@@ -58,6 +59,7 @@ type MockLmsClient = LmsClient & {
   readonly getStatus: ReturnType<typeof vi.fn<LmsClient["getStatus"]>>;
   readonly resume: ReturnType<typeof vi.fn<LmsClient["resume"]>>;
   readonly nextTrack: ReturnType<typeof vi.fn<LmsClient["nextTrack"]>>;
+  readonly jumpToTrack: ReturnType<typeof vi.fn<LmsClient["jumpToTrack"]>>;
 };
 
 type StatusResult = Awaited<ReturnType<LmsClient["getStatus"]>>;
@@ -146,6 +148,9 @@ const createMockLmsClient = (
   }),
   resume: vi.fn<LmsClient["resume"]>().mockResolvedValue(ok(undefined)),
   nextTrack: vi.fn<LmsClient["nextTrack"]>().mockResolvedValue(ok(undefined)),
+  jumpToTrack: vi
+    .fn<LmsClient["jumpToTrack"]>()
+    .mockResolvedValue(ok(undefined)),
   ...overrides,
 });
 
@@ -674,8 +679,8 @@ describe("Graceful degradation on failure", () => {
   });
 });
 
-describe("Proactive trigger fires when queuePreview transitions non-empty → empty during playback", () => {
-  test("onQueueEnd called with currently-playing track when queuePreview goes empty while playing", async () => {
+describe("Proactive trigger fires while queuePreview stays low during playback", () => {
+  test("onQueueEnd called with currently-playing track once a low queuePreview has settled", async () => {
     const { startStatusPolling } =
       await import("../../infrastructure/websocket/status-poller.js");
 
@@ -691,8 +696,7 @@ describe("Proactive trigger fires when queuePreview transitions non-empty → em
     });
 
     // Poll 1: playing, queuePreview has one upcoming track
-    // Poll 2: still playing (last track), queuePreview empty → proactive fires
-    // Poll 3+: same as poll 2 (prevent stop trigger from also firing)
+    // Poll 2+: last track, queuePreview empty → proactive fires once settled
     const responses: readonly StatusResult[] = [
       ok({
         mode: "play" as const,
@@ -742,7 +746,7 @@ describe("Proactive trigger fires when queuePreview transitions non-empty → em
           type: "track" as const,
           audioQuality: undefined,
         },
-        queuePreview: [], // empty now — proactive trigger fires
+        queuePreview: [],
       }),
     ];
     const mockLmsClient = createMockLmsClient({
@@ -862,16 +866,40 @@ describe("Proactive trigger fires when queuePreview transitions non-empty → em
       mockOnQueueEnd,
     );
 
-    await new Promise((resolve) => {
-      setTimeout(resolve, 30);
+    const pollsWellPastSettling = 20;
+    await vi.waitFor(() => {
+      expect(mockLmsClient.getStatus.mock.calls.length).toBeGreaterThanOrEqual(
+        pollsWellPastSettling,
+      );
     });
     stopPolling();
     expect(mockOnQueueEnd).not.toHaveBeenCalled();
   });
 });
 
-describe("queue-end recovery — lmsClient.nextTrack() called when player stops after adding tracks", () => {
-  test("nextTrack() called when getStatus() returns stop after tracks added", async () => {
+describe("queue-end recovery — jumps to the first radio track when the player stopped", () => {
+  const finishedTrack: QueueTrack = {
+    id: "so-what",
+    position: 1,
+    title: "So What",
+    artist: "Miles Davis",
+    album: "Kind of Blue",
+    duration: 545,
+    isCurrent: true,
+    url: "file:///music/so-what.flac",
+  };
+  const appendedTrack: QueueTrack = {
+    id: "watermelon-man",
+    position: 2,
+    title: "Watermelon Man",
+    artist: "Herbie Hancock",
+    album: "Takin' Off",
+    duration: 429,
+    isCurrent: false,
+    url: "file:///music/watermelon-man.mp3",
+  };
+
+  test("jumps to the appended track when getStatus() returns stop after tracks added", async () => {
     const mockSimilarTracks = [
       makeSimilarTrack("Herbie Hancock", "Watermelon Man"),
     ];
@@ -891,7 +919,11 @@ describe("queue-end recovery — lmsClient.nextTrack() called when player stops 
         },
       }),
       addToQueue: vi.fn().mockResolvedValue(ok(undefined)),
-      getQueue: vi.fn().mockResolvedValue({ ok: true, value: [] }),
+      getQueue: vi
+        .fn()
+        .mockResolvedValueOnce(ok([finishedTrack]))
+        .mockResolvedValueOnce(ok([finishedTrack]))
+        .mockResolvedValue(ok([finishedTrack, appendedTrack])),
       getStatus: vi.fn().mockResolvedValue({
         ok: true,
         value: {
@@ -906,7 +938,6 @@ describe("queue-end recovery — lmsClient.nextTrack() called when player stops 
           queuePreview: [],
         },
       }),
-      nextTrack: vi.fn().mockResolvedValue(ok(undefined)),
     });
 
     const mockIo = makeMockIo();
@@ -922,11 +953,12 @@ describe("queue-end recovery — lmsClient.nextTrack() called when player stops 
 
     await engine.handleQueueEnd("Miles Davis", "So What");
 
-    // nextTrack() must be called because the player was stopped when tracks were added
-    expect(mockLmsClient.nextTrack).toHaveBeenCalledOnce();
+    expect(mockLmsClient.jumpToTrack.mock.calls).toEqual([[1]]);
+    expect(mockLmsClient.nextTrack).not.toHaveBeenCalled();
+    expect(mockLmsClient.resume).not.toHaveBeenCalled();
   });
 
-  test("nextTrack() NOT called when getStatus() returns play (player already playing)", async () => {
+  test("no jump when getStatus() returns play (player already playing)", async () => {
     const mockSimilarTracks = [
       makeSimilarTrack("Herbie Hancock", "Watermelon Man"),
     ];
@@ -961,7 +993,6 @@ describe("queue-end recovery — lmsClient.nextTrack() called when player stops 
           queuePreview: [],
         },
       }),
-      nextTrack: vi.fn().mockResolvedValue(ok(undefined)),
     });
 
     const mockIo = makeMockIo();
@@ -977,8 +1008,7 @@ describe("queue-end recovery — lmsClient.nextTrack() called when player stops 
 
     await engine.handleQueueEnd("Miles Davis", "So What");
 
-    // nextTrack() must NOT be called if player is already playing
-    expect(mockLmsClient.nextTrack).not.toHaveBeenCalled();
+    expect(mockLmsClient.jumpToTrack).not.toHaveBeenCalled();
   });
 });
 
@@ -1100,8 +1130,8 @@ describe("Duplicate artist prevention — same artist appears at most once per b
   });
 });
 
-describe("Single-track edge case — stop fallback fires when queuePreview was always empty", () => {
-  test("stop trigger fires when queuePreview was always empty (single track queue)", async (): Promise<void> => {
+describe("Single-track edge case — stop fallback fires when playback stops before the proactive trigger settles", () => {
+  test("stop trigger fires when a single-track queue stops after one play poll", async (): Promise<void> => {
     const { startStatusPolling } =
       await import("../../infrastructure/websocket/status-poller.js");
 
@@ -1116,8 +1146,8 @@ describe("Single-track edge case — stop fallback fires when queuePreview was a
       sockets: { sockets: { size: 0 } },
     });
 
-    // queuePreview always []: proactive trigger must NOT fire
-    // play → stop: stop trigger MUST fire with previousStatus.currentTrack as seed
+    // A single play poll is too short for the proactive trigger to settle,
+    // so only the stop trigger can fire, seeded by previousStatus.currentTrack
     const responses: readonly StatusResult[] = [
       ok({
         mode: "play" as const,
@@ -1137,7 +1167,7 @@ describe("Single-track edge case — stop fallback fires when queuePreview was a
           type: "track" as const,
           audioQuality: undefined,
         },
-        queuePreview: [], // always empty — single track
+        queuePreview: [],
       }),
       ok({
         mode: "stop" as const,
@@ -1178,7 +1208,6 @@ describe("Single-track edge case — stop fallback fires when queuePreview was a
 
     expect(result).toEqual(["Bill Evans", "Autumn Leaves"]);
     expect(mockOnQueueEnd).toHaveBeenCalledWith("Bill Evans", "Autumn Leaves");
-    // Verify stop trigger fired exactly once (proactive trigger must NOT have fired)
     expect(mockOnQueueEnd).toHaveBeenCalledOnce();
   });
 
@@ -1352,7 +1381,7 @@ describe("Single-track edge case — stop fallback fires when queuePreview was a
 });
 
 describe("handleQueueEnd completes within 2000ms with proactive trigger", () => {
-  test("handleQueueEnd resolves within 2000ms even with getStatus and resume calls", async () => {
+  test("handleQueueEnd resolves within 2000ms even with the getStatus call", async () => {
     const mockSimilarTracks = Array.from({ length: 10 }, (_, i) =>
       makeSimilarTrack(`Artist ${i}`, `Track ${i}`, 0.9 - i * 0.05),
     );
@@ -1450,7 +1479,7 @@ describe("Status poller triggers onQueueEnd when Tidal track ends (proactive)", 
     });
 
     // Poll 1: playing a Tidal track, queuePreview has one upcoming track
-    // Poll 2: still playing same Tidal track, queuePreview empty → proactive fires
+    // Poll 2+: same Tidal track, queuePreview empty → proactive fires once settled
     const responses: readonly StatusResult[] = [
       ok({
         mode: "play" as const,
@@ -1510,7 +1539,7 @@ describe("Status poller triggers onQueueEnd when Tidal track ends (proactive)", 
             lossless: true,
           },
         },
-        queuePreview: [], // empty — proactive trigger fires
+        queuePreview: [],
       }),
     ];
     const mockLmsClient = createMockLmsClient({
@@ -1563,7 +1592,7 @@ describe("Status poller triggers onQueueEnd when Tidal track ends (stop fallback
       sockets: { sockets: { size: 0 } },
     });
 
-    // queuePreview always [] — proactive trigger skips; stop trigger fires
+    // Stops after one play poll, before the proactive trigger settles → stop trigger fires
     const responses: readonly StatusResult[] = [
       ok({
         mode: "play" as const,
@@ -1588,7 +1617,7 @@ describe("Status poller triggers onQueueEnd when Tidal track ends (stop fallback
             lossless: true,
           },
         },
-        queuePreview: [], // always empty — single Tidal track
+        queuePreview: [],
       }),
       ok({
         mode: "stop" as const,

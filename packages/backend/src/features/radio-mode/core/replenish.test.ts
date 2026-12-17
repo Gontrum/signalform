@@ -19,6 +19,7 @@ import {
   evaluateCandidateForBatch,
   excludeSeedArtist,
   filterRecentCandidates,
+  findAdvanceIndex,
   pickSpreadSimilarArtists,
   shuffleWithRandom,
 } from "./replenish.js";
@@ -392,5 +393,63 @@ describe("chooseEffectiveCandidates", () => {
 
   test("returns empty when both pools are empty", () => {
     expect(chooseEffectiveCandidates([], [])).toEqual([]);
+  });
+});
+
+describe("findAdvanceIndex", () => {
+  const makeQueue = (
+    ids: readonly string[],
+    currentId?: string,
+  ): readonly QueueTrack[] =>
+    ids.map((id, index) =>
+      makeQueueTrack({ id, position: index + 1, isCurrent: id === currentId }),
+    );
+
+  test("returns index 1 when a single-track queue grew", () => {
+    expect(
+      findAdvanceIndex(makeQueue(["a"], "a"), makeQueue(["a", "b", "c"], "a")),
+    ).toBe(1);
+  });
+
+  test("returns the first appended index when stopped at the last track", () => {
+    expect(
+      findAdvanceIndex(
+        makeQueue(["a", "b", "c"], "c"),
+        makeQueue(["a", "b", "c", "d", "e"], "c"),
+      ),
+    ).toBe(3);
+  });
+
+  test("returns undefined when stopped mid-queue", () => {
+    expect(
+      findAdvanceIndex(
+        makeQueue(["a", "b", "c"], "b"),
+        makeQueue(["a", "b", "c", "d"], "b"),
+      ),
+    ).toBeUndefined();
+  });
+
+  test("returns undefined when nothing was appended", () => {
+    const queue = makeQueue(["a", "b"], "b");
+
+    expect(findAdvanceIndex(queue, queue)).toBeUndefined();
+  });
+
+  test("returns undefined when no track is current", () => {
+    expect(
+      findAdvanceIndex(makeQueue(["a"]), makeQueue(["a", "b"])),
+    ).toBeUndefined();
+  });
+
+  test("returns 0 when an empty queue grew without a current track", () => {
+    expect(findAdvanceIndex([], makeQueue(["a", "b"]))).toBe(0);
+  });
+
+  test("returns 0 when an empty queue grew and its first track is already current", () => {
+    expect(findAdvanceIndex([], makeQueue(["a", "b"], "a"))).toBe(0);
+  });
+
+  test("returns undefined for an empty queue", () => {
+    expect(findAdvanceIndex([], [])).toBeUndefined();
   });
 });

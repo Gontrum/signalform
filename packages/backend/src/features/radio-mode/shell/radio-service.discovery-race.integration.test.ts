@@ -61,6 +61,7 @@ const lmsClient = {
   getStatus: vi.fn<LmsClient["getStatus"]>(),
   nextTrack: vi.fn<LmsClient["nextTrack"]>(),
   resume: vi.fn<LmsClient["resume"]>(),
+  jumpToTrack: vi.fn<LmsClient["jumpToTrack"]>(),
 };
 
 const getSimilarTracks = vi.fn<DiscoveryClient["getSimilarTracks"]>();
@@ -146,6 +147,7 @@ const expectNoLmsCallAndNoEmit = (): void => {
   expect(lmsClient.getStatus).not.toHaveBeenCalled();
   expect(lmsClient.nextTrack).not.toHaveBeenCalled();
   expect(lmsClient.resume).not.toHaveBeenCalled();
+  expect(lmsClient.jumpToTrack).not.toHaveBeenCalled();
   expect(emit).not.toHaveBeenCalled();
 };
 
@@ -163,6 +165,7 @@ beforeEach(() => {
   lmsClient.addToQueue.mockReset().mockResolvedValue(ok(undefined));
   lmsClient.nextTrack.mockReset().mockResolvedValue(ok(undefined));
   lmsClient.resume.mockReset().mockResolvedValue(ok(undefined));
+  lmsClient.jumpToTrack.mockReset().mockResolvedValue(ok(undefined));
   lmsClient.getQueue.mockReset().mockResolvedValue(ok([userTrack]));
   lmsClient.getStatus.mockReset().mockResolvedValue(
     ok({

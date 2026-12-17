@@ -112,6 +112,7 @@ type MockLmsClient = LmsClient & {
   >;
   readonly resume: ReturnType<typeof vi.fn<LmsClient["resume"]>>;
   readonly nextTrack: ReturnType<typeof vi.fn<LmsClient["nextTrack"]>>;
+  readonly jumpToTrack: ReturnType<typeof vi.fn<LmsClient["jumpToTrack"]>>;
 };
 
 type MockIo = {
@@ -186,6 +187,9 @@ const createMockLmsClient = (): MockLmsClient => ({
     .mockResolvedValue(ok(undefined)),
   resume: vi.fn<LmsClient["resume"]>().mockResolvedValue(ok(undefined)),
   nextTrack: vi.fn<LmsClient["nextTrack"]>().mockResolvedValue(ok(undefined)),
+  jumpToTrack: vi
+    .fn<LmsClient["jumpToTrack"]>()
+    .mockResolvedValue(ok(undefined)),
 });
 
 const createMockIo = (): MockIo => {
@@ -237,6 +241,7 @@ const resetMockLmsClient = (mockLmsClient: MockLmsClient): void => {
   mockLmsClient.removeFromQueue.mockReset().mockResolvedValue(ok(undefined));
   mockLmsClient.resume.mockReset().mockResolvedValue(ok(undefined));
   mockLmsClient.nextTrack.mockReset().mockResolvedValue(ok(undefined));
+  mockLmsClient.jumpToTrack.mockReset().mockResolvedValue(ok(undefined));
 };
 
 const resetMockIo = (mockIo: MockIo): void => {
@@ -780,51 +785,8 @@ describe("Unexpected JS exception in handleQueueEnd does not propagate", () => {
   });
 });
 
-describe("queue-end stop advances into first radio track", () => {
-  test("nextTrack() called when getStatus() returns stop after queue-end radio adds tracks", async () => {
-    fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
-      ok: true,
-      value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
-    });
-    fixtures.mockLmsClient.search.mockResolvedValue({
-      ok: true,
-      value: {
-        tracks: [makeLmsSearchResult("Herbie Hancock", "Watermelon Man")],
-        tidalAvailable: true,
-      },
-    });
-    fixtures.mockLmsClient.addToQueue.mockResolvedValue(ok(undefined));
-    fixtures.mockLmsClient.getQueue.mockResolvedValue({ ok: true, value: [] });
-    fixtures.mockLmsClient.getStatus.mockResolvedValue({
-      ok: true,
-      value: {
-        mode: "stop" as const,
-        playerConnected: true,
-        time: 0,
-        duration: 0,
-        volume: 50,
-        currentTrack: null,
-        queuePreview: [],
-        shuffle: "off" as const,
-        repeat: "off" as const,
-      },
-    });
-
-    const engine = createRadioEngine(
-      fixtures.mockLmsClient,
-      fixtures.mockDiscoveryClient,
-      fixtures.mockIo.io,
-      "player-1",
-      mockLogger,
-    );
-
-    await engine.handleQueueEnd("Miles Davis", "Kind of Blue");
-
-    expect(fixtures.mockLmsClient.nextTrack).toHaveBeenCalledOnce();
-    expect(fixtures.mockLmsClient.resume).not.toHaveBeenCalled();
-  });
-
-  test("getStatus() failure — warn logged, nextTrack() not called", async () => {
+describe("queue-end auto-advance leaves a player that is not stopped alone", () => {
+  test("getStatus() failure — warn logged, no jump", async () => {
     fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
@@ -853,15 +815,16 @@ describe("queue-end stop advances into first radio track", () => {
 
     await engine.handleQueueEnd("Miles Davis", "Kind of Blue");
 
+    expect(fixtures.mockLmsClient.jumpToTrack).not.toHaveBeenCalled();
     expect(fixtures.mockLmsClient.nextTrack).not.toHaveBeenCalled();
     expect(fixtures.mockLmsClient.resume).not.toHaveBeenCalled();
     expect(mockLogger.warn).toHaveBeenCalledWith(
-      "Radio: could not check player status for auto-resume — skipping",
+      "Radio: could not check player status for auto-advance — skipping",
       expect.objectContaining({ seedArtist: "Miles Davis" }),
     );
   });
 
-  test("nextTrack() NOT called when getStatus() returns play", async () => {
+  test("no jump when getStatus() returns play", async () => {
     fixtures.mockDiscoveryClient.getSimilarTracks.mockResolvedValue({
       ok: true,
       value: [makeSimilarTrack("Herbie Hancock", "Watermelon Man")],
@@ -887,6 +850,7 @@ describe("queue-end stop advances into first radio track", () => {
 
     await engine.handleQueueEnd("Miles Davis", "Kind of Blue");
 
+    expect(fixtures.mockLmsClient.jumpToTrack).not.toHaveBeenCalled();
     expect(fixtures.mockLmsClient.nextTrack).not.toHaveBeenCalled();
     expect(fixtures.mockLmsClient.resume).not.toHaveBeenCalled();
   });

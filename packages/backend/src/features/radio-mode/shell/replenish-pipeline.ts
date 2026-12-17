@@ -39,6 +39,7 @@ import {
   computeRepeatKey,
   computeTargetBatchSize,
   evaluateCandidateForBatch,
+  findAdvanceIndex,
   shuffleWithRandom,
 } from "../core/replenish.js";
 import {
@@ -128,6 +129,32 @@ export type ReplenishPipelineInput = {
   readonly recheckQueueFreshness?: boolean;
   /** Overrides the outcome error string when the post-add queue refresh fails. */
   readonly refreshFailureError?: string;
+};
+
+const advanceToTrack = async (
+  { lmsClient, logger }: ReplenishPipelineDeps,
+  trackIndex: number,
+  logContext: Readonly<Record<string, unknown>>,
+): Promise<void> => {
+  // From stop, LMS resume() replays the finished track and nextTrack() can wrap to index 0.
+  const jumpResult = await lmsClient.jumpToTrack(trackIndex);
+  if (!jumpResult.ok) {
+    logger.warn(
+      "Radio: could not advance to first radio track — player remains stopped",
+      {
+        event: "radio.auto_advance_failed",
+        trackIndex,
+        error: jumpResult.error,
+        ...logContext,
+      },
+    );
+    return;
+  }
+  logger.info("Radio: advanced to first radio track after stop", {
+    event: "radio.auto_advanced",
+    trackIndex,
+    ...logContext,
+  });
 };
 
 export const runReplenishPipeline = async (
@@ -394,54 +421,14 @@ export const runReplenishPipeline = async (
     return { status: "skipped", reason: "batch-empty" };
   }
 
-  // Advance playback if the player stopped while we were adding tracks.
-  // On queue-end, LMS can still consider the seed track current after stop; resume()
-  // may replay that just-finished track instead of moving into the newly queued radio track.
-  // nextTrack() advances onto the first appended radio item. For queue-remove replenishment,
-  // we do not force playback movement because playback may still be progressing normally.
   const currentStatusResult = await lmsClient.getStatus();
   const stoodDownBeforeAdvance = standDownOutcome();
   if (stoodDownBeforeAdvance !== null) {
     return stoodDownBeforeAdvance;
   }
-  if (currentStatusResult.ok && currentStatusResult.value?.mode === "stop") {
-    const resumeResult =
-      trigger === "queue-end"
-        ? await lmsClient.nextTrack()
-        : await lmsClient.resume();
-    if (resumeResult.ok) {
-      logger.info(
-        trigger === "queue-end"
-          ? "Radio: advanced to first radio track after queue-end stop"
-          : "Radio: auto-resumed playback after adding tracks to stopped player",
-        {
-          event:
-            trigger === "queue-end"
-              ? "radio.auto_advanced"
-              : "radio.auto_resumed",
-          trigger,
-          ...logContext,
-        },
-      );
-    } else {
-      logger.warn(
-        trigger === "queue-end"
-          ? "Radio: could not advance to first radio track — player remains stopped"
-          : "Radio: auto-resume failed — player remains stopped",
-        {
-          event:
-            trigger === "queue-end"
-              ? "radio.auto_advance_failed"
-              : "radio.auto_resume_failed",
-          trigger,
-          error: resumeResult.error,
-          ...logContext,
-        },
-      );
-    }
-  } else if (!currentStatusResult.ok) {
+  if (!currentStatusResult.ok) {
     logger.warn(
-      "Radio: could not check player status for auto-resume — skipping",
+      "Radio: could not check player status for auto-advance — skipping",
       {
         event: "radio.status_check_failed",
         trigger,
@@ -449,6 +436,31 @@ export const runReplenishPipeline = async (
         ...logContext,
       },
     );
+  } else if (currentStatusResult.value?.mode === "stop") {
+    const stoppedQueueResult = await lmsClient.getQueue();
+    const stoodDownBeforeJump = standDownOutcome();
+    if (stoodDownBeforeJump !== null) {
+      return stoodDownBeforeJump;
+    }
+    if (!stoppedQueueResult.ok) {
+      logger.warn(
+        "Radio: could not fetch queue for auto-advance — player remains stopped",
+        {
+          event: "radio.auto_advance_failed",
+          trigger,
+          error: stoppedQueueResult.error,
+          ...logContext,
+        },
+      );
+    } else {
+      const advanceIndex = findAdvanceIndex(
+        preRadioQueueResult.value,
+        stoppedQueueResult.value,
+      );
+      if (advanceIndex !== undefined) {
+        await advanceToTrack(deps, advanceIndex, { trigger, ...logContext });
+      }
+    }
   }
 
   const stoodDownBeforeCommit = standDownOutcome();

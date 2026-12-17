@@ -67,7 +67,7 @@ const lmsClient = {
   addToQueue: vi.fn<LmsClient["addToQueue"]>(),
   getQueue: vi.fn<LmsClient["getQueue"]>(),
   getStatus: vi.fn<LmsClient["getStatus"]>(),
-  nextTrack: vi.fn<LmsClient["nextTrack"]>(),
+  jumpToTrack: vi.fn<LmsClient["jumpToTrack"]>(),
   removeFromQueue: vi.fn<LmsClient["removeFromQueue"]>(),
 };
 
@@ -189,7 +189,7 @@ beforeEach(() => {
   lmsClient.play.mockReset().mockResolvedValue(ok(undefined));
   lmsClient.addToQueue.mockReset().mockResolvedValue(ok(undefined));
   lmsClient.removeFromQueue.mockReset().mockResolvedValue(ok(undefined));
-  lmsClient.nextTrack.mockReset().mockResolvedValue(ok(undefined));
+  lmsClient.jumpToTrack.mockReset().mockResolvedValue(ok(undefined));
   lmsClient.getQueue.mockReset().mockResolvedValue(ok([userTrack]));
   lmsClient.getStatus.mockReset().mockResolvedValue(
     ok({
@@ -223,6 +223,10 @@ describe("a replenish whose marks are wiped while an add is in flight", () => {
   };
 
   test("records and adds both candidates when nothing interferes", async () => {
+    lmsClient.getQueue
+      .mockResolvedValueOnce(ok([userTrack]))
+      .mockResolvedValueOnce(ok([userTrack]))
+      .mockResolvedValue(ok(queueWithBothCandidates));
     const { add, replenish } = startReplenishWithPendingAdd();
     await firstAddStarted();
 
@@ -237,7 +241,7 @@ describe("a replenish whose marks are wiped while an add is in flight", () => {
       [HANCOCK_URL]: 1,
       [HIVES_URL]: 1,
     });
-    expect(lmsClient.nextTrack).toHaveBeenCalledTimes(1);
+    expect(lmsClient.jumpToTrack.mock.calls).toEqual([[1]]);
   });
 
   test("a queue-replacing play: no mark, no further add, no playback advance, no emit", async () => {
@@ -255,7 +259,7 @@ describe("a replenish whose marks are wiped while an add is in flight", () => {
       hives: "user",
       hancock: "user",
     });
-    expect(lmsClient.nextTrack).not.toHaveBeenCalled();
+    expect(lmsClient.jumpToTrack).not.toHaveBeenCalled();
     expect(emit).not.toHaveBeenCalled();
     expect(getRadioQueueState().recentArtists).toEqual([]);
     expect(getRadioQueueState().isProcessing).toBe(false);
