@@ -30,9 +30,8 @@ implementation code directly in the main context.
 - `@reviewer` – MUST be run once per feature that includes agent-written code, after its last commit and before `git push`; reads the diff only
 
 Order at the end of a feature: commit, `@reviewer`, commit the fixes (no second
-review), then run `pnpm run precommit` yourself in the main context, then push.
-Never delegate `precommit` to an agent. Some of its checks run nowhere else,
-not even in CI.
+review), then push. The pre-push hook runs `pnpm run precommit`. Never
+delegate that gate to an agent and never push with `--no-verify`.
 
 The test requirements for every delegation are in AGENTS.md, section "Testing" —
 deliberately in one place only.
