@@ -41,6 +41,10 @@ const makeTrack = (id: string): SearchResult => ({
   type: "track",
 });
 
+const NEXT_TRACK_QUEUED: PlayerStatus["queuePreview"] = [
+  { id: "track-b", title: "Freddie Freeloader", artist: "Miles Davis" },
+];
+
 const playingAt = (
   time: number,
   overrides: Partial<PlayerStatus> = {},
@@ -52,7 +56,7 @@ const playingAt = (
     duration: TRACK_DURATION,
     volume: 50,
     currentTrack: makeTrack("track-a"),
-    queuePreview: [],
+    queuePreview: NEXT_TRACK_QUEUED,
     shuffle: "off",
     repeat: "off",
     ...overrides,
@@ -92,6 +96,22 @@ const waitForPolls = async (
     );
   });
 };
+
+const eventLogs = (
+  spy: {
+    readonly mock: { readonly calls: ReadonlyArray<readonly unknown[]> };
+  },
+  event: string,
+): readonly unknown[] =>
+  spy.mock.calls
+    .map((call) => call[0])
+    .filter(
+      (fields) =>
+        typeof fields === "object" &&
+        fields !== null &&
+        "event" in fields &&
+        fields.event === event,
+    );
 
 type AbandonLogFields = {
   readonly event: string;
@@ -269,4 +289,95 @@ describe("startStatusPolling - track-end stall recovery", () => {
     expect(abandonLogs(infoSpy)).toEqual([]);
     expect(mockLmsClient.nextTrack).not.toHaveBeenCalled();
   });
+
+  test("leaves the player alone at the queue end, logs once and still asks the radio", async () => {
+    const getStatus = sequentialGetStatus([
+      playingAt(TRACK_DURATION, { queuePreview: [] }),
+    ]);
+    const mockLmsClient = makeMockLmsClient(getStatus);
+    const mockApp = makeMockApp();
+    const infoSpy = vi.spyOn(mockApp.log, "info");
+    const onQueueEnd = vi.fn().mockResolvedValue(undefined);
+
+    const stopPolling = startStatusPolling(
+      makeMockIo(),
+      mockLmsClient,
+      mockApp,
+      "player-1",
+      POLL_INTERVAL_MS,
+      onQueueEnd,
+    );
+
+    await waitForPolls(getStatus, 20);
+    stopPolling();
+
+    expect(mockLmsClient.nextTrack).not.toHaveBeenCalled();
+    expect(mockLmsClient.resume).not.toHaveBeenCalled();
+    expect(eventLogs(infoSpy, "stall_at_queue_end")).toEqual([
+      {
+        event: "stall_at_queue_end",
+        playerId: "player-1",
+        trackId: "track-a",
+        time: TRACK_DURATION,
+        duration: TRACK_DURATION,
+      },
+    ]);
+    expect(onQueueEnd).toHaveBeenCalledExactlyOnceWith(
+      "Miles Davis",
+      "So What",
+    );
+  });
+
+  test("recovers on the first poll that sees a track queued after the queue end", async () => {
+    const atQueueEnd = playingAt(TRACK_DURATION, { queuePreview: [] });
+    const getStatus = sequentialGetStatus([
+      ...Array.from({ length: 8 }, () => atQueueEnd),
+      playingAt(TRACK_DURATION),
+      playingAt(0, { currentTrack: makeTrack("track-b") }),
+    ]);
+    const mockLmsClient = makeMockLmsClient(getStatus);
+    const pollsBeforeAdvance = vi.fn<(polls: number) => void>();
+    vi.mocked(mockLmsClient.nextTrack).mockImplementation(async () => {
+      pollsBeforeAdvance(vi.mocked(getStatus).mock.calls.length);
+      return { ok: true };
+    });
+
+    const stopPolling = startStatusPolling(
+      makeMockIo(),
+      mockLmsClient,
+      makeMockApp(),
+      "player-1",
+      POLL_INTERVAL_MS,
+    );
+
+    await waitForPolls(getStatus, 16);
+    stopPolling();
+
+    expect(pollsBeforeAdvance.mock.calls).toEqual([[9]]);
+  });
+
+  test.each(["playlist", "track"] as const)(
+    "still advances with an empty preview when repeat is %s",
+    async (repeat) => {
+      const frozen = playingAt(TRACK_DURATION, { queuePreview: [], repeat });
+      const getStatus = sequentialGetStatus([
+        ...Array.from({ length: 5 }, () => frozen),
+        playingAt(0, { queuePreview: [], repeat }),
+      ]);
+      const mockLmsClient = makeMockLmsClient(getStatus);
+
+      const stopPolling = startStatusPolling(
+        makeMockIo(),
+        mockLmsClient,
+        makeMockApp(),
+        "player-1",
+        POLL_INTERVAL_MS,
+      );
+
+      await waitForPolls(getStatus, 12);
+      stopPolling();
+
+      expect(mockLmsClient.nextTrack).toHaveBeenCalledTimes(1);
+    },
+  );
 });

@@ -73,6 +73,10 @@ export const shouldForceTrackAdvance = (
 ): state is TrackStallState =>
   state !== undefined && state.stallCount >= STALL_COUNT_THRESHOLD;
 
+export const hasJustReachedStallThreshold = (
+  state: TrackStallState | undefined,
+): boolean => state?.stallCount === STALL_COUNT_THRESHOLD;
+
 const continuesCount = (
   previous: TrackStallState,
   next: TrackStallState | undefined,

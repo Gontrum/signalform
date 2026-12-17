@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   abandonedStall,
   advanceStallState,
+  hasJustReachedStallThreshold,
   shouldForceTrackAdvance,
   type StallPollSample,
   type TrackStallState,
@@ -237,6 +238,23 @@ describe("shouldForceTrackAdvance", () => {
     expect(
       shouldForceTrackAdvance({ trackId: "a", stallCount: 9, lastTime: 200 }),
     ).toBe(true);
+  });
+});
+
+describe("hasJustReachedStallThreshold", () => {
+  test("is true on the fifth frozen poll only", () => {
+    const states = replay(Array.from({ length: 7 }, () => playing(200)));
+
+    expect(states.map(hasJustReachedStallThreshold)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(hasJustReachedStallThreshold(undefined)).toBe(false);
   });
 });
 

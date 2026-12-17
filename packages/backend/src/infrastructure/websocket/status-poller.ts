@@ -9,6 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   annotateRadioQueueTracks,
   clearSuppressedQueueEnd,
+  isRadioModeEnabledForReplenishment,
   reconcileSuppressedQueueEnd,
   shouldSuppressQueueEnd,
 } from "../../features/radio-mode/shell/radio-state.js";
@@ -42,8 +43,15 @@ import {
 import { lastUserTransportCommandAt } from "../transport-commands.js";
 import { nextPollDelayMs } from "./poll-backoff.js";
 import {
+  advanceQueueLowState,
+  recordReplenishAttempt,
+  shouldReplenishQueue,
+  type QueueLowState,
+} from "./queue-low-detection.js";
+import {
   abandonedStall,
   advanceStallState,
+  hasJustReachedStallThreshold,
   shouldForceTrackAdvance,
   type TrackStallState,
 } from "./stall-detection.js";
@@ -106,7 +114,7 @@ type LmsClient = {
 
 /**
  * Logs the "radio queue-end trigger fired" event shared by the proactive
- * (queue-emptied-during-playback) and stop (play→stop transition) triggers —
+ * (queue-low-during-playback) and stop (play→stop transition) triggers —
  * only the event name/message and trigger kind differ between the two.
  */
 const logQueueEndTriggerFired = (
@@ -272,6 +280,28 @@ const logTrackEndVerdict = (
   }
 };
 
+type ProactiveTriggerState = {
+  readonly queueLow?: QueueLowState | undefined;
+  readonly suppressionLogged: boolean;
+};
+
+const INITIAL_PROACTIVE_STATE: ProactiveTriggerState = {
+  suppressionLogged: false,
+};
+
+const isQueueEndSuppressed = (
+  track: LmsPlayerStatus["currentTrack"],
+): boolean =>
+  track !== undefined &&
+  shouldSuppressQueueEnd({
+    trackId: track.id,
+    artist: track.artist,
+    title: track.title,
+  });
+
+const isAtQueueEnd = (status: LmsPlayerStatus): boolean =>
+  (status.queuePreview?.length ?? 0) === 0 && status.repeat === "off";
+
 /**
  * Starts LMS status polling
  * @param io - Socket.IO server instance
@@ -279,7 +309,7 @@ const logTrackEndVerdict = (
  * @param app - Fastify instance for logging
  * @param playerId - Player ID from LMS config
  * @param intervalMs - Polling interval in milliseconds (default: 1000ms)
- * @param onQueueEnd - Optional callback invoked on play→stop transition (radio trigger)
+ * @param onQueueEnd - Optional callback invoked while the queue runs low and on play→stop transition (radio triggers)
  * @returns Cleanup function to stop polling
  */
 export const startStatusPolling = (
@@ -300,6 +330,7 @@ export const startStatusPolling = (
     nextPreviousStatus: LmsPlayerStatus | null,
     consecutiveFailures: number,
     nextConnectivity: LmsConnectivity,
+    nextProactiveState: ProactiveTriggerState,
     nextStallState?: TrackStallState,
     nextPreviousSample?: TrackEndSample,
   ): Promise<void> =>
@@ -311,6 +342,7 @@ export const startStatusPolling = (
           nextPreviousStatus,
           consecutiveFailures,
           nextConnectivity,
+          nextProactiveState,
           nextStallState,
           nextPreviousSample,
         );
@@ -337,6 +369,7 @@ export const startStatusPolling = (
     previousStatus: LmsPlayerStatus | null,
     consecutiveFailures: number,
     connectivity: LmsConnectivity,
+    proactiveState: ProactiveTriggerState,
     stallState?: TrackStallState,
     // The previous poll, not the previous *emitted* status: previousStatus only
     // moves when something changed, so its `time` freezes at the start of a
@@ -404,6 +437,7 @@ export const startStatusPolling = (
         previousStatus,
         consecutiveFailures + 1,
         transition.state,
+        proactiveState,
       );
       return;
     }
@@ -640,7 +674,35 @@ export const startStatusPolling = (
       );
     }
 
-    if (shouldForceTrackAdvance(nextStallState)) {
+    const seedTrack = currentStatus.currentTrack;
+    const queueLow = advanceQueueLowState(proactiveState.queueLow, {
+      mode: currentStatus.mode,
+      trackId: seedTrack?.id,
+      previewLength: currentStatus.queuePreview?.length ?? 0,
+    });
+    const queueEndSuppressed = isQueueEndSuppressed(seedTrack);
+    const observedProactiveState: ProactiveTriggerState = {
+      queueLow,
+      suppressionLogged: proactiveState.suppressionLogged && queueEndSuppressed,
+    };
+
+    const stalledAtQueueEnd =
+      shouldForceTrackAdvance(nextStallState) && isAtQueueEnd(currentStatus);
+    if (stalledAtQueueEnd && hasJustReachedStallThreshold(nextStallState)) {
+      app.log.info(
+        {
+          event: "stall_at_queue_end",
+          playerId,
+          trackId: nextStallState?.trackId,
+          time: currentStatus.time,
+          duration,
+        },
+        "Track stalled at end with nothing queued — waiting for a next track",
+      );
+    }
+
+    // nextTrack() with nothing queued makes LMS wrap to index 0 and replay.
+    if (shouldForceTrackAdvance(nextStallState) && !stalledAtQueueEnd) {
       app.log.warn(
         {
           event: "stall_detected_at_track_end",
@@ -680,54 +742,38 @@ export const startStatusPolling = (
         nextStatus ?? previousStatus,
         0,
         "healthy",
+        observedProactiveState,
         undefined,
         currentSample,
       );
       return;
     }
 
-    // Proactive trigger: queue just became empty while still playing last track.
-    // Fires when queuePreview transitions non-empty → empty during playback.
-    // Seed = currently-playing track (not yet ended).
-    // Double-fire analysis:
-    //   - Success → adds tracks → LMS continues playing → never reaches stop → stop trigger skips ✓
-    //   - Failure → queue stays empty → player stops → stop trigger fires as recovery ✓
-    //   - Single-track (queuePreview always []): prev.queuePreview.length = 0 (not > 0) → skips ✓
-    //   - Initial poll: previousStatus = null → skips ✓
     // Fire-and-forget (void) — radio runs async, does not block polling
-    if (
-      onQueueEnd !== undefined &&
-      previousStatus !== null &&
-      currentStatus.mode === "play" &&
-      currentStatus.currentTrack !== undefined &&
-      (previousStatus.queuePreview?.length ?? 0) > 0 &&
-      (currentStatus.queuePreview?.length ?? 0) === 0
-    ) {
-      const seedTrack = currentStatus.currentTrack;
+    const runProactiveTrigger = (): ProactiveTriggerState => {
+      const nowMs = Date.now();
       if (
-        shouldSuppressQueueEnd({
-          trackId: seedTrack.id,
-          artist: seedTrack.artist,
-          title: seedTrack.title,
-        })
+        onQueueEnd === undefined ||
+        previousStatus === null ||
+        seedTrack === undefined ||
+        !shouldReplenishQueue(queueLow, nowMs) ||
+        !isRadioModeEnabledForReplenishment()
       ) {
-        app.log.info(
-          {
-            event: "radio.queue_end_trigger_suppressed_proactive",
-            playerId,
-            seedArtist: seedTrack.artist,
-            seedTitle: seedTrack.title,
-          },
-          "Radio queue-end proactive trigger suppressed after user queue clear",
-        );
-        await scheduleNextPoll(
-          nextStatus,
-          0,
-          "healthy",
-          nextStallState,
-          currentSample,
-        );
-        return;
+        return observedProactiveState;
+      }
+      if (queueEndSuppressed) {
+        if (!observedProactiveState.suppressionLogged) {
+          app.log.info(
+            {
+              event: "radio.queue_end_trigger_suppressed_proactive",
+              playerId,
+              seedArtist: seedTrack.artist,
+              seedTitle: seedTrack.title,
+            },
+            "Radio queue-end proactive trigger suppressed after user queue clear",
+          );
+        }
+        return { ...observedProactiveState, suppressionLogged: true };
       }
       logQueueEndTriggerFired(
         app,
@@ -738,13 +784,16 @@ export const startStatusPolling = (
         currentStatus,
       );
       void onQueueEnd(seedTrack.artist, seedTrack.title);
-    }
+      return {
+        ...observedProactiveState,
+        queueLow: recordReplenishAttempt(queueLow, nowMs),
+      };
+    };
+    const nextProactiveState = runProactiveTrigger();
 
     // Fallback trigger: play → stop transition with a known seed track.
-    // Handles single-track case and proactive error recovery.
+    // Recovers when the proactive trigger failed or had no time to settle.
     // Note: fires on ANY play→stop transition — including user-initiated stops.
-    // If proactive trigger succeeded, player never reaches stop → this never fires.
-    // If proactive trigger failed (discovery/LMS error), queue stays empty → stop fires as recovery.
     // Fire-and-forget (void) — radio runs async, does not block polling
     if (
       onQueueEnd !== undefined &&
@@ -775,6 +824,7 @@ export const startStatusPolling = (
           nextStatus,
           0,
           "healthy",
+          nextProactiveState,
           nextStallState,
           currentSample,
         );
@@ -795,13 +845,14 @@ export const startStatusPolling = (
       nextStatus,
       0,
       "healthy",
+      nextProactiveState,
       nextStallState,
       currentSample,
     );
   };
 
   // Start polling loop
-  void poll(null, 0, "healthy", undefined);
+  void poll(null, 0, "healthy", INITIAL_PROACTIVE_STATE);
 
   // Return cleanup function
   return () => {
