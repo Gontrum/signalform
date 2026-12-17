@@ -15,7 +15,7 @@ export interface FocusedElement {
 const MAX_TAB_PRESSES = 250
 
 const readFocusedElement = async (page: Page): Promise<FocusedElement | undefined> =>
-  await page.evaluate(async () => {
+  await page.evaluate(() => {
     const CLIP_TOLERANCE_PX = 0.5
     const focused = document.activeElement
     if (!(focused instanceof HTMLElement) || focused === document.body) {
@@ -35,12 +35,13 @@ const readFocusedElement = async (page: Page): Promise<FocusedElement | undefine
         : undefined
     const element = labelElement ?? sliderFrame ?? focused
 
-    await Promise.allSettled(
-      element
-        .getAnimations()
-        .filter((animation) => animation instanceof CSSTransition)
-        .map((transition) => transition.finished),
-    )
+    // getAnimations() flushes styles first, so it sees a transition that the
+    // focus change has only just started.
+    for (const animation of element.getAnimations()) {
+      if (animation instanceof CSSTransition) {
+        animation.finish()
+      }
+    }
 
     const describe = (target: Element): string => {
       const testid = target.getAttribute('data-testid')
