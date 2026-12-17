@@ -18,6 +18,17 @@ Frontend: composables call core functions.
 No fetch directly in <script setup>. If it imports from 'vue', it's shell.
 
 Always use context7 before implementing any Fastify or Vue API.
-After changes: `pnpm type-check && pnpm lint && pnpm test -- <changed-file-pattern>`
-Do not rely on the delegating prompt to ask for this separately — it is
-part of this agent's own definition of done.
+
+While working, run only the affected tests:
+`pnpm --filter <package> test run <changed-file-pattern>`. Packages:
+`frontend`, `@signalform/backend`, `@signalform/shared`. No `--` before the
+pattern: vitest then ignores it and runs the whole suite.
+
+Once, at the end: the affected tests, `pnpm type-check`, and
+`pnpm --filter <package> exec eslint <changed-files>` (paths relative to the
+package). Fix all errors and rerun only what failed. This replaces the full
+runs AGENTS.md lists under "Commands": do not run the full `pnpm test`,
+`pnpm lint` or `pnpm run precommit`, the main context and the git hooks do.
+
+This is part of this agent's own definition of done, not something the
+delegating prompt needs to ask for separately.
