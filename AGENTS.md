@@ -130,7 +130,7 @@ place so the two don't drift.
 
 ## Agent Routing
 
-For AI tools with subagent support (Claude Code, OpenCode):
+For AI tools with subagent support (Claude Code):
 
 - Files under `*/core/**` must only be modified by the `core-dev` agent.
 - Files under `*/shell/**` must only be modified by the `shell-dev` agent.
