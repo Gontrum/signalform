@@ -3,8 +3,8 @@
  *
  * Imperative shell: thin handlers that validate, delegate, and respond.
  * Complex removal logic lives in queue-removal-service.ts, the
- * insert-and-play sequence in queue-insert-service.ts, the undo of a removal
- * in queue-restore-service.ts.
+ * insert-and-play and insert-next sequences in queue-insert-service.ts, the
+ * undo of a removal in queue-restore-service.ts.
  */
 
 import {
@@ -29,7 +29,7 @@ import {
   recordQueueRemovals,
   clearRadioQueueRuntimeState,
 } from "../../radio-mode/shell/radio-state.js";
-import type { QueueTrack } from "@signalform/shared";
+import type { QueueTrack, Result } from "@signalform/shared";
 import {
   PLAYER_QUEUE_UPDATED,
   PLAYER_UPDATES_ROOM,
@@ -41,7 +41,7 @@ import {
 } from "../core/service.js";
 import { sendLmsError } from "../../../infrastructure/http-errors.js";
 import { recordUserTransportCommand } from "../../../infrastructure/transport-commands.js";
-import { insertAndPlay } from "./queue-insert-service.js";
+import { insertAndPlay, insertTracksNext } from "./queue-insert-service.js";
 import {
   handleQueueRemoval,
   type QueueProjection,
@@ -96,11 +96,16 @@ const TrackUrlSchema = z
 
 const AddTrackBodySchema = z.object({ trackUrl: TrackUrlSchema });
 
-const InsertAndPlayBodySchema = z.object({
+const TrackUrlsBodySchema = z.object({
   trackUrls: z.array(TrackUrlSchema).min(1).max(500),
 });
 
-const AddAlbumBodySchema = z.object({
+const INVALID_TRACK_URLS = {
+  message: "trackUrls must be an array of 1 to 500 valid track URLs",
+  code: "INVALID_INPUT",
+} as const;
+
+const AlbumBodySchema = z.object({
   albumId: z.string().trim().min(1, "albumId is required"),
 });
 
@@ -308,35 +313,88 @@ export const createQueueRoute = (
     },
   );
 
-  fastify.post<{ readonly Body: unknown }>(
-    "/api/queue/add-album",
+  const albumHandler =
+    (
+      mutation: string,
+      sendAlbum: (albumId: string) => Promise<Result<void, LmsError>>,
+      failureMessage: string,
+    ) =>
     async (
       request: FastifyRequest<{ readonly Body: unknown }>,
       reply: FastifyReply,
-    ) => {
-      const validation = AddAlbumBodySchema.safeParse(request.body);
+    ): Promise<FastifyReply> => {
+      const validation = AlbumBodySchema.safeParse(request.body);
       if (!validation.success) {
         return reply
           .code(400)
           .send({ message: "albumId is required", code: "INVALID_INPUT" });
       }
-      const { albumId: trimmedAlbumId } = validation.data;
 
-      const result = isTidalAlbumId(trimmedAlbumId)
-        ? await lmsClient.addTidalAlbumToQueue(trimmedAlbumId)
-        : await lmsClient.addAlbumToQueue(trimmedAlbumId);
-
+      const result = await sendAlbum(validation.data.albumId);
       if (!result.ok) {
         return sendLmsError(
           reply,
           request,
           result.error,
           queueLmsMessage,
-          "LMS add album to queue failed",
+          failureMessage,
         );
       }
 
-      await emitQueueUpdate("add-album");
+      await emitQueueUpdate(mutation);
+      return reply.code(204).send();
+    };
+
+  fastify.post<{ readonly Body: unknown }>(
+    "/api/queue/add-album",
+    albumHandler(
+      "add-album",
+      (albumId) =>
+        isTidalAlbumId(albumId)
+          ? lmsClient.addTidalAlbumToQueue(albumId)
+          : lmsClient.addAlbumToQueue(albumId),
+      "LMS add album to queue failed",
+    ),
+  );
+
+  fastify.post<{ readonly Body: unknown }>(
+    "/api/queue/insert-album-next",
+    albumHandler(
+      "insert-album-next",
+      (albumId) =>
+        isTidalAlbumId(albumId)
+          ? lmsClient.insertTidalAlbumNext(albumId)
+          : lmsClient.insertAlbumNext(albumId),
+      "LMS insert album next failed",
+    ),
+  );
+
+  fastify.post<{ readonly Body: unknown }>(
+    "/api/queue/insert-next",
+    async (
+      request: FastifyRequest<{ readonly Body: unknown }>,
+      reply: FastifyReply,
+    ) => {
+      const validation = TrackUrlsBodySchema.safeParse(request.body);
+      if (!validation.success) {
+        return reply.code(400).send(INVALID_TRACK_URLS);
+      }
+
+      const result = await insertTracksNext(
+        lmsClient,
+        validation.data.trackUrls,
+      );
+      if (!result.ok) {
+        return sendLmsError(
+          reply,
+          request,
+          result.error,
+          queueLmsMessage,
+          "LMS insert next failed",
+        );
+      }
+
+      await emitQueueUpdate("insert-next");
       return reply.code(204).send();
     },
   );
@@ -448,12 +506,9 @@ export const createQueueRoute = (
       request: FastifyRequest<{ readonly Body: unknown }>,
       reply: FastifyReply,
     ) => {
-      const validation = InsertAndPlayBodySchema.safeParse(request.body);
+      const validation = TrackUrlsBodySchema.safeParse(request.body);
       if (!validation.success) {
-        return reply.code(400).send({
-          message: "trackUrls must be an array of 1 to 500 valid track URLs",
-          code: "INVALID_INPUT",
-        });
+        return reply.code(400).send(INVALID_TRACK_URLS);
       }
 
       const result = await insertAndPlay(lmsClient, validation.data.trackUrls);

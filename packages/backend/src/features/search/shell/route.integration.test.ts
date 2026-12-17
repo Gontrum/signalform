@@ -88,6 +88,8 @@ const createFullMockLmsClient = (): MockLmsClient => ({
   getTidalFeaturedAlbums: vi.fn(),
   addAlbumToQueue: vi.fn(),
   addTidalAlbumToQueue: vi.fn(),
+  insertAlbumNext: vi.fn(),
+  insertTidalAlbumNext: vi.fn(),
   clearQueue: vi.fn(),
   savePlaylist: vi.fn(),
   listSavedPlaylists: vi.fn(),

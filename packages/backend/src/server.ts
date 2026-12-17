@@ -100,6 +100,10 @@ const createLmsProxy = (): LmsClient => {
     addTidalAlbumToQueue: forwardLmsCall(
       (client) => client.addTidalAlbumToQueue,
     ),
+    insertAlbumNext: forwardLmsCall((client) => client.insertAlbumNext),
+    insertTidalAlbumNext: forwardLmsCall(
+      (client) => client.insertTidalAlbumNext,
+    ),
     getTidalAlbums: forwardLmsCall((client) => client.getTidalAlbums),
     getTidalAlbumTracks: forwardLmsCall((client) => client.getTidalAlbumTracks),
     getTidalArtistAlbums: forwardLmsCall(

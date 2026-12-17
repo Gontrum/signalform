@@ -116,3 +116,19 @@ export const insertAndPlay = async (
     ? playIntoEmptyQueue(lmsClient, firstUrl, furtherUrls)
     : insertBehindCurrentAndJump(lmsClient, queue.value, firstUrl, trackUrls);
 };
+
+export const insertTracksNext = async (
+  lmsClient: LmsClient,
+  trackUrls: readonly string[],
+): Promise<Result<void, LmsError>> => {
+  const queue = await lmsClient.getQueue();
+  if (!queue.ok) {
+    return queue;
+  }
+
+  // Without a current track to insert behind, the reversed inserts would not end up in the given order.
+  const sendUrls =
+    queue.value.length === 0 ? addUrlsSequentially : insertUrlsBehindCurrent;
+  const sent = await sendUrls(lmsClient, trackUrls);
+  return sent.error === undefined ? ok(undefined) : err(sent.error);
+};

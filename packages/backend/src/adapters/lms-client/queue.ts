@@ -3,7 +3,8 @@
  *
  * Factory function for queue-related LMS client methods:
  * getQueue, jumpToTrack, removeFromQueue, moveQueueTrack, clearQueue,
- * addToQueue, insertNext, addAlbumToQueue, addTidalAlbumToQueue.
+ * addToQueue, insertNext, addAlbumToQueue, addTidalAlbumToQueue,
+ * insertAlbumNext, insertTidalAlbumNext.
  *
  * All methods are injected with ExecuteDeps (executeCommand, executeCommandWithRetry, config).
  */
@@ -48,6 +49,12 @@ export type QueueMethods = {
     albumId: string,
   ) => Promise<Result<void, LmsError>>;
   readonly addTidalAlbumToQueue: (
+    albumId: string,
+  ) => Promise<Result<void, LmsError>>;
+  readonly insertAlbumNext: (
+    albumId: string,
+  ) => Promise<Result<void, LmsError>>;
+  readonly insertTidalAlbumNext: (
     albumId: string,
   ) => Promise<Result<void, LmsError>>;
   readonly clearQueue: () => Promise<Result<void, LmsError>>;
@@ -306,6 +313,34 @@ export const createQueueMethods = (deps: ExecuteDeps): QueueMethods => {
         return result;
       }
       return ok(undefined);
+    },
+
+    insertAlbumNext: async (
+      albumId: string,
+    ): Promise<Result<void, LmsError>> => {
+      const validation = validateNonEmptyId(albumId, "Album ID");
+      if (!validation.ok) {
+        return validation;
+      }
+
+      const result = await executeCommand([
+        "playlistcontrol",
+        "cmd:insert",
+        `album_id:${validation.value}`,
+      ]);
+      return result.ok ? ok(undefined) : result;
+    },
+
+    insertTidalAlbumNext: async (
+      albumId: string,
+    ): Promise<Result<void, LmsError>> => {
+      const result = await executeCommand([
+        "tidal",
+        "playlist",
+        "insert",
+        `item_id:${albumId}`,
+      ]);
+      return result.ok ? ok(undefined) : result;
     },
 
     clearQueue: async (): Promise<Result<void, LmsError>> => {
