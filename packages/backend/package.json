@@ -11,6 +11,7 @@
     "test:coverage": "vitest run --coverage",
     "type-check": "tsc --noEmit",
     "lint": "eslint src --ext .ts",
+    "fix:lint": "eslint src --ext .ts --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

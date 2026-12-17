@@ -13,7 +13,7 @@
     "test:unit": "pnpm -r run test",
     "test:coverage": "pnpm -r run test:coverage",
     "lint": "pnpm -r run lint",
-    "lint:fix": "pnpm -r run lint -- --fix",
+    "lint:fix": "pnpm -r run fix:lint",
     "type-check": "pnpm -r run type-check",
     "format": "pnpm -r run format",
     "format:check": "pnpm -r run format:check",
