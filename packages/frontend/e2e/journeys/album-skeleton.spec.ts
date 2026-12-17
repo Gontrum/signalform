@@ -175,7 +175,7 @@ test.describe('Album skeleton header on a phone', () => {
           content.getByTestId('album-title'),
           content.getByTestId('artist-link-button'),
           content.getByTestId('play-album-button'),
-          content.getByTestId('add-album-to-queue-button'),
+          content.getByTestId('album-menu'),
           ...rowsIn(content, 'track-row'),
         ].map(settledBox),
       )

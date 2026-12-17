@@ -20,6 +20,8 @@ import { startGenreRadio } from '@/platform/api/genreRadioApi'
 import { addToQueue, addTrackListToQueue } from '@/platform/api/queueApi'
 import { resolveAlbum } from '@/platform/api/tidalAlbumsApi'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
+import type { QueuePlacement } from '@/domains/queue/core/types'
+import { insertTracksNext } from '@/domains/queue/shell/insertTracksNext'
 import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
 import {
   getAlbumDetailId,
@@ -58,7 +60,10 @@ type UseUnifiedArtistViewResult = {
   readonly handleTidalAlbumClick: (album: ArtistByNameAlbum) => Promise<void>
   readonly handleSimilarArtistClick: (similarArtist: SimilarArtistMatch) => void
   readonly handleTopTrackPlay: (track: ArtistTopTrack) => Promise<void>
-  readonly handleTopTrackAddToQueue: (track: ArtistTopTrack) => Promise<void>
+  readonly handleTopTrackAddToQueue: (
+    track: ArtistTopTrack,
+    placement: QueuePlacement,
+  ) => Promise<void>
   readonly handleAllTopTracksAddToQueue: () => Promise<void>
   readonly onCoverError: (id: string) => void
   readonly setAlbumSort: (sort: ArtistAlbumSortOption) => void
@@ -286,9 +291,14 @@ export const useUnifiedArtistView = (errorNotFoundMessage: string): UseUnifiedAr
     })
   }
 
-  const handleTopTrackAddToQueue = async (track: ArtistTopTrack): Promise<void> => {
-    const result = await addToQueue(track.url)
-    showAddToQueueToast(result.ok)
+  const handleTopTrackAddToQueue = async (
+    track: ArtistTopTrack,
+    placement: QueuePlacement,
+  ): Promise<void> => {
+    const result = await (placement === 'next'
+      ? insertTracksNext([track.url])
+      : addToQueue(track.url))
+    showAddToQueueToast(result.ok, placement)
     if (result.ok) {
       topTrackQueueSuccess.add(track.url)
     } else {

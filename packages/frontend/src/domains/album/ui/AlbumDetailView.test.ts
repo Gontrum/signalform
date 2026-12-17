@@ -4,7 +4,7 @@ import { nextTick } from 'vue'
 import AlbumDetailView from './AlbumDetailView.vue'
 import type { AlbumDetailResponse } from '@/platform/api/albumApi'
 import type { AlbumEnrichment } from '@/platform/api/enrichmentApi'
-import { createDeferred, setupTestEnv, createTestRouter } from '@/test-utils'
+import { chooseFromQueueMenu, createDeferred, setupTestEnv, createTestRouter } from '@/test-utils'
 import type { Router } from 'vue-router'
 
 vi.mock('@/platform/api/albumApi', () => ({
@@ -930,7 +930,7 @@ describe('AlbumDetailView — queue buttons', () => {
     return { wrapper, router }
   }
 
-  it('renders add-to-queue button for each track', async () => {
+  it('renders a queue menu for each track', async () => {
     const { getAlbumDetail } = await import('@/platform/api/albumApi')
     vi.mocked(getAlbumDetail).mockResolvedValue({
       ok: true,
@@ -942,7 +942,7 @@ describe('AlbumDetailView — queue buttons', () => {
     await nextTick()
     await nextTick()
 
-    const addButtons = wrapper.findAll('[data-testid="track-row-add-to-queue"]')
+    const addButtons = wrapper.findAll('[data-testid="track-row-menu"]')
     expect(addButtons).toHaveLength(2)
   })
 
@@ -962,13 +962,13 @@ describe('AlbumDetailView — queue buttons', () => {
     await nextTick()
     await nextTick()
 
-    const btn = wrapper.find('[data-testid="track-row-add-to-queue"]')
+    const btn = wrapper.find('[data-testid="track-row-menu"]')
     expect(btn.attributes('disabled')).toBeDefined()
     const row = wrapper.find('[data-testid="track-row-play"]')
     expect(row.attributes('disabled')).toBeDefined()
   })
 
-  it('renders "Add Album to Queue" button', async () => {
+  it('renders the queue menu of the album', async () => {
     const { getAlbumDetail } = await import('@/platform/api/albumApi')
     vi.mocked(getAlbumDetail).mockResolvedValue({
       ok: true,
@@ -980,7 +980,7 @@ describe('AlbumDetailView — queue buttons', () => {
     await nextTick()
     await nextTick()
 
-    expect(wrapper.find('[data-testid^="add-album-to-queue-button"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid^="album-menu"]').exists()).toBe(true)
   })
 })
 
@@ -1077,7 +1077,7 @@ describe('AlbumDetailView — Tidal Search Album path', () => {
     await nextTick()
     await nextTick()
 
-    await wrapper.find('[data-testid^="add-album-to-queue-button"]').trigger('click')
+    await chooseFromQueueMenu(wrapper.find('[data-testid="album-menu"]'), 'add-to-end')
     await nextTick()
 
     expect(addTidalSearchAlbumToQueue).toHaveBeenCalledWith('OK Computer', 'Radiohead', [

@@ -122,7 +122,7 @@ const labelsOf = (wrapper: VueWrapper, testId: string): readonly (string | undef
   wrapper.findAll(`[data-testid="${testId}"]`).map((button) => button.attributes('aria-label'))
 
 const addLabels = (wrapper: VueWrapper): readonly (string | undefined)[] =>
-  labelsOf(wrapper, 'track-row-add-to-queue')
+  labelsOf(wrapper, 'track-row-menu')
 
 const playNames = (wrapper: VueWrapper): readonly string[] =>
   wrapper
@@ -160,8 +160,8 @@ describe('UnifiedArtistView – top track labels', () => {
     const wrapper = await mountView('en')
 
     expect(addLabels(wrapper)).toEqual([
-      'Add Paranoid Android to queue',
-      'Add Karma Police to queue',
+      'More options for Paranoid Android',
+      'More options for Karma Police',
     ])
   })
 
@@ -170,8 +170,8 @@ describe('UnifiedArtistView – top track labels', () => {
 
     // A hard-coded literal here would keep saying "Add … to queue" in German.
     expect(addLabels(wrapper)).toEqual([
-      'Paranoid Android zur Warteschlange hinzufügen',
-      'Karma Police zur Warteschlange hinzufügen',
+      'Weitere Optionen für Paranoid Android',
+      'Weitere Optionen für Karma Police',
     ])
   })
 

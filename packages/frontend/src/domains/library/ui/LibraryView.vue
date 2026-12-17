@@ -692,7 +692,8 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
               :album="{ ...album, releaseYear: null }"
               @click:navigate="handleNavigate"
               @click:play="handlePlay"
-              @click:add-to-queue="handleAddToQueue"
+              @click:play-next="(albumId) => handleAddToQueue(albumId, 'next')"
+              @click:add-to-queue="(albumId) => handleAddToQueue(albumId, 'end')"
             />
           </div>
         </div>
@@ -728,7 +729,8 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
               :album="row.album"
               @click:navigate="handleNavigate"
               @click:play="handlePlay"
-              @click:add-to-queue="handleAddToQueue"
+              @click:play-next="(albumId) => handleAddToQueue(albumId, 'next')"
+              @click:add-to-queue="(albumId) => handleAddToQueue(albumId, 'end')"
             />
           </template>
         </div>
@@ -747,7 +749,8 @@ const handleSourceTabKeydown = (event: KeyboardEvent): void => {
               :album="row.album"
               @click:navigate="handleNavigate"
               @click:play="handlePlay"
-              @click:add-to-queue="handleAddToQueue"
+              @click:play-next="(albumId) => handleAddToQueue(albumId, 'next')"
+              @click:add-to-queue="(albumId) => handleAddToQueue(albumId, 'end')"
             />
           </template>
         </div>

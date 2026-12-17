@@ -9,7 +9,7 @@ import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 
 import { mount, VueWrapper, flushPromises } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import SearchPanel from './SearchPanel.vue'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { chooseFromQueueMenu, setupTestEnv, createTestRouter } from '@/test-utils'
 import type { Router } from 'vue-router'
 import * as searchApi from '@/platform/api/searchApi'
 import { ok, err } from '@signalform/shared'
@@ -1090,9 +1090,9 @@ describe('SearchPanel', () => {
       await nextTick()
       await new Promise((resolve) => setTimeout(resolve, 50))
 
-      const addButton = context.wrapper.find('[data-testid="track-row-add-to-queue"]')
+      const addButton = context.wrapper.find('[data-testid="track-row-menu"]')
       expect(addButton.exists()).toBe(true)
-      await addButton.trigger('click')
+      await chooseFromQueueMenu(addButton, 'add-to-end')
       await nextTick()
 
       expect(queueApi.addToQueue).toHaveBeenCalledWith('file:///music/track2.flac')
@@ -1131,13 +1131,13 @@ describe('SearchPanel', () => {
       await nextTick()
       await new Promise((resolve) => setTimeout(resolve, 50))
 
-      const addButton = context.wrapper.find('[data-testid="track-row-add-to-queue"]')
+      const addButton = context.wrapper.find('[data-testid="track-row-menu"]')
       expect(addButton.exists()).toBe(true)
-      await addButton.trigger('click')
+      await chooseFromQueueMenu(addButton, 'add-to-end')
       await nextTick()
 
       expect(queueApi.addToQueue).toHaveBeenCalledWith('file:///music/track3.flac')
-      const errorIndicator = context.wrapper.find('[data-testid="track-row-queue-error"]')
+      const errorIndicator = context.wrapper.find('[data-testid="queue-menu-error"]')
       expect(errorIndicator.exists()).toBe(true)
     })
 

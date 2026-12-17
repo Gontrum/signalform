@@ -177,6 +177,42 @@ export const addTrackListToQueue = async (
   )
 }
 
+export const insertNext = async (
+  trackUrls: readonly string[],
+): Promise<Result<void, QueueApiError>> => {
+  return await fetchVoidResult(
+    getApiUrl('/api/queue/insert-next'),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trackUrls }),
+      signal: AbortSignal.timeout(15000),
+    },
+    {
+      mapHttpError: async (response) =>
+        await mapMutationError(response, 'Failed to insert tracks next'),
+      mapThrownError: (error) => mapThrownError(error, 'Insert tracks next request'),
+    },
+  )
+}
+
+export const insertAlbumNext = async (albumId: string): Promise<Result<void, QueueApiError>> => {
+  return await fetchVoidResult(
+    getApiUrl('/api/queue/insert-album-next'),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ albumId }),
+      signal: AbortSignal.timeout(5000),
+    },
+    {
+      mapHttpError: async (response) =>
+        await mapMutationError(response, 'Failed to insert album next'),
+      mapThrownError: (error) => mapThrownError(error, 'Insert album next request'),
+    },
+  )
+}
+
 export const jumpToTrack = async (
   trackIndex: number,
 ): Promise<Result<QueueSnapshot | undefined, QueueApiError>> => {

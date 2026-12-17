@@ -68,7 +68,7 @@ test.describe('Search track rows on a phone (375px)', () => {
       expect(title.shown).toBeGreaterThan(100)
 
       const row = await page.getByTestId('track-row').boundingBox()
-      for (const testid of ['quality-badge', 'track-row-duration', 'track-row-add-to-queue']) {
+      for (const testid of ['quality-badge', 'track-row-duration', 'track-row-menu']) {
         const box = await page.getByTestId('track-row').getByTestId(testid).boundingBox()
         expect(box?.x ?? 0, testid).toBeGreaterThanOrEqual(row?.x ?? 0)
         expect((box?.x ?? 0) + (box?.width ?? 0), testid).toBeLessThanOrEqual(

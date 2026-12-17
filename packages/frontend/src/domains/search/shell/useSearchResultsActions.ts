@@ -1,6 +1,8 @@
 import { ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
+import type { QueuePlacement } from '@/domains/queue/core/types'
+import { insertTracksNext } from '@/domains/queue/shell/insertTracksNext'
 import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
 import { useQueueStore } from '@/domains/queue/shell/useQueueStore'
 import { useTransientSet } from '@/app/useTransientSet'
@@ -10,6 +12,7 @@ import {
   addAlbumToQueue,
   addTrackListToQueue,
   addTidalSearchAlbumToQueue,
+  insertAlbumNext,
 } from '@/platform/api/queueApi'
 import { useArtistImages } from '@/domains/enrichment/shell/useArtistImage'
 import { searchTidalArtists } from '@/platform/api/tidalArtistsApi'
@@ -27,14 +30,12 @@ type UseSearchResultsActionsResult = {
   readonly albumQueueError: ReturnType<typeof useTransientSet<string>>
   readonly playTrackListSuccess: ReturnType<typeof useTransientSet<string>>
   readonly playTrackListError: ReturnType<typeof useTransientSet<string>>
-  readonly addTrackListQueueSuccess: ReturnType<typeof useTransientSet<string>>
-  readonly addTrackListQueueError: ReturnType<typeof useTransientSet<string>>
   readonly artistImageState: Ref<{ readonly getImage: (name: string) => string | null }>
   readonly trackQueueState: (track: TrackResult) => 'idle' | 'success' | 'error'
   readonly onAlbumCoverError: (albumId: string) => void
   readonly onAlbumCoverLoad: (event: Event, album: AlbumResult) => void
-  readonly handleAddToQueue: (result: TrackResult) => Promise<void>
-  readonly handleAddAlbumToQueue: (albumId: string, resultId: string) => Promise<void>
+  readonly handleAddToQueue: (result: TrackResult, placement: QueuePlacement) => Promise<void>
+  readonly handleAddAlbumToQueue: (album: AlbumResult, placement: QueuePlacement) => Promise<void>
   readonly handlePlayTrackList: (
     trackUrls: ReadonlyArray<string> | undefined,
     albumId: string,
@@ -45,19 +46,27 @@ type UseSearchResultsActionsResult = {
     trackUrls: ReadonlyArray<string> | undefined,
     albumId: string,
   ) => Promise<void>
-  readonly handleAddTrackListToQueue: (
-    trackUrls: ReadonlyArray<string> | undefined,
-    albumId: string,
-  ) => Promise<void>
-  readonly handleAddTidalSearchAlbumToQueue: (
-    albumTitle: string,
-    artist: string,
-    trackUrls: ReadonlyArray<string> | undefined,
-    albumId: string,
-  ) => Promise<void>
 }
 
 const LMS_PLACEHOLDER_SIZE = 512
+
+const requestAlbum = async (
+  { albumId, title, artist, source, trackUrls = [] }: AlbumResult,
+  placement: QueuePlacement,
+): Promise<Awaited<ReturnType<typeof addAlbumToQueue>> | undefined> => {
+  if (albumId) {
+    return await (placement === 'next' ? insertAlbumNext : addAlbumToQueue)(albumId)
+  }
+  if (trackUrls.length === 0) {
+    return undefined
+  }
+  if (placement === 'next') {
+    return await insertTracksNext(trackUrls)
+  }
+  return source === 'tidal'
+    ? await addTidalSearchAlbumToQueue(title, artist, trackUrls)
+    : await addTrackListToQueue(trackUrls)
+}
 
 export const useSearchResultsActions = ({
   artists,
@@ -75,8 +84,6 @@ export const useSearchResultsActions = ({
   const albumQueueError = useTransientSet<string>(2000)
   const playTrackListSuccess = useTransientSet<string>(1500)
   const playTrackListError = useTransientSet<string>(2000)
-  const addTrackListQueueSuccess = useTransientSet<string>(1500)
-  const addTrackListQueueError = useTransientSet<string>(2000)
 
   const artistImageState = ref<{ readonly getImage: (name: string) => string | null }>({
     getImage: () => null,
@@ -148,9 +155,14 @@ export const useSearchResultsActions = ({
     })
   }
 
-  const handleAddToQueue = async (result: TrackResult): Promise<void> => {
-    const response = await addToQueue(result.url)
-    showAddToQueueToast(response.ok)
+  const handleAddToQueue = async (
+    result: TrackResult,
+    placement: QueuePlacement,
+  ): Promise<void> => {
+    const response = await (placement === 'next'
+      ? insertTracksNext([result.url])
+      : addToQueue(result.url))
+    showAddToQueueToast(response.ok, placement)
     if (response.ok) {
       trackQueueSuccess.add(result.id)
       await syncQueueSnapshot()
@@ -159,14 +171,21 @@ export const useSearchResultsActions = ({
     }
   }
 
-  const handleAddAlbumToQueue = async (albumId: string, resultId: string): Promise<void> => {
-    const response = await addAlbumToQueue(albumId)
-    showAddToQueueToast(response.ok)
+  const handleAddAlbumToQueue = async (
+    album: AlbumResult,
+    placement: QueuePlacement,
+  ): Promise<void> => {
+    const response = await requestAlbum(album, placement)
+    if (response === undefined) {
+      return
+    }
+
+    showAddToQueueToast(response.ok, placement)
     if (response.ok) {
-      albumQueueSuccess.add(resultId)
+      albumQueueSuccess.add(album.id)
       await syncQueueSnapshot()
     } else {
-      albumQueueError.add(resultId)
+      albumQueueError.add(album.id)
     }
   }
 
@@ -204,44 +223,6 @@ export const useSearchResultsActions = ({
     }
   }
 
-  const handleAddTrackListToQueue = async (
-    trackUrls: ReadonlyArray<string> | undefined,
-    albumId: string,
-  ): Promise<void> => {
-    if (!trackUrls?.length) {
-      return
-    }
-
-    const response = await addTrackListToQueue(trackUrls)
-    showAddToQueueToast(response.ok)
-    if (response.ok) {
-      addTrackListQueueSuccess.add(albumId)
-      await syncQueueSnapshot()
-    } else {
-      addTrackListQueueError.add(albumId)
-    }
-  }
-
-  const handleAddTidalSearchAlbumToQueue = async (
-    albumTitle: string,
-    artist: string,
-    trackUrls: ReadonlyArray<string> | undefined,
-    albumId: string,
-  ): Promise<void> => {
-    if (!trackUrls?.length) {
-      return
-    }
-
-    const response = await addTidalSearchAlbumToQueue(albumTitle, artist, trackUrls)
-    showAddToQueueToast(response.ok)
-    if (response.ok) {
-      addTrackListQueueSuccess.add(albumId)
-      await syncQueueSnapshot()
-    } else {
-      addTrackListQueueError.add(albumId)
-    }
-  }
-
   return {
     playbackStore,
     coverErrors,
@@ -250,8 +231,6 @@ export const useSearchResultsActions = ({
     albumQueueError,
     playTrackListSuccess,
     playTrackListError,
-    addTrackListQueueSuccess,
-    addTrackListQueueError,
     artistImageState,
     trackQueueState,
     onAlbumCoverError,
@@ -260,7 +239,5 @@ export const useSearchResultsActions = ({
     handleAddAlbumToQueue,
     handlePlayTrackList,
     handlePlayTidalSearchAlbum,
-    handleAddTrackListToQueue,
-    handleAddTidalSearchAlbumToQueue,
   }
 }

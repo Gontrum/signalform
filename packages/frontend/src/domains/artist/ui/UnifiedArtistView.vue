@@ -285,7 +285,8 @@ const playsLabel = (count: number): string =>
               :disabled="!track.url"
               @play="handleTopTrackTap(track)"
               @pause="handleTopTrackTap(track)"
-              @add-to-queue="handleTopTrackAddToQueue(track)"
+              @play-next="handleTopTrackAddToQueue(track, 'next')"
+              @add-to-queue="handleTopTrackAddToQueue(track, 'end')"
             />
           </li>
         </ol>

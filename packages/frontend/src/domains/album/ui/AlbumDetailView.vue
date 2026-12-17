@@ -39,6 +39,7 @@ const {
   onCoverError,
   handlePlayAlbum,
   handlePlayFromTrack,
+  handlePlayOnlyTrack,
   handleAddTrackToQueue,
   handleAddAlbumToQueue,
   handleArtistClick,
@@ -188,7 +189,8 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
               play-state="idle"
               :queue-state="albumQueueButtonState"
               @play="handlePlayAlbum"
-              @add-to-queue="handleAddAlbumToQueue"
+              @play-next="handleAddAlbumToQueue('next')"
+              @add-to-queue="handleAddAlbumToQueue('end')"
             />
           </div>
         </div>
@@ -206,9 +208,12 @@ const albumQueueButtonState = computed<'idle' | 'success' | 'error'>(() =>
               :queue-state="trackQueueState(track.url)"
               :pending="isRowPending(String(index))"
               :disabled="!track.url"
+              offers-play-only
               @play="handleTrackTap(track, index)"
               @pause="handleTrackTap(track, index)"
-              @add-to-queue="handleAddTrackToQueue(track.url)"
+              @play-next="handleAddTrackToQueue(track.url, 'next')"
+              @add-to-queue="handleAddTrackToQueue(track.url, 'end')"
+              @play-only="handlePlayOnlyTrack(index)"
             />
           </li>
         </ol>

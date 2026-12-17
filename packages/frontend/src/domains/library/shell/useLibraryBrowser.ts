@@ -10,7 +10,8 @@ import {
   type TidalAlbum,
 } from '@/platform/api/tidalAlbumsApi'
 import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
-import { addAlbumToQueue } from '@/platform/api/queueApi'
+import type { QueuePlacement } from '@/domains/queue/core/types'
+import { addAlbumToQueue, insertAlbumNext } from '@/platform/api/queueApi'
 import {
   getLibraryAlbums,
   getLibraryArtists,
@@ -99,7 +100,7 @@ type UseLibraryBrowserResult = {
   readonly handleRescan: () => Promise<void>
   readonly handleNavigate: (albumId: string) => void
   readonly handlePlay: (albumId: string) => Promise<void>
-  readonly handleAddToQueue: (albumId: string) => Promise<void>
+  readonly handleAddToQueue: (albumId: string, placement: QueuePlacement) => Promise<void>
   readonly viewMode: Ref<ViewMode>
   readonly setViewMode: (mode: ViewMode) => void
   readonly currentAlbumsForDisplay: ComputedRef<readonly LibraryAlbum[]>
@@ -717,9 +718,9 @@ export const useLibraryBrowser = (t: Translator): UseLibraryBrowserResult => {
     }
   }
 
-  const handleAddToQueue = async (albumId: string): Promise<void> => {
-    const result = await addAlbumToQueue(albumId)
-    showAddToQueueToast(result.ok)
+  const handleAddToQueue = async (albumId: string, placement: QueuePlacement): Promise<void> => {
+    const result = await (placement === 'next' ? insertAlbumNext : addAlbumToQueue)(albumId)
+    showAddToQueueToast(result.ok, placement)
   }
 
   const setViewMode = (mode: ViewMode): void => {

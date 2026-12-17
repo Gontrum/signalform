@@ -210,21 +210,21 @@ describe('SearchResultsList — translated accessible names', () => {
     expect(wrapper.find('[data-testid="albums-list"]').attributes('aria-label')).toBe('Alben')
   })
 
-  it('names each track in the English add-to-queue label', async () => {
+  it('names each track in the English menu label', async () => {
     const wrapper = await mountResults('en', { results: [localTrack, secondTrack] })
 
-    expect(ariaLabelsOf(wrapper, '[data-testid="track-row-add-to-queue"]')).toEqual([
-      'Add Teardrop to queue',
-      'Add Angel to queue',
+    expect(ariaLabelsOf(wrapper, '[data-testid="track-row-menu"]')).toEqual([
+      'More options for Teardrop',
+      'More options for Angel',
     ])
   })
 
-  it('names each track in the German add-to-queue label', async () => {
+  it('names each track in the German menu label', async () => {
     const wrapper = await mountResults('de', { results: [localTrack, secondTrack] })
 
-    expect(ariaLabelsOf(wrapper, '[data-testid="track-row-add-to-queue"]')).toEqual([
-      'Teardrop zur Warteschlange hinzufügen',
-      'Angel zur Warteschlange hinzufügen',
+    expect(ariaLabelsOf(wrapper, '[data-testid="track-row-menu"]')).toEqual([
+      'Weitere Optionen für Teardrop',
+      'Weitere Optionen für Angel',
     ])
   })
 

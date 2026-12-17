@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import SearchResultsList from './SearchResultsList.vue'
-import { setupTestEnv, createTestRouter } from '@/test-utils'
+import { chooseFromQueueMenu, setupTestEnv, createTestRouter } from '@/test-utils'
 import type { Router } from 'vue-router'
 import type { TrackResult, AlbumResult, ArtistResult } from '../core/types'
 
@@ -842,7 +842,7 @@ describe('SearchResultsList', () => {
       })
       await nextTick()
 
-      const addToQueueBtn = w.find('[data-testid="add-album-to-queue-button-123"]')
+      const addToQueueBtn = w.find('[data-testid="album-menu-123"]')
       expect(addToQueueBtn.exists()).toBe(true)
     })
 
@@ -862,7 +862,7 @@ describe('SearchResultsList', () => {
       })
       await nextTick()
 
-      const addToQueueBtn = w.find('[data-testid^="add-album-to-queue-button-"]')
+      const addToQueueBtn = w.find('[data-testid^="album-menu-"]')
       expect(addToQueueBtn.exists()).toBe(false)
     })
   })
@@ -904,7 +904,7 @@ describe('SearchResultsList', () => {
       })
       await nextTick()
 
-      const addBtn = w.find('[data-testid="add-album-to-queue-button-pink floyd::the wall"]')
+      const addBtn = w.find('[data-testid="album-menu-pink floyd::the wall"]')
       expect(addBtn.exists()).toBe(true)
     })
 
@@ -990,10 +990,8 @@ describe('SearchResultsList', () => {
       })
       await nextTick()
 
-      const addBtn = w.find(
-        '[data-testid="add-album-to-queue-button-sabrina carpenter::short n sweet"]',
-      )
-      await addBtn.trigger('click')
+      const addBtn = w.find('[data-testid="album-menu-sabrina carpenter::short n sweet"]')
+      await chooseFromQueueMenu(addBtn, 'add-to-end')
       await nextTick()
 
       const fetchMock = vi.mocked(globalThis.fetch)

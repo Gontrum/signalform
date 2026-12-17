@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import AlbumActionButtons from './AlbumActionButtons.vue'
-import { setupTestEnv } from '@/test-utils'
+import { chooseFromQueueMenu, setupTestEnv } from '@/test-utils'
 import {
   BUTTON_PRIMARY_CLASS,
   BUTTON_SECONDARY_CLASS,
@@ -38,10 +38,10 @@ describe('AlbumActionButtons', () => {
       expect(label.classes()).toContain('sm:inline')
     })
 
-    it('does not render an add-to-queue label', () => {
+    it('does not render an menu caption', () => {
       const wrapper = mountButtons()
 
-      expect(wrapper.find('[data-testid="add-album-to-queue-text"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="album-menu-text"]').exists()).toBe(false)
     })
 
     it('styles play as a secondary button, because every result row has one', () => {
@@ -55,7 +55,7 @@ describe('AlbumActionButtons', () => {
     it('styles queue as an icon button', () => {
       const wrapper = mountButtons()
 
-      expect(wrapper.get('[data-testid="add-album-to-queue-button-42"]').classes()).toEqual(
+      expect(wrapper.get('[data-testid="album-menu-42"]').classes()).toEqual(
         tokens(ICON_BUTTON_CLASS),
       )
     })
@@ -91,10 +91,10 @@ describe('AlbumActionButtons', () => {
       expect(label.text()).toBe('Play album')
     })
 
-    it('always shows the add-to-queue label', () => {
+    it('always shows the menu caption', () => {
       const wrapper = mountButtons({ size: 'large' })
 
-      const label = wrapper.find('[data-testid="add-album-to-queue-text"]')
+      const label = wrapper.find('[data-testid="album-menu-text"]')
       expect(label.exists()).toBe(true)
       expect(label.text()).toBe('Queue')
     })
@@ -110,7 +110,7 @@ describe('AlbumActionButtons', () => {
     it('styles queue as a secondary button', () => {
       const wrapper = mountButtons({ size: 'large' })
 
-      expect(wrapper.get('[data-testid="add-album-to-queue-button"]').classes()).toEqual([
+      expect(wrapper.get('[data-testid="album-menu"]').classes()).toEqual([
         ...tokens(BUTTON_SECONDARY_CLASS),
         'mt-2',
       ])
@@ -144,9 +144,9 @@ describe('AlbumActionButtons', () => {
       const wrapper = mountButtons({ size: 'large' })
 
       expect(wrapper.find('[data-testid="play-album-button"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="add-album-to-queue-button"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="album-menu"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="play-album-button-42"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="add-album-to-queue-button-42"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="album-menu-42"]').exists()).toBe(false)
     })
 
     it('uses a bare go-to-artist test-id when shown', () => {
@@ -166,18 +166,23 @@ describe('AlbumActionButtons', () => {
       expect(wrapper.emitted('play')).toHaveLength(1)
     })
 
-    it('emits add-to-queue on queue button click', async () => {
+    it.each([
+      { item: 'play-next', event: 'play-next', other: 'add-to-queue' },
+      { item: 'add-to-end', event: 'add-to-queue', other: 'play-next' },
+    ] as const)('emits only $event when $item is chosen', async ({ item, event, other }) => {
       const wrapper = mountButtons({ size: 'large' })
 
-      await wrapper.find('[data-testid="add-album-to-queue-button"]').trigger('click')
+      await chooseFromQueueMenu(wrapper.find('[data-testid="album-menu"]'), item)
 
-      expect(wrapper.emitted('add-to-queue')).toHaveLength(1)
+      expect(wrapper.emitted(event)).toEqual([[]])
+      expect(wrapper.emitted(other)).toBeUndefined()
+      expect(wrapper.emitted('play')).toBeUndefined()
     })
 
     it('shows the error icon on the queue button when queueState is error', () => {
       const wrapper = mountButtons({ size: 'large', queueState: 'error' })
 
-      expect(wrapper.find('[data-testid="add-album-to-queue-error"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="queue-menu-error"]').exists()).toBe(true)
     })
   })
 
@@ -190,12 +195,17 @@ describe('AlbumActionButtons', () => {
       expect(wrapper.emitted('play')).toHaveLength(1)
     })
 
-    it('emits add-to-queue on queue button click', async () => {
+    it.each([
+      { item: 'play-next', event: 'play-next', other: 'add-to-queue' },
+      { item: 'add-to-end', event: 'add-to-queue', other: 'play-next' },
+    ] as const)('emits only $event when $item is chosen', async ({ item, event, other }) => {
       const wrapper = mountButtons()
 
-      await wrapper.find('[data-testid="add-album-to-queue-button-42"]').trigger('click')
+      await chooseFromQueueMenu(wrapper.find('[data-testid="album-menu-42"]'), item)
 
-      expect(wrapper.emitted('add-to-queue')).toHaveLength(1)
+      expect(wrapper.emitted(event)).toEqual([[]])
+      expect(wrapper.emitted(other)).toBeUndefined()
+      expect(wrapper.emitted('play')).toBeUndefined()
     })
 
     it('uses an albumId-suffixed go-to-artist test-id when shown', () => {

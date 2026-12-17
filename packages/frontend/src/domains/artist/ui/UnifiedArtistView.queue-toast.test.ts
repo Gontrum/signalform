@@ -2,9 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { err, ok } from '@signalform/shared'
 import { useToastStore } from '@/app/toastStore'
-import { addToQueueOutcomes, createTestRouter, setupTestEnv } from '@/test-utils'
+import {
+  addToQueueOutcomes,
+  chooseFromQueueMenu,
+  createTestRouter,
+  playNextOutcomes,
+  setupTestEnv,
+} from '@/test-utils'
 import { getArtistByName, getArtistTopAlbums, getArtistTopTracks } from '@/platform/api/artistApi'
-import { addToQueue, addTrackListToQueue } from '@/platform/api/queueApi'
+import { addToQueue, addTrackListToQueue, insertNext } from '@/platform/api/queueApi'
 import UnifiedArtistView from './UnifiedArtistView.vue'
 
 vi.mock('@/platform/api/artistApi', () => ({
@@ -22,6 +28,7 @@ vi.mock('@/platform/api/playbackApi', async () => {
 vi.mock('@/platform/api/queueApi', () => ({
   addToQueue: vi.fn(),
   addTrackListToQueue: vi.fn(),
+  insertNext: vi.fn(),
 }))
 
 vi.mock('@/platform/api/enrichmentApi', async (importOriginal) => {
@@ -45,15 +52,27 @@ const TRACK_URL = 'file:///karma-police.flac'
 const callers = [
   {
     name: 'top track',
-    testid: 'track-row-add-to-queue',
+    testid: 'track-row-menu',
     request: addToQueue,
     argument: TRACK_URL,
+    item: 'add-to-end',
+    outcomes: addToQueueOutcomes,
+  },
+  {
+    name: 'top track to play next',
+    testid: 'track-row-menu',
+    request: insertNext,
+    argument: [TRACK_URL],
+    item: 'play-next',
+    outcomes: playNextOutcomes,
   },
   {
     name: 'list of all top tracks',
     testid: 'top-tracks-add-all-button',
     request: addTrackListToQueue,
     argument: [TRACK_URL],
+    item: undefined,
+    outcomes: addToQueueOutcomes,
   },
 ] as const
 
@@ -89,18 +108,19 @@ const mountArtist = async (): Promise<VueWrapper> => {
 
 describe.each(callers)(
   'artist page — toast after adding a $name',
-  ({ testid, request, argument }) => {
+  ({ testid, request, argument, item, outcomes }) => {
     beforeEach(() => {
       vi.clearAllMocks()
     })
 
-    it.each(addToQueueOutcomes)('$language: "$message"', async (outcome) => {
+    it.each(outcomes)('$language: "$message"', async (outcome) => {
       setupTestEnv().setLanguage(outcome.language)
       vi.mocked(request).mockResolvedValue(outcome.result)
       const wrapper = await mountArtist()
       expect(useToastStore().current).toBeUndefined()
 
-      await wrapper.get(`[data-testid="${testid}"]`).trigger('click')
+      const button = wrapper.get(`[data-testid="${testid}"]`)
+      await (item === undefined ? button.trigger('click') : chooseFromQueueMenu(button, item))
       await flushPromises()
 
       expect(request).toHaveBeenCalledExactlyOnceWith(argument)

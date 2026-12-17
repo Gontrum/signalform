@@ -159,8 +159,8 @@ second.
 ## 9. Tapping a track row plays it
 
 A track row is one target: tapping it plays the track, tapping the current row
-pauses or resumes. Beside it sits exactly one more target, "+" (add to queue).
-No separate play button.
+pauses or resumes. Beside it sits exactly one more target, the "more" menu
+(`QueueMenu`). No separate play button.
 
 Signalform controls one shared player, so a tap must never cost someone else
 their queue:
@@ -170,6 +170,10 @@ their queue:
 - In an album, the tracks after the tapped one are inserted along with it, so
   the album plays on from there.
 - Only an explicit action ("Play album", loading a playlist) replaces the queue.
+
+The menu holds what a tap does not do: "Play next" and "Add to end of queue",
+and on the album page "Play only this track". Albums carry the same menu. None
+of its queue actions starts or interrupts playback.
 
 Use `TrackRow` with `useTrackRowPlayback` for every row that plays on tap. The
 queue has its own row because it also reorders and removes; the track lists of

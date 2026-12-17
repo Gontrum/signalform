@@ -4,7 +4,7 @@ import { nextTick } from 'vue'
 import type { AudioQuality } from '@signalform/shared'
 import TrackRow from './TrackRow.vue'
 import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
-import { setupTestEnv } from '@/test-utils'
+import { chooseFromQueueMenu, setupTestEnv } from '@/test-utils'
 
 type Props = InstanceType<typeof TrackRow>['$props']
 type Wrapper = VueWrapper<InstanceType<typeof TrackRow>>
@@ -22,8 +22,7 @@ const byTestid = (wrapper: Wrapper, testid: string): DOMWrapper<Element> =>
 
 const rowButton = (wrapper: Wrapper): DOMWrapper<Element> => byTestid(wrapper, 'track-row-play')
 
-const queueButton = (wrapper: Wrapper): DOMWrapper<Element> =>
-  byTestid(wrapper, 'track-row-add-to-queue')
+const menuButton = (wrapper: Wrapper): DOMWrapper<Element> => byTestid(wrapper, 'track-row-menu')
 
 const spokenParts = (wrapper: Wrapper): readonly string[] =>
   [
@@ -60,14 +59,27 @@ describe('TrackRow', () => {
       expect(wrapper.emitted('add-to-queue')).toBeUndefined()
     })
 
-    it('emits only add-to-queue when the plus button is clicked', async () => {
+    it.each([
+      { item: 'play-next', event: 'play-next' },
+      { item: 'add-to-end', event: 'add-to-queue' },
+      { item: 'play-only', event: 'play-only' },
+    ] as const)('emits only $event when $item is chosen', async ({ item, event }) => {
+      const wrapper = mountRow({ offersPlayOnly: true })
+
+      await chooseFromQueueMenu(menuButton(wrapper), item)
+
+      const events = ['play', 'pause', 'play-next', 'add-to-queue', 'play-only']
+      expect(events.filter((name) => wrapper.emitted(name))).toEqual([event])
+      expect(wrapper.emitted(event)).toEqual([[]])
+    })
+
+    it('offers "Play only this track" only on request', async () => {
       const wrapper = mountRow()
 
-      await queueButton(wrapper).trigger('click')
+      await menuButton(wrapper).trigger('click')
 
-      expect(wrapper.emitted('add-to-queue')).toEqual([[]])
-      expect(wrapper.emitted('play')).toBeUndefined()
-      expect(wrapper.emitted('pause')).toBeUndefined()
+      expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(2)
+      wrapper.unmount()
     })
 
     it('emits only pause when the playing row is clicked', async () => {
@@ -92,26 +104,26 @@ describe('TrackRow', () => {
       const wrapper = mountRow({ disabled: true })
 
       await rowButton(wrapper).trigger('click')
-      await queueButton(wrapper).trigger('click')
+      await menuButton(wrapper).trigger('click')
 
       expect(rowButton(wrapper).attributes('disabled')).toBeDefined()
-      expect(queueButton(wrapper).attributes('disabled')).toBeDefined()
+      expect(menuButton(wrapper).attributes('disabled')).toBeDefined()
       expect(wrapper.emitted()).not.toHaveProperty('play')
-      expect(wrapper.emitted()).not.toHaveProperty('add-to-queue')
+      expect(document.querySelector('[role="menu"]')).toBeNull()
     })
 
     it('enables both buttons by default', () => {
       const wrapper = mountRow()
 
       expect(rowButton(wrapper).attributes('disabled')).toBeUndefined()
-      expect(queueButton(wrapper).attributes('disabled')).toBeUndefined()
+      expect(menuButton(wrapper).attributes('disabled')).toBeUndefined()
     })
   })
 
   // jsdom does not turn a key press into a click, so this covers the
   // preconditions: native buttons and no handler that swallows or doubles it.
   describe('keyboard', () => {
-    it.each(['track-row-play', 'track-row-add-to-queue'])(
+    it.each(['track-row-play', 'track-row-menu'])(
       '%s is a focusable native button that leaves Enter and Space to the browser',
       (testid) => {
         const wrapper = mountRow()
@@ -149,7 +161,7 @@ describe('TrackRow', () => {
       expect(wrapper.findAll('button')).toHaveLength(2)
       expect(wrapper.findAll('button button, button a, button [tabindex]')).toHaveLength(0)
       expect(rowButton(wrapper).element.parentElement).toBe(wrapper.element)
-      expect(queueButton(wrapper).element.parentElement).toBe(wrapper.element)
+      expect(menuButton(wrapper).element.parentElement).toBe(wrapper.element)
     })
 
     it('gives the row its touch height, pressed feedback and an inset focus ring', () => {
@@ -166,8 +178,8 @@ describe('TrackRow', () => {
       )
     })
 
-    it('builds the queue button from ICON_BUTTON_CLASS with an inset focus ring', () => {
-      const classes = queueButton(mountRow()).classes()
+    it('builds the menu button from ICON_BUTTON_CLASS with an inset focus ring', () => {
+      const classes = menuButton(mountRow()).classes()
 
       expect(classes).toEqual(
         expect.arrayContaining([...ICON_BUTTON_CLASS.split(' '), 'shrink-0', '-outline-offset-2']),
@@ -291,12 +303,12 @@ describe('TrackRow', () => {
 
   describe('queue state', () => {
     it.each([
-      [undefined, 'track-row-queue-idle'],
-      ['idle', 'track-row-queue-idle'],
-      ['success', 'track-row-queue-success'],
-      ['error', 'track-row-queue-error'],
+      [undefined, 'queue-menu-dots'],
+      ['idle', 'queue-menu-dots'],
+      ['success', 'queue-menu-success'],
+      ['error', 'queue-menu-error'],
     ] as const)('shows exactly one icon for %s', (queueState, testid) => {
-      const icons = queueButton(mountRow({ queueState })).findAll('svg')
+      const icons = menuButton(mountRow({ queueState })).findAll('svg')
 
       expect(icons.map((icon) => icon.attributes('data-testid'))).toEqual([testid])
     })
@@ -344,12 +356,12 @@ describe('TrackRow', () => {
     })
 
     it.each([
-      ['en', 'Add Breathe to queue'],
-      ['de', 'Breathe zur Warteschlange hinzufügen'],
-    ] as const)('names the queue button in %s', (language, expected) => {
+      ['en', 'More options for Breathe'],
+      ['de', 'Weitere Optionen für Breathe'],
+    ] as const)('names the menu button in %s', (language, expected) => {
       i18nStore.setLanguage(language)
 
-      expect(queueButton(mountRow()).attributes('aria-label')).toBe(expected)
+      expect(menuButton(mountRow()).attributes('aria-label')).toBe(expected)
     })
 
     it('follows a language switch made after mount', async () => {
@@ -359,16 +371,14 @@ describe('TrackRow', () => {
       await nextTick()
 
       expect(byTestid(wrapper, 'track-row-action').text()).toBe('Abspielen')
-      expect(queueButton(wrapper).attributes('aria-label')).toBe(
-        'Breathe zur Warteschlange hinzufügen',
-      )
+      expect(menuButton(wrapper).attributes('aria-label')).toBe('Weitere Optionen für Breathe')
     })
 
     it('keeps dollar signs in names intact', () => {
       const wrapper = mountRow({ title: 'Ca$$h', artist: "A$'AP" })
 
       expect(spokenParts(wrapper)).toEqual(['Play', 'Ca$$h', "A$'AP"])
-      expect(queueButton(wrapper).attributes('aria-label')).toBe('Add Ca$$h to queue')
+      expect(menuButton(wrapper).attributes('aria-label')).toBe('More options for Ca$$h')
     })
   })
 

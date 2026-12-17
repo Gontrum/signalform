@@ -373,7 +373,7 @@ describeInBothSchemes('WCAG AA Color Contrast with data on screen', (colours) =>
     await expectSufficientContrast(page, [
       'data-testid="artist-link-button"',
       'data-testid="play-album-text"',
-      'data-testid="add-album-to-queue-text"',
+      'data-testid="album-menu-text"',
       'data-testid="track-row-number"',
       'data-testid="track-row-subline"',
       'data-testid="track-row-duration"',
@@ -390,7 +390,8 @@ describeInBothSchemes('WCAG AA Color Contrast with data on screen', (colours) =>
         await failRequest(page, '/api/queue/add')
       }
       await page.goto('/album/42')
-      await page.getByTestId('track-row-add-to-queue').first().click()
+      await page.getByTestId('track-row-menu').first().click()
+      await page.getByTestId('queue-menu-add-to-end').click()
       await expect(page.getByTestId('toast-message')).toHaveText(text)
 
       await expectSufficientContrast(page, ['data-testid="toast-message"'])

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import AlbumCard from './AlbumCard.vue'
-import { setupTestEnv } from '@/test-utils'
+import { chooseFromQueueMenu, setupTestEnv } from '@/test-utils'
 
 const makeAlbum = (): {
   readonly id: string
@@ -40,13 +40,14 @@ describe('AlbumCard', () => {
     expect(wrapper.find('[data-testid="play-album-button"]').exists()).toBe(true)
   })
 
-  it('overlay is hidden by default (opacity-0 class)', () => {
+  it('overlay is hidden at rest only where hover exists', () => {
     const wrapper = mount(AlbumCard, {
       props: { album: makeAlbum() },
     })
 
     const overlay = wrapper.find('[data-testid="album-hover-overlay"]')
-    expect(overlay.classes()).toContain('opacity-0')
+    expect(overlay.classes()).toContain('[@media(hover:hover)]:opacity-0')
+    expect(overlay.classes()).not.toContain('opacity-0')
   })
 
   // Bug fix (0.17.1): overlay must not capture taps on mobile (no real hover
@@ -74,7 +75,7 @@ describe('AlbumCard', () => {
   // re-enable pointer-events even though its ancestor has
   // `pointer-events: none`), so they stay clickable on hover while the rest
   // of the overlay's footprint still falls through to "navigate" beneath.
-  it('play and add-to-queue buttons individually re-enable pointer-events-auto', () => {
+  it('play button and menu trigger individually re-enable pointer-events-auto', () => {
     const wrapper = mount(AlbumCard, {
       props: { album: makeAlbum() },
     })
@@ -82,18 +83,18 @@ describe('AlbumCard', () => {
     expect(wrapper.find('[data-testid="play-album-button"]').classes()).toContain(
       'pointer-events-auto',
     )
-    expect(wrapper.find('[data-testid="add-album-to-queue-button"]').classes()).toContain(
+    expect(wrapper.find('[data-testid="album-card-menu"]').classes()).toContain(
       'pointer-events-auto',
     )
   })
 
-  it('add-to-queue button is a 44px touch target', () => {
+  it('menu trigger is a 44px touch target', () => {
     const wrapper = mount(AlbumCard, {
       props: { album: makeAlbum() },
     })
 
     const sizes = wrapper
-      .get('[data-testid="add-album-to-queue-button"]')
+      .get('[data-testid="album-card-menu"]')
       .classes()
       .filter((name) => /^(min-)?[hw]-/.test(name))
     expect(sizes).toEqual(['h-11', 'w-11'])
@@ -249,32 +250,40 @@ describe('AlbumCard', () => {
     expect(coverImg.exists()).toBe(false)
   })
 
-  it('renders add-album-to-queue button inside overlay', () => {
+  it('drops the play button where nothing can reveal it, but not the menu', () => {
     const wrapper = mount(AlbumCard, {
       props: { album: makeAlbum() },
     })
 
-    expect(wrapper.find('[data-testid="add-album-to-queue-button"]').exists()).toBe(true)
+    const hiddenWithoutHover = '[@media(hover:none)]:hidden'
+    expect(wrapper.get('[data-testid="play-album-button"]').classes()).toContain(hiddenWithoutHover)
+    expect(wrapper.get('[data-testid="album-card-menu"]').classes()).not.toContain(
+      hiddenWithoutHover,
+    )
   })
 
-  it('emits click:add-to-queue with albumId when add-to-queue button is clicked', async () => {
-    const wrapper = mount(AlbumCard, {
-      props: { album: makeAlbum() },
-    })
+  it.each([
+    { item: 'play-next', event: 'click:play-next', other: 'click:add-to-queue' },
+    { item: 'add-to-end', event: 'click:add-to-queue', other: 'click:play-next' },
+  ] as const)('emits only $event with albumId for $item', async ({ item, event, other }) => {
+    const wrapper = mount(AlbumCard, { props: { album: makeAlbum() } })
 
-    await wrapper.find('[data-testid="add-album-to-queue-button"]').trigger('click')
+    await chooseFromQueueMenu(wrapper.get('[data-testid="album-card-menu"]'), item)
 
-    expect(wrapper.emitted('click:add-to-queue')).toBeTruthy()
-    expect(wrapper.emitted('click:add-to-queue')?.[0]).toEqual(['42'])
+    expect(wrapper.emitted(event)).toEqual([['42']])
+    expect(wrapper.emitted(other)).toBeUndefined()
+    expect(wrapper.emitted('click:navigate')).toBeUndefined()
+    expect(wrapper.emitted('click:play')).toBeUndefined()
   })
 
-  it('does NOT emit click:navigate when add-to-queue button is clicked (propagation stopped)', async () => {
-    const wrapper = mount(AlbumCard, {
-      props: { album: makeAlbum() },
-    })
+  it.each(['Enter', ' '])(
+    'does not navigate when "%s" is pressed on the menu trigger',
+    async (key) => {
+      const wrapper = mount(AlbumCard, { props: { album: makeAlbum() } })
 
-    await wrapper.find('[data-testid="add-album-to-queue-button"]').trigger('click')
+      await wrapper.get('[data-testid="album-card-menu"]').trigger('keydown', { key })
 
-    expect(wrapper.emitted('click:navigate')).toBeFalsy()
-  })
+      expect(wrapper.emitted('click:navigate')).toBeUndefined()
+    },
+  )
 })

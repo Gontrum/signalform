@@ -24,13 +24,24 @@ describe('AlbumListRow — button styles', () => {
     setupTestEnv()
   })
 
-  describe.each(['list-row-play-button', 'list-row-add-to-queue-button'])('%s', (testId) => {
+  describe.each([
+    { testId: 'list-row-play-button', ownClasses: [] },
+    {
+      testId: 'list-row-menu',
+      ownClasses: ['[@media(hover:hover)]:aria-expanded:opacity-100'],
+    },
+  ])('$testId', ({ testId, ownClasses }) => {
     const buttonClasses = (): readonly string[] =>
       mount(AlbumListRow, { props: { album } }).get(`[data-testid="${testId}"]`).classes()
 
     it('is a shared icon button that keeps its size and its hover reveal', () => {
       expect([...buttonClasses()].sort()).toEqual(
-        [...ICON_BUTTON_CLASS.split(' '), 'flex-shrink-0', ...HOVER_REVEAL_CLASSES].sort(),
+        [
+          ...ICON_BUTTON_CLASS.split(' '),
+          'flex-shrink-0',
+          ...HOVER_REVEAL_CLASSES,
+          ...ownClasses,
+        ].sort(),
       )
     })
 

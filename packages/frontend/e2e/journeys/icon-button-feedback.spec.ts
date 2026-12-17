@@ -7,7 +7,7 @@ import { localTrackSearchResponse } from '../helpers/fixtures.ts'
 
 const DESKTOP = { width: 1280, height: 800 }
 const PHONE = { width: 375, height: 812 }
-const LIST_ROW_BUTTON_TEST_IDS = ['list-row-play-button', 'list-row-add-to-queue-button'] as const
+const LIST_ROW_BUTTON_TEST_IDS = ['list-row-play-button', 'list-row-menu'] as const
 
 const expectPressedFeedback = async (page: Page, button: Locator): Promise<void> => {
   await button.hover()
@@ -63,7 +63,7 @@ test.describe('Icon button pressed feedback on a touch phone (375px)', () => {
     })
   }
 
-  for (const testId of ['track-row-play', 'track-row-add-to-queue'] as const) {
+  for (const testId of ['track-row-play', 'track-row-menu'] as const) {
     test(`the search result ${testId} fades while pressed`, async ({ page }) => {
       await setupApiMocks(page, { search: localTrackSearchResponse })
       await page.goto('/?q=test&full=true')

@@ -58,7 +58,7 @@ test.describe('Album track rows on a phone (375px)', () => {
         'track-row-number',
         'quality-badge',
         'track-row-duration',
-        'track-row-add-to-queue',
+        'track-row-menu',
       ]) {
         const box = await page.getByTestId('track-row').getByTestId(testid).boundingBox()
         expect(box, testid).not.toBeNull()

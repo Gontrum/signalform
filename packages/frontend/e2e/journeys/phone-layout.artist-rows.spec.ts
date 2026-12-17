@@ -43,7 +43,7 @@ test.describe('Artist top track rows on a phone (375px)', () => {
       }
 
       const rowBox = await row.boundingBox()
-      for (const testid of ['track-row-number', 'track-row-add-to-queue']) {
+      for (const testid of ['track-row-number', 'track-row-menu']) {
         const box = await row.getByTestId(testid).boundingBox()
         expect(box, testid).not.toBeNull()
         expect(box?.x ?? 0, testid).toBeGreaterThanOrEqual(rowBox?.x ?? 0)

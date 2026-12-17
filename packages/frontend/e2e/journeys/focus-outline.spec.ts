@@ -47,10 +47,10 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'artist-result-item > button',
       'tag-result-item > button',
       'track-row-play',
-      'track-row-add-to-queue',
+      'track-row-menu',
       'album-result-item-album-local-1',
       'play-album-button-album-local-1',
-      'add-album-to-queue-button-album-local-1',
+      'album-menu-album-local-1',
     ],
     desktop: ['go-to-artist-button-album-local-1'],
   },
@@ -65,7 +65,7 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'filter-summary',
       'album-navigate-button',
       'play-album-button',
-      'add-album-to-queue-button',
+      'album-card-menu',
       'load-more-button',
     ],
   },
@@ -74,7 +74,7 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'grid-view-button',
       'album-list-row',
       'list-row-play-button',
-      'list-row-add-to-queue-button',
+      'list-row-menu',
       'load-more-button',
     ],
   },
@@ -94,9 +94,9 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'page-header-back',
       'artist-link-button',
       'play-album-button',
-      'add-album-to-queue-button',
+      'album-menu',
       'track-row-play',
-      'track-row-add-to-queue',
+      'track-row-menu',
     ],
   },
   '/artist/unified': {
@@ -106,7 +106,7 @@ const keyTestIds: Readonly<Record<string, KeyTestIds>> = {
       'genre-tag-radio-button',
       'top-tracks-add-all-button',
       'track-row-play',
-      'track-row-add-to-queue',
+      'track-row-menu',
       'artist-sort-year',
       'local-album-item',
       'tidal-album-item',
@@ -275,9 +275,9 @@ const walkChecks: Readonly<Record<string, WalkChecks | undefined>> = {
         .soft(labels.slice(firstRow, firstRow + 5), 'Tab order from the first track row')
         .toEqual([
           'track-row-play',
-          'track-row-add-to-queue',
+          'track-row-menu',
           'track-row-play',
-          'track-row-add-to-queue',
+          'track-row-menu',
           'album-result-item-album-local-1',
         ])
       expect
@@ -292,7 +292,7 @@ const walkChecks: Readonly<Record<string, WalkChecks | undefined>> = {
     title: 'the album card overlay buttons inside',
     afterWalk: async (_page, walk) => {
       const overlayButtons = walk.filter(({ label }) =>
-        ['play-album-button', 'add-album-to-queue-button'].includes(label),
+        ['play-album-button', 'album-card-menu'].includes(label),
       )
 
       expect.soft(overlayButtons, 'overlay buttons of six album cards').toHaveLength(12)
@@ -312,12 +312,7 @@ const walkChecks: Readonly<Record<string, WalkChecks | undefined>> = {
           labelsOf(walk).filter((label) => label.startsWith('track-row')),
           'Tab order of the album track rows',
         )
-        .toEqual([
-          'track-row-play',
-          'track-row-add-to-queue',
-          'track-row-play',
-          'track-row-add-to-queue',
-        ])
+        .toEqual(['track-row-play', 'track-row-menu', 'track-row-play', 'track-row-menu'])
     },
   },
   '/artist/unified': {
@@ -335,7 +330,7 @@ const walkChecks: Readonly<Record<string, WalkChecks | undefined>> = {
         .toEqual([
           'top-tracks-add-all-button',
           'track-row-play',
-          'track-row-add-to-queue',
+          'track-row-menu',
           'artist-sort-year',
         ])
 

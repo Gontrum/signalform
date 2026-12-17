@@ -167,21 +167,21 @@ describe('AlbumDetailView — translated track row labels', () => {
     expect(rowActionsOf(wrapper)).toEqual(['Abspielen Angel', 'Abspielen Teardrop'])
   })
 
-  it('names each track in the English add-to-queue label', async () => {
+  it('names each track in the English menu label', async () => {
     const wrapper = await mountWithAlbum('en')
 
-    expect(labelsOf(wrapper, 'track-row-add-to-queue')).toEqual([
-      'Add Angel to queue',
-      'Add Teardrop to queue',
+    expect(labelsOf(wrapper, 'track-row-menu')).toEqual([
+      'More options for Angel',
+      'More options for Teardrop',
     ])
   })
 
-  it('names each track in the German add-to-queue label', async () => {
+  it('names each track in the German menu label', async () => {
     const wrapper = await mountWithAlbum('de')
 
-    expect(labelsOf(wrapper, 'track-row-add-to-queue')).toEqual([
-      'Angel zur Warteschlange hinzufügen',
-      'Teardrop zur Warteschlange hinzufügen',
+    expect(labelsOf(wrapper, 'track-row-menu')).toEqual([
+      'Weitere Optionen für Angel',
+      'Weitere Optionen für Teardrop',
     ])
   })
 })

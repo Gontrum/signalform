@@ -30,21 +30,21 @@ const playLabel = (wrapper: VueWrapper): string | undefined =>
   wrapper.find('[data-testid="list-row-play-button"]').attributes('aria-label')
 
 const queueLabel = (wrapper: VueWrapper): string | undefined =>
-  wrapper.find('[data-testid="list-row-add-to-queue-button"]').attributes('aria-label')
+  wrapper.find('[data-testid="list-row-menu"]').attributes('aria-label')
 
 describe('AlbumListRow — translated action labels', () => {
   it('names the play and queue buttons in English', () => {
     const wrapper = mountRow('en', makeAlbum('Wish You Were Here', '1'))
 
     expect(playLabel(wrapper)).toBe('Play album Wish You Were Here')
-    expect(queueLabel(wrapper)).toBe('Add album Wish You Were Here to queue')
+    expect(queueLabel(wrapper)).toBe('More options for Wish You Were Here')
   })
 
   it('names the play and queue buttons in German', () => {
     const wrapper = mountRow('de', makeAlbum('Wish You Were Here', '1'))
 
     expect(playLabel(wrapper)).toBe('Album abspielen: Wish You Were Here')
-    expect(queueLabel(wrapper)).toBe('Album Wish You Were Here zur Warteschlange hinzufügen')
+    expect(queueLabel(wrapper)).toBe('Weitere Optionen für Wish You Were Here')
   })
 
   it('gives two albums distinct English labels', () => {
@@ -54,10 +54,10 @@ describe('AlbumListRow — translated action labels', () => {
 
   it('gives two albums distinct German labels', () => {
     expect(queueLabel(mountRow('de', makeAlbum('The Wall', '1')))).toBe(
-      'Album The Wall zur Warteschlange hinzufügen',
+      'Weitere Optionen für The Wall',
     )
     expect(queueLabel(mountRow('de', makeAlbum('Animals', '2')))).toBe(
-      'Album Animals zur Warteschlange hinzufügen',
+      'Weitere Optionen für Animals',
     )
   })
 

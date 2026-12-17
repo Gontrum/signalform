@@ -8,8 +8,15 @@ import { playAlbum, playTidalSearchAlbum } from '@/platform/api/playbackApi'
 import { getTidalAlbumDetail } from '@/platform/api/tidalAlbumsApi'
 import { useTransientSet } from '@/app/useTransientSet'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
+import type { QueuePlacement } from '@/domains/queue/core/types'
+import { insertTracksNext } from '@/domains/queue/shell/insertTracksNext'
 import { useAddToQueueToast } from '@/domains/queue/shell/useAddToQueueToast'
-import { addAlbumToQueue, addTidalSearchAlbumToQueue, addToQueue } from '@/platform/api/queueApi'
+import {
+  addAlbumToQueue,
+  addTidalSearchAlbumToQueue,
+  addToQueue,
+  insertAlbumNext,
+} from '@/platform/api/queueApi'
 import { getAlbumDetail } from '@/platform/api/albumApi'
 import { getHistoryStateValue } from '@/utils/historyState'
 import {
@@ -40,8 +47,9 @@ type UseAlbumDetailViewResult = {
   readonly onCoverError: () => void
   readonly handlePlayAlbum: () => Promise<void>
   readonly handlePlayFromTrack: (index: number) => Promise<void>
-  readonly handleAddTrackToQueue: (url: string) => Promise<void>
-  readonly handleAddAlbumToQueue: () => Promise<void>
+  readonly handlePlayOnlyTrack: (index: number) => Promise<void>
+  readonly handleAddTrackToQueue: (url: string, placement: QueuePlacement) => Promise<void>
+  readonly handleAddAlbumToQueue: (placement: QueuePlacement) => Promise<void>
   readonly handleArtistClick: () => void
 }
 
@@ -207,12 +215,23 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
     await playbackStore.play(playback.track, playback.followingUrls)
   }
 
-  const handleAddTrackToQueue = async (url: string): Promise<void> => {
+  const handlePlayOnlyTrack = async (index: number): Promise<void> => {
+    if (album.value === null || playbackStore.isLoading) {
+      return
+    }
+    const playback = getPlaybackFromTrack(album.value, index)
+    if (playback === undefined) {
+      return
+    }
+    await playbackStore.play(playback.track)
+  }
+
+  const handleAddTrackToQueue = async (url: string, placement: QueuePlacement): Promise<void> => {
     if (url === '') {
       return
     }
-    const queueResult = await addToQueue(url)
-    showAddToQueueToast(queueResult.ok)
+    const queueResult = await (placement === 'next' ? insertTracksNext([url]) : addToQueue(url))
+    showAddToQueueToast(queueResult.ok, placement)
     if (queueResult.ok) {
       queueSuccessUrls.add(url)
     } else {
@@ -220,25 +239,19 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
     }
   }
 
-  const handleAddAlbumToQueue = async (): Promise<void> => {
-    if (isTidalSearchPath) {
-      const trackUrls = getTidalSearchTrackUrls()
-      const queueResult = await addTidalSearchAlbumToQueue(
-        tidalSearchTitle,
-        tidalSearchArtist,
-        trackUrls,
-      )
-      showAddToQueueToast(queueResult.ok)
-      if (queueResult.ok) {
-        albumQueueSuccessFlag.add(albumQueueKey)
-      } else {
-        albumQueueErrorFlag.add(albumQueueKey)
-      }
-      return
+  const requestAlbum = async (placement: QueuePlacement): ReturnType<typeof addAlbumToQueue> => {
+    if (!isTidalSearchPath) {
+      return await (placement === 'next' ? insertAlbumNext : addAlbumToQueue)(albumId)
     }
+    const trackUrls = getTidalSearchTrackUrls()
+    return placement === 'next'
+      ? await insertTracksNext(trackUrls)
+      : await addTidalSearchAlbumToQueue(tidalSearchTitle, tidalSearchArtist, trackUrls)
+  }
 
-    const queueResult = await addAlbumToQueue(albumId)
-    showAddToQueueToast(queueResult.ok)
+  const handleAddAlbumToQueue = async (placement: QueuePlacement): Promise<void> => {
+    const queueResult = await requestAlbum(placement)
+    showAddToQueueToast(queueResult.ok, placement)
     if (queueResult.ok) {
       albumQueueSuccessFlag.add(albumQueueKey)
     } else {
@@ -270,6 +283,7 @@ export const useAlbumDetailView = (): UseAlbumDetailViewResult => {
     onCoverError,
     handlePlayAlbum,
     handlePlayFromTrack,
+    handlePlayOnlyTrack,
     handleAddTrackToQueue,
     handleAddAlbumToQueue,
     handleArtistClick,

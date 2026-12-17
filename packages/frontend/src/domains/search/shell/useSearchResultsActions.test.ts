@@ -230,14 +230,17 @@ describe('queue synchronization after successful add actions', () => {
 
     const { handleAddToQueue } = useSearchResultsActions({})
 
-    await handleAddToQueue({
-      id: 'track-1',
-      title: 'Toxic',
-      artist: 'Britney Spears',
-      album: 'In the Zone',
-      url: 'file:///music/britney-spears/toxic.flac',
-      source: 'local',
-    })
+    await handleAddToQueue(
+      {
+        id: 'track-1',
+        title: 'Toxic',
+        artist: 'Britney Spears',
+        album: 'In the Zone',
+        url: 'file:///music/britney-spears/toxic.flac',
+        source: 'local',
+      },
+      'end',
+    )
 
     expect(mockQueueFetch).toHaveBeenCalledTimes(1)
   })

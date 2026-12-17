@@ -37,8 +37,7 @@ const navigateCaptions = (wrapper: VueWrapper): readonly string[] =>
 
 const playLabel = (wrapper: VueWrapper): string | undefined => labelOf(wrapper, 'play-album-button')
 
-const queueLabel = (wrapper: VueWrapper): string | undefined =>
-  labelOf(wrapper, 'add-album-to-queue-button')
+const queueLabel = (wrapper: VueWrapper): string | undefined => labelOf(wrapper, 'album-card-menu')
 
 describe('AlbumCard — navigate region named by its content', () => {
   it.each([['en'], ['de']] as const)(
@@ -64,14 +63,14 @@ describe('AlbumCard — translated overlay button labels', () => {
     const wrapper = mountCard('en', makeAlbum('The Wall', 'Pink Floyd', '1'))
 
     expect(playLabel(wrapper)).toBe('Play album The Wall')
-    expect(queueLabel(wrapper)).toBe('Add album The Wall to queue')
+    expect(queueLabel(wrapper)).toBe('More options for The Wall')
   })
 
   it('names the play and queue buttons in German', () => {
     const wrapper = mountCard('de', makeAlbum('The Wall', 'Pink Floyd', '1'))
 
     expect(playLabel(wrapper)).toBe('Album abspielen: The Wall')
-    expect(queueLabel(wrapper)).toBe('Album The Wall zur Warteschlange hinzufügen')
+    expect(queueLabel(wrapper)).toBe('Weitere Optionen für The Wall')
   })
 
   it('gives two albums distinct German play labels', () => {

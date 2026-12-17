@@ -5,7 +5,7 @@ import UnifiedArtistView from './UnifiedArtistView.vue'
 import type { ArtistByNameResponse } from '@/platform/api/artistApi'
 import type { ArtistEnrichment, SimilarArtist } from '@/platform/api/enrichmentApi'
 import { getArtistHeroImage } from '@/platform/api/heroImageApi'
-import { createDeferred, setupTestEnv, createTestRouter } from '@/test-utils'
+import { chooseFromQueueMenu, createDeferred, setupTestEnv, createTestRouter } from '@/test-utils'
 import { clearArtistImageCache } from '@/domains/enrichment/shell/useArtistImage'
 import type { Router } from 'vue-router'
 
@@ -858,7 +858,7 @@ describe('UnifiedArtistView', () => {
     expect(insertAndPlay).toHaveBeenCalledWith(['file:///creep.flac'])
   })
 
-  it('clicking "+" on a top track calls addToQueue with track url', async () => {
+  it('"Add to end of queue" on a top track calls addToQueue with track url', async () => {
     const { getArtistByName, getArtistTopTracks } = await import('@/platform/api/artistApi')
     const { addToQueue } = await import('@/platform/api/queueApi')
     vi.mocked(getArtistByName).mockResolvedValue({ ok: true, value: makeResponse() })
@@ -886,7 +886,7 @@ describe('UnifiedArtistView', () => {
     const context = await mountView()
     await flushPromises()
 
-    await context.wrapper.find('[data-testid="track-row-add-to-queue"]').trigger('click')
+    await chooseFromQueueMenu(context.wrapper.find('[data-testid="track-row-menu"]'), 'add-to-end')
     await nextTick()
 
     expect(addToQueue).toHaveBeenCalledWith('tidal://12345.flc')
@@ -963,7 +963,7 @@ describe('UnifiedArtistView', () => {
     const context = await mountView()
     await flushPromises()
 
-    const btn = context.wrapper.find('[data-testid="track-row-add-to-queue"]')
+    const btn = context.wrapper.find('[data-testid="track-row-menu"]')
     expect(btn.attributes('disabled')).toBeDefined()
   })
 

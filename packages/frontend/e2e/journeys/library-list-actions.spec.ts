@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { setupApiMocks } from '../helpers/mockApi.ts'
 import { libraryAlbumsResponse } from '../helpers/fixtures.ts'
 
-const BUTTON_TEST_IDS = ['list-row-play-button', 'list-row-add-to-queue-button'] as const
+const BUTTON_TEST_IDS = ['list-row-play-button', 'list-row-menu'] as const
 const MIN_TARGET_PX = 44
 const MIN_TITLE_PX = 100
 

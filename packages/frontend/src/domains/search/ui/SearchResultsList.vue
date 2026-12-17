@@ -55,8 +55,6 @@ const {
   albumQueueError,
   playTrackListSuccess,
   playTrackListError,
-  addTrackListQueueSuccess,
-  addTrackListQueueError,
   artistImageState,
   trackQueueState,
   onAlbumCoverError,
@@ -65,8 +63,6 @@ const {
   handleAddAlbumToQueue,
   handlePlayTrackList,
   handlePlayTidalSearchAlbum,
-  handleAddTrackListToQueue,
-  handleAddTidalSearchAlbumToQueue,
 } = useSearchResultsActions({ artists: props.artists })
 
 const { rowState, isRowPending, tapRow } = useTrackRowPlayback()
@@ -250,7 +246,8 @@ const errorAnnouncement = computed((): string =>
           :pending="isRowPending(result.id)"
           @play="handleTrackTap(result)"
           @pause="handleTrackTap(result)"
-          @add-to-queue="handleAddToQueue(result)"
+          @play-next="handleAddToQueue(result, 'next')"
+          @add-to-queue="handleAddToQueue(result, 'end')"
         />
       </li>
     </ul>
@@ -334,7 +331,8 @@ const errorAnnouncement = computed((): string =>
               "
               :show-go-to-artist="!!album.artist"
               @play="handlePlayAlbum(album.albumId)"
-              @add-to-queue="handleAddAlbumToQueue(album.albumId, album.id)"
+              @play-next="handleAddAlbumToQueue(album, 'next')"
+              @add-to-queue="handleAddAlbumToQueue(album, 'end')"
               @go-to-artist="
                 emit('navigate-artist', { artistId: album.artistId ?? null, name: album.artist })
               "
@@ -354,9 +352,9 @@ const errorAnnouncement = computed((): string =>
                     : 'idle'
               "
               :queue-state="
-                addTrackListQueueSuccess.items.value.has(album.id)
+                albumQueueSuccess.items.value.has(album.id)
                   ? 'success'
-                  : addTrackListQueueError.items.value.has(album.id)
+                  : albumQueueError.items.value.has(album.id)
                     ? 'error'
                     : 'idle'
               "
@@ -366,16 +364,8 @@ const errorAnnouncement = computed((): string =>
                   ? handlePlayTidalSearchAlbum(album.title, album.artist, album.trackUrls, album.id)
                   : handlePlayTrackList(album.trackUrls, album.id)
               "
-              @add-to-queue="
-                album.source === 'tidal'
-                  ? handleAddTidalSearchAlbumToQueue(
-                      album.title,
-                      album.artist,
-                      album.trackUrls,
-                      album.id,
-                    )
-                  : handleAddTrackListToQueue(album.trackUrls, album.id)
-              "
+              @play-next="handleAddAlbumToQueue(album, 'next')"
+              @add-to-queue="handleAddAlbumToQueue(album, 'end')"
               @go-to-artist="emit('navigate-artist', { artistId: null, name: album.artist })"
             />
           </template>

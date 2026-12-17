@@ -65,7 +65,12 @@ export type MessageKey =
   | 'queue.clear'
   | 'queue.jumpFailed'
   | 'queue.added'
+  | 'queue.addedNext'
   | 'queue.addFailed'
+  | 'queue.moreOptions'
+  | 'queue.playNext'
+  | 'queue.addToEnd'
+  | 'queue.playOnly'
   | 'queue.removed'
   | 'queue.removedCountOne'
   | 'queue.removedCountOther'
@@ -397,7 +402,6 @@ export type MessageKey =
   | 'home.resultsListLabel'
   | 'home.autocompleteLabel'
   | 'home.searchForQuery'
-  | 'home.addTrackToQueue'
   | 'home.playAlbumAria'
   | 'home.goToArtistAria'
   | 'nowPlaying.play'
@@ -499,7 +503,12 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.clear': 'Clear queue',
     'queue.jumpFailed': 'Failed to jump to track',
     'queue.added': 'Added to queue',
+    'queue.addedNext': 'Plays next',
     'queue.addFailed': 'Could not add to queue',
+    'queue.moreOptions': 'More options for {title}',
+    'queue.playNext': 'Play next',
+    'queue.addToEnd': 'Add to end of queue',
+    'queue.playOnly': 'Play only this track',
     'queue.removed': 'Removed from queue',
     'queue.removedCountOne': '{count} track removed',
     'queue.removedCountOther': '{count} tracks removed',
@@ -844,7 +853,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.resultsListLabel': 'Search results',
     'home.autocompleteLabel': 'Autocomplete suggestions',
     'home.searchForQuery': 'Search for {query}',
-    'home.addTrackToQueue': 'Add {title} to queue',
     'home.playAlbumAria': 'Play album {title}',
     'home.goToArtistAria': 'Go to artist {name}',
     'nowPlaying.play': 'Play',
@@ -945,7 +953,12 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'queue.clear': 'Warteschlange leeren',
     'queue.jumpFailed': 'Wechsel zum Titel fehlgeschlagen',
     'queue.added': 'Zur Warteschlange hinzugefügt',
+    'queue.addedNext': 'Wird als Nächstes gespielt',
     'queue.addFailed': 'Nicht zur Warteschlange hinzugefügt',
+    'queue.moreOptions': 'Weitere Optionen für {title}',
+    'queue.playNext': 'Als Nächstes spielen',
+    'queue.addToEnd': 'Ans Ende der Warteschlange',
+    'queue.playOnly': 'Nur diesen Titel spielen',
     'queue.removed': 'Aus Warteschlange entfernt',
     'queue.removedCountOne': '{count} Titel entfernt',
     'queue.removedCountOther': '{count} Titel entfernt',
@@ -1296,7 +1309,6 @@ export const messages: Record<Language, Record<MessageKey, string>> = {
     'home.resultsListLabel': 'Suchergebnisse',
     'home.autocompleteLabel': 'Suchvorschläge',
     'home.searchForQuery': 'Nach {query} suchen',
-    'home.addTrackToQueue': '{title} zur Warteschlange hinzufügen',
     'home.playAlbumAria': 'Album abspielen: {title}',
     'home.goToArtistAria': 'Zum Künstler {name}',
     'nowPlaying.play': 'Abspielen',

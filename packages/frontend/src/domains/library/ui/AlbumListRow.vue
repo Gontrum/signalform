@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
 import type { LibraryAlbum } from '@/domains/library/core/types'
 import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
+import QueueMenu from '@/ui/QueueMenu.vue'
 
 const props = defineProps<{
   album: LibraryAlbum
@@ -11,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'click:navigate', albumId: string): void
   (e: 'click:play', albumId: string): void
+  (e: 'click:play-next', albumId: string): void
   (e: 'click:add-to-queue', albumId: string): void
 }>()
 
@@ -24,10 +26,6 @@ const i18n = useI18nStore()
 
 const playAriaLabel = computed(() =>
   i18n.t('home.playAlbumAria').replace('{title}', props.album.title),
-)
-
-const addToQueueAriaLabel = computed(() =>
-  i18n.t('home.addAlbumToQueue').replace('{title}', props.album.title),
 )
 </script>
 
@@ -100,17 +98,12 @@ const addToQueueAriaLabel = computed(() =>
       </svg>
     </button>
 
-    <button
-      type="button"
-      data-testid="list-row-add-to-queue-button"
-      class="flex-shrink-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
-      :class="ICON_BUTTON_CLASS"
-      :aria-label="addToQueueAriaLabel"
-      @click.stop="emit('click:add-to-queue', album.id)"
-    >
-      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-      </svg>
-    </button>
+    <QueueMenu
+      data-testid="list-row-menu"
+      class="flex-shrink-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:aria-expanded:opacity-100"
+      :title="album.title"
+      @play-next="emit('click:play-next', album.id)"
+      @add-to-queue="emit('click:add-to-queue', album.id)"
+    />
   </div>
 </template>

@@ -2,7 +2,7 @@
 /**
  * AlbumActionButtons Component
  *
- * Renders the Play, Add-to-Queue and Go-to-Artist action buttons for an
+ * Renders the Play, queue menu and Go-to-Artist action buttons for an
  * album result row. The parent is responsible for providing the correct
  * handler functions.
  */
@@ -13,6 +13,7 @@ import {
   BUTTON_SECONDARY_CLASS,
   ICON_BUTTON_CLASS,
 } from '@/platform/ui/buttons'
+import QueueMenu from '@/ui/QueueMenu.vue'
 
 interface Props {
   albumId: string
@@ -31,6 +32,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 interface Emits {
   (event: 'play'): void
+  (event: 'play-next'): void
   (event: 'add-to-queue'): void
   (event: 'go-to-artist'): void
 }
@@ -41,10 +43,6 @@ const i18n = useI18nStore()
 // Reading `i18n.t` per call (rather than capturing it once) is what keeps the
 // labels reactive to a language switch.
 const t = (key: import('@/i18n').MessageKey): string => i18n.t(key)
-
-const addToQueueAriaLabel = computed(() =>
-  t('home.addAlbumToQueue').replace('{title}', props.albumTitle),
-)
 
 // The visible button captions stay `home.playAlbum` / `home.goToArtist`; the
 // accessible names need their own keys because German separates the title with
@@ -70,8 +68,8 @@ const isLarge = computed(() => props.size === 'large')
 const playButtonTestId = computed(() =>
   isLarge.value ? 'play-album-button' : `play-album-button-${props.albumId}`,
 )
-const queueButtonTestId = computed(() =>
-  isLarge.value ? 'add-album-to-queue-button' : `add-album-to-queue-button-${props.albumId}`,
+const queueMenuTestId = computed(() =>
+  isLarge.value ? 'album-menu' : `album-menu-${props.albumId}`,
 )
 const goToArtistTestId = computed(() =>
   isLarge.value ? 'go-to-artist-button' : `go-to-artist-button-${props.albumId}`,
@@ -85,8 +83,13 @@ const playButtonClasses = computed(() =>
 
 const playLabelClasses = computed(() => (isLarge.value ? '' : 'hidden sm:inline'))
 
-const queueButtonClasses = computed(() =>
-  isLarge.value ? [BUTTON_SECONDARY_CLASS, 'mt-2'] : ICON_BUTTON_CLASS,
+const queueMenuTriggerClass = computed(() =>
+  isLarge.value ? `${BUTTON_SECONDARY_CLASS} mt-2` : ICON_BUTTON_CLASS,
+)
+
+// The large button shows a caption, which its accessible name has to contain.
+const queueMenuLabel = computed(() =>
+  isLarge.value ? t('home.addAlbumToQueue').replace('{title}', () => props.albumTitle) : undefined,
 )
 </script>
 
@@ -137,53 +140,19 @@ const queueButtonClasses = computed(() =>
       <span data-testid="play-album-text" :class="playLabelClasses">{{ t('home.playAlbum') }}</span>
     </button>
 
-    <button
-      :data-testid="queueButtonTestId"
-      type="button"
-      :class="queueButtonClasses"
-      :aria-label="addToQueueAriaLabel"
-      @click.stop="emit('add-to-queue')"
+    <QueueMenu
+      :data-testid="queueMenuTestId"
+      :title="props.albumTitle"
+      :label="queueMenuLabel"
+      :trigger-class="queueMenuTriggerClass"
+      :queue-state="props.queueState"
+      @play-next="emit('play-next')"
+      @add-to-queue="emit('add-to-queue')"
     >
-      <svg
-        v-if="props.queueState === 'success'"
-        class="h-5 w-5 text-success"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-      </svg>
-      <svg
-        v-else-if="props.queueState === 'error'"
-        data-testid="add-album-to-queue-error"
-        class="h-5 w-5 text-error"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M6 18L18 6M6 6l12 12"
-        />
-      </svg>
-      <svg
-        v-else
-        class="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-      </svg>
-      <span v-if="isLarge" data-testid="add-album-to-queue-text">{{
+      <span v-if="isLarge" data-testid="album-menu-text">{{
         t('home.addAlbumToQueueButton')
       }}</span>
-    </button>
+    </QueueMenu>
 
     <span v-if="props.showGoToArtist && props.albumArtist" class="hidden sm:contents">
       <button

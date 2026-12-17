@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { err, ok, type Result } from '@signalform/shared'
-import { createDeferred, createTestRouter, setupTestEnv } from '@/test-utils'
+import { chooseFromQueueMenu, createDeferred, createTestRouter, setupTestEnv } from '@/test-utils'
 import { getAlbumDetail } from '@/platform/api/albumApi'
 import {
   getPlaybackStatus,
@@ -183,7 +183,7 @@ describe('AlbumDetailView — a tap on a track row', () => {
         .findAll(`[data-testid="${testid}"]`)
         .map((button) => button.attributes('disabled') !== undefined)
     expect(disabledStates('track-row-play')).toEqual([false, true, false, true, false])
-    expect(disabledStates('track-row-add-to-queue')).toEqual([false, true, false, true, false])
+    expect(disabledStates('track-row-menu')).toEqual([false, true, false, true, false])
   })
 
   it.each([
@@ -242,7 +242,7 @@ describe('AlbumDetailView — a tap on a track row', () => {
       ms: 2000,
     },
   ])(
-    '"+" queues only its track and shows $outcome on that row',
+    '"Add to end of queue" queues only its track and shows $outcome on that row',
     async ({ outcome, result, ms }) => {
       vi.mocked(addToQueue).mockResolvedValue(result)
       const wrapper = await mountAlbum()
@@ -250,10 +250,13 @@ describe('AlbumDetailView — a tap on a track row', () => {
       const rowsShowing = (): readonly boolean[] =>
         wrapper
           .findAll('[data-testid="track-row"]')
-          .map((row) => row.find(`[data-testid="track-row-queue-${outcome}"]`).exists())
+          .map((row) => row.find(`[data-testid="queue-menu-${outcome}"]`).exists())
 
       try {
-        await clickRow(wrapper, 2, 'track-row-add-to-queue')
+        await chooseFromQueueMenu(
+          wrapper.findAll('[data-testid="track-row-menu"]')[2],
+          'add-to-end',
+        )
         await flushPromises()
 
         expect(vi.mocked(addToQueue).mock.calls).toEqual([[urlOf(3)]])
@@ -300,8 +303,8 @@ describe('AlbumDetailView — a tap on a track row', () => {
   })
 
   it.each([
-    { language: 'en', action: 'Pause', queue: 'Add Title 1 to queue' },
-    { language: 'de', action: 'Pause', queue: 'Title 1 zur Warteschlange hinzufügen' },
+    { language: 'en', action: 'Pause', queue: 'More options for Title 1' },
+    { language: 'de', action: 'Pause', queue: 'Weitere Optionen für Title 1' },
   ] as const)('labels the playing row in $language', async ({ language, action, queue }) => {
     setupTestEnv().setLanguage(language)
     reportFromLms('playing', urlOf(1))
@@ -309,7 +312,7 @@ describe('AlbumDetailView — a tap on a track row', () => {
     const row = wrapper.get('[data-testid="track-row"]')
 
     expect(row.get('[data-testid="track-row-action"]').text()).toBe(action)
-    expect(row.get('[data-testid="track-row-add-to-queue"]').attributes('aria-label')).toBe(queue)
+    expect(row.get('[data-testid="track-row-menu"]').attributes('aria-label')).toBe(queue)
   })
 
   describe('on a Tidal search album', () => {

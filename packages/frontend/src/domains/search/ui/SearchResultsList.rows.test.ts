@@ -3,7 +3,7 @@ import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/tes
 import { nextTick } from 'vue'
 import { err, ok } from '@signalform/shared'
 import SearchResultsList from './SearchResultsList.vue'
-import { createTestRouter, setupTestEnv } from '@/test-utils'
+import { chooseFromQueueMenu, createTestRouter, setupTestEnv } from '@/test-utils'
 import { usePlaybackStore } from '@/domains/playback/shell/usePlaybackStore'
 import { pausePlayback, resumePlayback } from '@/platform/api/playbackApi'
 import { addToQueue } from '@/platform/api/queueApi'
@@ -105,10 +105,10 @@ describe('SearchResultsList — track rows', () => {
     expect(addToQueue).not.toHaveBeenCalled()
   })
 
-  it('adds only to the queue when "+" is clicked', async () => {
+  it('adds only to the queue when "Add to end of queue" is chosen', async () => {
     const wrapper = await mountRows()
 
-    await inRow(wrapper, angel, 'track-row-add-to-queue').trigger('click')
+    await chooseFromQueueMenu(inRow(wrapper, angel, 'track-row-menu'), 'add-to-end')
 
     expect(vi.mocked(addToQueue).mock.calls).toEqual([[angel.url]])
     expect(playbackEffects(wrapper)).toEqual(NO_EFFECTS)
@@ -168,7 +168,7 @@ describe('SearchResultsList — track rows', () => {
       })
 
       await row(wrapper, clicked).trigger('click')
-      await inRow(wrapper, clicked, 'track-row-add-to-queue').trigger('click')
+      await chooseFromQueueMenu(inRow(wrapper, clicked, 'track-row-menu'), 'add-to-end')
 
       expect(playbackEffects(wrapper)).toEqual(NO_EFFECTS)
       expect(vi.mocked(addToQueue).mock.calls).toEqual([[clicked.url]])
@@ -196,22 +196,22 @@ describe('SearchResultsList — track rows', () => {
   })
 
   it.each([
-    { name: 'success', result: ok(undefined), shown: 'track-row-queue-success' },
+    { name: 'success', result: ok(undefined), shown: 'queue-menu-success' },
     {
       name: 'error',
       result: err({ type: 'NETWORK_ERROR' as const, message: 'refused' }),
-      shown: 'track-row-queue-error',
+      shown: 'queue-menu-error',
     },
   ])('shows the queue $name on the clicked row only', async ({ result, shown }) => {
     vi.mocked(addToQueue).mockResolvedValue(result)
     const wrapper = await mountRows()
 
-    await inRow(wrapper, angel, 'track-row-add-to-queue').trigger('click')
+    await chooseFromQueueMenu(inRow(wrapper, angel, 'track-row-menu'), 'add-to-end')
     await flushPromises()
 
     expect(inRow(wrapper, angel, shown).exists()).toBe(true)
     expect(inRow(wrapper, teardrop, shown).exists()).toBe(false)
-    expect(inRow(wrapper, teardrop, 'track-row-queue-idle').exists()).toBe(true)
+    expect(inRow(wrapper, teardrop, 'queue-menu-dots').exists()).toBe(true)
   })
 
   it.each([

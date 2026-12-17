@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { err, ok, type Result } from '@signalform/shared'
-import { createDeferred, createTestRouter, setupTestEnv } from '@/test-utils'
+import { chooseFromQueueMenu, createDeferred, createTestRouter, setupTestEnv } from '@/test-utils'
 import {
   getArtistByName,
   getArtistTopAlbums,
@@ -209,11 +209,11 @@ describe('UnifiedArtistView — top track rows', () => {
     expect(usePlaybackStore().error).toBe('Play: no connection')
   })
 
-  it('disables row and "+" of a track without a url and sends nothing', async () => {
+  it('disables row and menu of a track without a url and sends nothing', async () => {
     const wrapper = await mountArtist([makeTrack(1), makeTrack(2, { url: '' }), makeTrack(3)])
 
     await clickRow(wrapper, 1)
-    await clickRow(wrapper, 1, 'track-row-add-to-queue')
+    await clickRow(wrapper, 1, 'track-row-menu')
     await flushPromises()
 
     const disabledStates = (testid: string): readonly boolean[] =>
@@ -221,7 +221,7 @@ describe('UnifiedArtistView — top track rows', () => {
         .findAll(`[data-testid="${testid}"]`)
         .map((button) => button.attributes('disabled') !== undefined)
     expect(disabledStates('track-row-play')).toEqual([false, true, false])
-    expect(disabledStates('track-row-add-to-queue')).toEqual([false, true, false])
+    expect(disabledStates('track-row-menu')).toEqual([false, true, false])
     expect(insertAndPlay).not.toHaveBeenCalled()
     expect(addToQueue).not.toHaveBeenCalled()
   })
@@ -234,7 +234,7 @@ describe('UnifiedArtistView — top track rows', () => {
       ms: 2000,
     },
   ])(
-    '"+" queues only its track and shows $outcome on that row for $ms ms',
+    '"Add to end of queue" queues only its track and shows $outcome on that row for $ms ms',
     async ({ outcome, result, ms }) => {
       vi.mocked(addToQueue).mockResolvedValue(result)
       const wrapper = await mountArtist()
@@ -242,10 +242,13 @@ describe('UnifiedArtistView — top track rows', () => {
       const rowsShowing = (): readonly boolean[] =>
         wrapper
           .findAll('[data-testid="track-row"]')
-          .map((row) => row.find(`[data-testid="track-row-queue-${outcome}"]`).exists())
+          .map((row) => row.find(`[data-testid="queue-menu-${outcome}"]`).exists())
 
       try {
-        await clickRow(wrapper, 1, 'track-row-add-to-queue')
+        await chooseFromQueueMenu(
+          wrapper.findAll('[data-testid="track-row-menu"]')[1],
+          'add-to-end',
+        )
         await flushPromises()
 
         expect(vi.mocked(addToQueue).mock.calls).toEqual([[urlOf(2)]])
@@ -276,19 +279,19 @@ describe('UnifiedArtistView — top track rows', () => {
   })
 
   it.each([
-    { language: 'en', status: 'playing', action: 'Pause', queue: 'Add Title 1 to queue' },
-    { language: 'en', status: 'paused', action: 'Play', queue: 'Add Title 1 to queue' },
+    { language: 'en', status: 'playing', action: 'Pause', queue: 'More options for Title 1' },
+    { language: 'en', status: 'paused', action: 'Play', queue: 'More options for Title 1' },
     {
       language: 'de',
       status: 'playing',
       action: 'Pause',
-      queue: 'Title 1 zur Warteschlange hinzufügen',
+      queue: 'Weitere Optionen für Title 1',
     },
     {
       language: 'de',
       status: 'paused',
       action: 'Abspielen',
-      queue: 'Title 1 zur Warteschlange hinzufügen',
+      queue: 'Weitere Optionen für Title 1',
     },
   ] as const)(
     'labels the $status row in $language',
@@ -298,7 +301,7 @@ describe('UnifiedArtistView — top track rows', () => {
       const row = wrapper.get('[data-testid="track-row"]')
 
       expect(row.get('[data-testid="track-row-action"]').text()).toBe(action)
-      expect(row.get('[data-testid="track-row-add-to-queue"]').attributes('aria-label')).toBe(queue)
+      expect(row.get('[data-testid="track-row-menu"]').attributes('aria-label')).toBe(queue)
     },
   )
 })

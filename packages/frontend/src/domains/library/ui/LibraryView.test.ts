@@ -4,7 +4,12 @@ import { ref } from 'vue'
 import LibraryView from './LibraryView.vue'
 import type { Router } from 'vue-router'
 import type { VueWrapper } from '@vue/test-utils'
-import { setupTestEnv, createTestRouter, openLibraryFilters } from '@/test-utils'
+import {
+  chooseFromQueueMenu,
+  setupTestEnv,
+  createTestRouter,
+  openLibraryFilters,
+} from '@/test-utils'
 
 // Module-level ref so individual tests can flip isPhone before mounting; reset
 // to false in beforeEach so phone-mode leaks never bleed into other tests.
@@ -239,8 +244,8 @@ describe('LibraryView', () => {
     const context = await mountView()
     await flushPromises()
 
-    const addBtn = context.wrapper.find('[data-testid="add-album-to-queue-button"]')
-    await addBtn.trigger('click')
+    const addBtn = context.wrapper.find('[data-testid="album-card-menu"]')
+    await chooseFromQueueMenu(addBtn, 'add-to-end')
     await flushPromises()
 
     expect(addAlbumToQueue).toHaveBeenCalledWith('1')
@@ -258,8 +263,8 @@ describe('LibraryView', () => {
     const context = await mountView()
     await flushPromises()
 
-    const addBtn = context.wrapper.find('[data-testid="list-row-add-to-queue-button"]')
-    await addBtn.trigger('click')
+    const addBtn = context.wrapper.find('[data-testid="list-row-menu"]')
+    await chooseFromQueueMenu(addBtn, 'add-to-end')
     await flushPromises()
 
     expect(addAlbumToQueue).toHaveBeenCalledWith('1')

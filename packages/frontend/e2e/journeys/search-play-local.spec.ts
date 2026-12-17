@@ -95,11 +95,12 @@ for (const key of ['Enter', 'Space'] as const) {
   })
 }
 
-test('"+" on a row sends only the queue request', async ({ page }) => {
+test('"Add to end of queue" on a row sends only the queue request', async ({ page }) => {
   const posts = await openResults(page)
 
-  await page.getByTestId('track-row-add-to-queue').click()
-  await expect(page.getByTestId('track-row-queue-success')).toBeVisible()
+  await page.getByTestId('track-row-menu').click()
+  await page.getByTestId('queue-menu-add-to-end').click()
+  await expect(page.getByTestId('queue-menu-success')).toBeVisible()
   await settle(page)
 
   expect(posts).toEqual([{ path: '/api/queue/add', body: { trackUrl: localTrack.url } }])

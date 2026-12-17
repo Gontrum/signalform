@@ -26,7 +26,8 @@ const openGermanAlbum = async (page: Page): Promise<void> => {
 }
 
 const addTrack = async (page: Page): Promise<void> => {
-  await page.getByTestId('track-row-add-to-queue').first().click()
+  await page.getByTestId('track-row-menu').first().click()
+  await page.getByTestId('queue-menu-add-to-end').click()
 }
 
 const settledBox = async (
@@ -67,7 +68,7 @@ test.describe('Toast on a phone (375px)', () => {
     expect(await findVerticalScrollers(page)).toEqual(scrollersBefore)
   })
 
-  test('a tap on an add button under the toast adds that track', async ({ page }) => {
+  test('a tap on a menu button under the toast adds that track', async ({ page }) => {
     await openGermanAlbum(page)
     let release = (): void => {}
     const held = new Promise<void>((resolve) => {
@@ -87,7 +88,7 @@ test.describe('Toast on a phone (375px)', () => {
     await expect(toast).toBeVisible()
     const box = await settledBox(toast)
 
-    const covered = page.getByTestId('track-row-add-to-queue').nth(9)
+    const covered = page.getByTestId('track-row-menu').nth(9)
     const before = await settledBox(covered)
     const distance = (before.top + before.bottom) / 2 - (box.top + box.bottom) / 2
     await page.getByTestId('album-detail-view').evaluate((element, by) => {
@@ -102,6 +103,7 @@ test.describe('Toast on a phone (375px)', () => {
     expect(y).toBeLessThan(box.bottom)
 
     await page.touchscreen.tap(x, y)
+    await page.getByTestId('queue-menu-add-to-end').tap()
 
     await expect.poll(() => addedUrls).toEqual([tracks[0]?.url, tracks[9]?.url])
     await expect(toast).toBeVisible()

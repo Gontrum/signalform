@@ -1,9 +1,11 @@
 import { vi } from 'vitest'
-import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from 'vue-router'
-import { err, ok } from '@signalform/shared'
+import { err, ok, type Result } from '@signalform/shared'
 import { useI18nStore } from '@/app/i18nStore'
+import type { QueueMutationError } from '@/domains/queue/core/types'
+import type { Language } from '@/types/i18n'
 
 /**
  * Initialize Pinia + i18n for a test.  Call in `beforeEach`.
@@ -39,6 +41,15 @@ export const createTestRouter = async (
   await router.push(path)
   await router.isReady()
   return router
+}
+
+/** The menu is teleported, so its items are in the document, not in the mounted wrapper. */
+export const chooseFromQueueMenu = async (
+  trigger: Pick<DOMWrapper<Element>, 'trigger'> | undefined,
+  item: 'play-next' | 'add-to-end' | 'play-only',
+): Promise<void> => {
+  await trigger?.trigger('click')
+  await new DOMWrapper(document.body).get(`[data-testid="queue-menu-${item}"]`).trigger('click')
 }
 
 /** The library's sort, decade and genre controls only exist while this is open. */
@@ -120,7 +131,14 @@ export const createDeferred = <T>(): {
 
 const queueFailure = err({ type: 'SERVER_ERROR', status: 503, message: 'LMS unreachable' } as const)
 
-export const addToQueueOutcomes = [
+type QueueOutcome = {
+  readonly language: Language
+  readonly result: Result<void, QueueMutationError>
+  readonly message: string
+  readonly variant: 'info' | 'error'
+}
+
+export const addToQueueOutcomes: readonly QueueOutcome[] = [
   { language: 'en', result: ok(undefined), message: 'Added to queue', variant: 'info' },
   { language: 'en', result: queueFailure, message: 'Could not add to queue', variant: 'error' },
   {
@@ -135,4 +153,21 @@ export const addToQueueOutcomes = [
     message: 'Nicht zur Warteschlange hinzugefügt',
     variant: 'error',
   },
-] as const
+]
+
+export const playNextOutcomes: readonly QueueOutcome[] = [
+  { language: 'en', result: ok(undefined), message: 'Plays next', variant: 'info' },
+  { language: 'en', result: queueFailure, message: 'Could not add to queue', variant: 'error' },
+  {
+    language: 'de',
+    result: ok(undefined),
+    message: 'Wird als Nächstes gespielt',
+    variant: 'info',
+  },
+  {
+    language: 'de',
+    result: queueFailure,
+    message: 'Nicht zur Warteschlange hinzugefügt',
+    variant: 'error',
+  },
+]

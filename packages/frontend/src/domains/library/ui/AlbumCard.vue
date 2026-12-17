@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18nStore } from '@/app/i18nStore'
 import type { LibraryAlbum } from '@/domains/library/core/types'
+import QueueMenu from '@/ui/QueueMenu.vue'
 
 const props = defineProps<{
   album: LibraryAlbum
@@ -10,6 +11,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'click:navigate', albumId: string): void
   (e: 'click:play', albumId: string): void
+  (e: 'click:play-next', albumId: string): void
   (e: 'click:add-to-queue', albumId: string): void
 }>()
 
@@ -27,10 +29,6 @@ const i18n = useI18nStore()
 
 const playAriaLabel = computed(() =>
   i18n.t('home.playAlbumAria').replace('{title}', props.album.title),
-)
-
-const addToQueueAriaLabel = computed(() =>
-  i18n.t('home.addAlbumToQueue').replace('{title}', props.album.title),
 )
 </script>
 
@@ -116,15 +114,18 @@ const addToQueueAriaLabel = computed(() =>
       even though its `pointer-events: none` ancestor does not — so the
       buttons stay clickable on hover while every other point in the overlay
       area still falls through to "navigate" beneath.
+
+      Without hover there is nothing to reveal it, so only the menu shows, in
+      the corner: an invisible play button would swallow taps on the cover.
     -->
     <div
       data-testid="album-hover-overlay"
-      class="absolute inset-x-0 top-0 aspect-square overflow-hidden rounded-lg flex items-center justify-center gap-2 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
+      class="pointer-events-none absolute inset-x-0 top-0 flex aspect-square items-end justify-end gap-2 overflow-hidden rounded-lg p-2 transition-opacity duration-200 [@media(hover:hover)]:items-center [@media(hover:hover)]:justify-center [@media(hover:hover)]:bg-black/50 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-has-[[aria-expanded=true]]:opacity-100"
     >
       <button
         type="button"
         data-testid="play-album-button"
-        class="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-cover-ink shadow-lg hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
+        class="pointer-events-auto flex [@media(hover:none)]:hidden h-14 w-14 items-center justify-center rounded-full bg-white/90 text-cover-ink shadow-lg hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
         :aria-label="playAriaLabel"
         @click.stop="emit('click:play', album.id)"
       >
@@ -133,28 +134,14 @@ const addToQueueAriaLabel = computed(() =>
         </svg>
       </button>
 
-      <button
-        type="button"
-        data-testid="add-album-to-queue-button"
-        class="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-cover-ink shadow hover:bg-white hover:scale-105 transition-transform -outline-offset-2"
-        :aria-label="addToQueueAriaLabel"
-        @click.stop="emit('click:add-to-queue', album.id)"
-      >
-        <svg
-          class="h-5 w-5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 4v16m8-8H4"
-          />
-        </svg>
-      </button>
+      <QueueMenu
+        data-testid="album-card-menu"
+        class="pointer-events-auto -outline-offset-2"
+        trigger-class="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-cover-ink shadow hover:bg-white hover:scale-105 transition-transform"
+        :title="album.title"
+        @play-next="emit('click:play-next', album.id)"
+        @add-to-queue="emit('click:add-to-queue', album.id)"
+      />
     </div>
   </div>
 </template>

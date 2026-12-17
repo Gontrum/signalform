@@ -3,6 +3,7 @@ import { useTemplateRef } from 'vue'
 import Popover from '@/ui/Popover.vue'
 import { useI18nStore } from '@/app/i18nStore'
 import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
+import { MENU_ITEM_CLASS } from '@/platform/ui/menu'
 
 defineProps<{
   readonly isRadioMode: boolean
@@ -96,7 +97,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
         type="button"
         role="menuitem"
         data-testid="playlists-toggle"
-        class="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm text-text-body hover:bg-surface-sunken focus-visible:bg-surface-sunken"
+        :class="[MENU_ITEM_CLASS, 'text-text-body']"
         @click="emit('open-playlists')"
       >
         <span>{{ t('playlists.title') }}</span>
@@ -107,7 +108,7 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
           type="button"
           role="menuitem"
           data-testid="queue-select-mode-toggle"
-          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm text-text-body hover:bg-surface-sunken focus-visible:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-50"
+          :class="[MENU_ITEM_CLASS, 'text-text-body']"
           :disabled="isSelectToggleDisabled"
           @click="emit('toggle-select-mode')"
         >
@@ -119,8 +120,10 @@ const t = (key: import('@/i18n').MessageKey): string => i18nStore.t(key)
           type="button"
           role="menuitem"
           data-testid="queue-clear-button"
-          class="flex min-h-11 items-center rounded-lg px-3 text-left text-sm hover:bg-surface-sunken focus-visible:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-50"
-          :class="isClearConfirmPending ? 'text-error-content' : 'text-text-body'"
+          :class="[
+            MENU_ITEM_CLASS,
+            isClearConfirmPending ? 'text-error-content' : 'text-text-body',
+          ]"
           :disabled="isClearDisabled"
           @click="emit('clear-queue')"
         >

@@ -63,7 +63,7 @@ const openAlbum = async (page: Page, word?: string): Promise<Locator> => {
   await expect(pane.getByTestId('enrichment-wiki')).toHaveText(wiki)
   await expect(pane.getByTestId('enrichment-tags').locator('span')).toHaveText(tags)
   await expect(pane.getByTestId('play-album-button')).toHaveText('Album abspielen')
-  await expect(pane.getByTestId('add-album-to-queue-button')).toHaveText('Warteschlange')
+  await expect(pane.getByTestId('album-menu')).toHaveText('Warteschlange')
   return pane
 }
 

@@ -3,9 +3,9 @@ import { computed, ref } from 'vue'
 import { formatSeconds, type AudioQuality } from '@signalform/shared'
 import { useI18nStore } from '@/app/i18nStore'
 import type { MessageKey } from '@/i18n'
-import { ICON_BUTTON_CLASS } from '@/platform/ui/buttons'
 import LoadingSpinner from '@/ui/LoadingSpinner.vue'
 import QualityBadge from '@/ui/QualityBadge.vue'
+import QueueMenu from '@/ui/QueueMenu.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -22,6 +22,7 @@ const props = withDefaults(
     readonly queueState?: 'idle' | 'success' | 'error'
     readonly pending?: boolean
     readonly disabled?: boolean
+    readonly offersPlayOnly?: boolean
   }>(),
   {
     artist: '',
@@ -40,7 +41,9 @@ const props = withDefaults(
 const emit = defineEmits<{
   play: []
   pause: []
+  'play-next': []
   'add-to-queue': []
+  'play-only': []
 }>()
 
 const i18nStore = useI18nStore()
@@ -55,11 +58,6 @@ const hasDuration = computed((): boolean => props.durationSeconds > 0)
 
 const actionLabel = computed((): string =>
   t(isPlaying.value ? 'nowPlaying.pause' : 'nowPlaying.play'),
-)
-
-// A replacer function, because a replacement string would turn "Ca$$h" into "Ca$h".
-const queueLabel = computed((): string =>
-  t('home.addTrackToQueue').replace('{title}', () => props.title),
 )
 
 const handleRowClick = (): void => {
@@ -162,52 +160,16 @@ const handleRowClick = (): void => {
       </span>
     </button>
 
-    <button
-      type="button"
-      data-testid="track-row-add-to-queue"
-      :class="[ICON_BUTTON_CLASS, 'shrink-0 -outline-offset-2']"
+    <QueueMenu
+      data-testid="track-row-menu"
+      class="shrink-0 -outline-offset-2"
+      :title="title"
+      :queue-state="queueState"
       :disabled="disabled"
-      :aria-label="queueLabel"
-      @click="emit('add-to-queue')"
-    >
-      <svg
-        v-if="queueState === 'success'"
-        data-testid="track-row-queue-success"
-        class="h-4 w-4 text-success"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-      </svg>
-      <svg
-        v-else-if="queueState === 'error'"
-        data-testid="track-row-queue-error"
-        class="h-4 w-4 text-error"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M6 18L18 6M6 6l12 12"
-        />
-      </svg>
-      <svg
-        v-else
-        data-testid="track-row-queue-idle"
-        class="h-4 w-4"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-      </svg>
-    </button>
+      :offers-play-only="offersPlayOnly"
+      @play-next="emit('play-next')"
+      @add-to-queue="emit('add-to-queue')"
+      @play-only="emit('play-only')"
+    />
   </div>
 </template>

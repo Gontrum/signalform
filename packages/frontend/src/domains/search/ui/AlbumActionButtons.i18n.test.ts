@@ -39,34 +39,32 @@ const mountButtons = (
 }
 
 const queueLabelOf = (wrapper: VueWrapper, albumId = '42'): string | undefined =>
-  wrapper.find(`[data-testid="add-album-to-queue-button-${albumId}"]`).attributes('aria-label')
+  wrapper.find(`[data-testid="album-menu-${albumId}"]`).attributes('aria-label')
 
-describe('AlbumActionButtons — translated add-to-queue label', () => {
+describe('AlbumActionButtons — translated menu label', () => {
   it('interpolates the album title into the English template', () => {
     expect(queueLabelOf(mountButtons('en', 'Dark Side of the Moon'))).toBe(
-      'Add album Dark Side of the Moon to queue',
+      'More options for Dark Side of the Moon',
     )
   })
 
   it('interpolates the album title into the German template', () => {
     expect(queueLabelOf(mountButtons('de', 'Dark Side of the Moon'))).toBe(
-      'Album Dark Side of the Moon zur Warteschlange hinzufügen',
+      'Weitere Optionen für Dark Side of the Moon',
     )
   })
 
   it('gives two albums distinct English labels', () => {
-    expect(queueLabelOf(mountButtons('en', 'The Wall', '1'), '1')).toBe(
-      'Add album The Wall to queue',
-    )
-    expect(queueLabelOf(mountButtons('en', 'Animals', '2'), '2')).toBe('Add album Animals to queue')
+    expect(queueLabelOf(mountButtons('en', 'The Wall', '1'), '1')).toBe('More options for The Wall')
+    expect(queueLabelOf(mountButtons('en', 'Animals', '2'), '2')).toBe('More options for Animals')
   })
 
   it('gives two albums distinct German labels', () => {
     expect(queueLabelOf(mountButtons('de', 'The Wall', '1'), '1')).toBe(
-      'Album The Wall zur Warteschlange hinzufügen',
+      'Weitere Optionen für The Wall',
     )
     expect(queueLabelOf(mountButtons('de', 'Animals', '2'), '2')).toBe(
-      'Album Animals zur Warteschlange hinzufügen',
+      'Weitere Optionen für Animals',
     )
   })
 
@@ -74,12 +72,12 @@ describe('AlbumActionButtons — translated add-to-queue label', () => {
     const i18nStore = setupTestEnv()
     const wrapper = mountWithTitle('Wish You Were Here', '42')
 
-    expect(queueLabelOf(wrapper)).toBe('Add album Wish You Were Here to queue')
+    expect(queueLabelOf(wrapper)).toBe('More options for Wish You Were Here')
 
     i18nStore.setLanguage('de')
     await nextTick()
 
-    expect(queueLabelOf(wrapper)).toBe('Album Wish You Were Here zur Warteschlange hinzufügen')
+    expect(queueLabelOf(wrapper)).toBe('Weitere Optionen für Wish You Were Here')
   })
 })
 
@@ -141,20 +139,30 @@ describe('AlbumActionButtons — translated go-to-artist label', () => {
 })
 
 const queueCaptionOf = (wrapper: VueWrapper): string =>
-  wrapper.find('[data-testid="add-album-to-queue-text"]').text()
+  wrapper.find('[data-testid="album-menu-text"]').text()
 
 describe('AlbumActionButtons — visible add-to-queue caption', () => {
-  const mountLarge = (): VueWrapper =>
+  const mountLarge = (albumTitle = 'Mezzanine'): VueWrapper =>
     mount(AlbumActionButtons, {
       props: {
         albumId: '42',
-        albumTitle: 'Mezzanine',
+        albumTitle,
         albumArtist: 'Massive Attack',
         playState: 'idle',
         queueState: 'idle',
         size: 'large',
       },
     })
+
+  it.each([
+    ['en', 'Add album Ca$$h to queue'],
+    ['de', 'Album Ca$$h zur Warteschlange hinzufügen'],
+  ] as const)('names the labelled button after its caption in %s', (language, expected) => {
+    setupTestEnv().setLanguage(language)
+    const wrapper = mountLarge('Ca$$h')
+
+    expect(wrapper.get('[data-testid="album-menu"]').attributes('aria-label')).toBe(expected)
+  })
 
   it('shows exactly the catalogue value and follows a language switch', async () => {
     const i18nStore = setupTestEnv()
@@ -195,7 +203,7 @@ describe('AlbumActionButtons — accessible names contain the visible captions',
     expect(playCaption).toBe(play)
     expect(playName).toContain(play.toLowerCase())
 
-    const [queueCaption, queueName] = captionAndName('add-album-to-queue-button')
+    const [queueCaption, queueName] = captionAndName('album-menu')
     expect(queueCaption).toBe(queue)
     expect(queueName).toContain(queue.toLowerCase())
 

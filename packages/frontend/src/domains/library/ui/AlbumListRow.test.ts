@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import AlbumListRow from './AlbumListRow.vue'
-import { setupTestEnv } from '@/test-utils'
+import { chooseFromQueueMenu, setupTestEnv } from '@/test-utils'
 
 const makeAlbum = (): {
   readonly id: string
@@ -140,30 +140,38 @@ describe('AlbumListRow', () => {
     expect(img.attributes('alt')).toBe('')
   })
 
-  it('renders add-to-queue button', () => {
+  it('renders the queue menu', () => {
     const wrapper = mount(AlbumListRow, { props: { album: makeAlbum() } })
 
-    expect(wrapper.find('[data-testid="list-row-add-to-queue-button"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="list-row-menu"]').exists()).toBe(true)
   })
 
-  it('emits click:add-to-queue with albumId when add-to-queue button is clicked', async () => {
+  it.each([
+    { item: 'play-next', event: 'click:play-next', other: 'click:add-to-queue' },
+    { item: 'add-to-end', event: 'click:add-to-queue', other: 'click:play-next' },
+  ] as const)('emits only $event with albumId for $item', async ({ item, event, other }) => {
     const wrapper = mount(AlbumListRow, { props: { album: makeAlbum() } })
 
-    await wrapper.find('[data-testid="list-row-add-to-queue-button"]').trigger('click')
+    await chooseFromQueueMenu(wrapper.get('[data-testid="list-row-menu"]'), item)
 
-    expect(wrapper.emitted('click:add-to-queue')).toBeTruthy()
-    expect(wrapper.emitted('click:add-to-queue')?.[0]).toEqual(['42'])
+    expect(wrapper.emitted(event)).toEqual([['42']])
+    expect(wrapper.emitted(other)).toBeUndefined()
+    expect(wrapper.emitted('click:navigate')).toBeUndefined()
+    expect(wrapper.emitted('click:play')).toBeUndefined()
   })
 
-  it('does NOT emit click:navigate when add-to-queue button is clicked', async () => {
-    const wrapper = mount(AlbumListRow, { props: { album: makeAlbum() } })
+  it.each(['Enter', ' '])(
+    'does not navigate when "%s" is pressed on the menu trigger',
+    async (key) => {
+      const wrapper = mount(AlbumListRow, { props: { album: makeAlbum() } })
 
-    await wrapper.find('[data-testid="list-row-add-to-queue-button"]').trigger('click')
+      await wrapper.get('[data-testid="list-row-menu"]').trigger('keydown', { key })
 
-    expect(wrapper.emitted('click:navigate')).toBeFalsy()
-  })
+      expect(wrapper.emitted('click:navigate')).toBeUndefined()
+    },
+  )
 
-  it.each(['list-row-play-button', 'list-row-add-to-queue-button'])(
+  it.each(['list-row-play-button', 'list-row-menu'])(
     '%s is 44px and hidden only on hover-capable devices',
     (testId) => {
       const wrapper = mount(AlbumListRow, { props: { album: makeAlbum() } })
