@@ -18,10 +18,10 @@ export default defineConfig({
     '**/recovery-live-smoke.spec.ts', // requires real LMS — manual only
     '**/queue-editing-live.spec.ts', // requires real LMS — skips automatically but excluded for speed
   ],
-  fullyParallel: false, // sequential for stability with mocked APIs
+  fullyParallel: false, // spec files run in parallel, tests within a file stay sequential
   forbidOnly: true,
   retries: 1,
-  workers: 1,
+  workers: 4,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://localhost:4173',
