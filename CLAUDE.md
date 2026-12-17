@@ -27,7 +27,12 @@ implementation code directly in the main context.
 
 - `@core-dev` – MUST be used for all pure functions in any `core/` subdirectory
 - `@shell-dev` – MUST be used for all Fastify handlers, Vue components, and composables
-- `@reviewer` – MUST be run before every commit that includes agent-written code; architectural checks and full test suite
+- `@reviewer` – MUST be run once per feature that includes agent-written code, after its last commit and before `git push`; reads the diff only
+
+Order at the end of a feature: commit, `@reviewer`, commit the fixes (no second
+review), then run `pnpm run precommit` yourself in the main context, then push.
+Never delegate `precommit` to an agent. Some of its checks run nowhere else,
+not even in CI.
 
 The test requirements for every delegation are in AGENTS.md, section "Testing" —
 deliberately in one place only.
