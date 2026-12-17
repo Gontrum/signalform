@@ -17,7 +17,7 @@ Prefer LSP over grep for all navigation:
 
 ## MCP
 
-- Use `github` MCP to read issues before implementing features
+- Read the issue with `gh issue view <number>` before implementing a feature
 - Use `playwright` MCP to verify Vue UI behaviour when needed
 
 ## Agents
