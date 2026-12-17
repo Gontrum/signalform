@@ -35,7 +35,7 @@
     "test:scripts": "node --test scripts/*.test.mjs && for t in .claude/hooks/*.test.sh; do bash \"$t\" || exit 1; done",
     "review:collect": "node scripts/review-collect.mjs",
     "test:e2e:ci": "pnpm --filter frontend run build && pnpm --filter frontend run test:e2e:ci",
-    "precommit": "pnpm run lint && pnpm run format:check && pnpm run test:coverage && pnpm run test:scripts && pnpm run type-check && pnpm run knip && pnpm run depcruise && pnpm run check:dupes && pnpm run check:hover-focus-opacity && pnpm run check:colour-classes && pnpm run check:i18n && pnpm run check:comments",
+    "precommit": "pnpm run lint && pnpm run format:check && pnpm run test:coverage && pnpm run test:scripts && pnpm run type-check && pnpm run knip && pnpm run depcruise && pnpm run check:dupes && pnpm run check:hover-focus-opacity && pnpm run check:colour-classes && pnpm run check:i18n && pnpm run check:comments && pnpm run check:any",
     "quality-gates": "pnpm run precommit",
     "version:bump": "node scripts/bump-version.mjs",
     "prepare": "husky"
