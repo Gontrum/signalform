@@ -5,6 +5,26 @@ All notable changes to Signalform will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-17
+
+### Added
+
+- the artist page shows singles, EPs and compilations from Tidal in their own
+  sections. Until now it listed albums only
+
+### Changed
+
+- radio adds new tracks once two or fewer are left in the queue, instead of
+  waiting for the last one to play, and also when the queue holds a single
+  track. If that fails, it tries again every 30 seconds while music plays
+
+### Fixed
+
+- when radio tracks arrived late, the track that had just finished could play
+  again before the new ones. Playback now goes straight to the first new track
+- removing a track while playback is stopped in the middle of the queue no
+  longer starts it again when radio adds a replacement
+
 ## [1.7.0] - 2026-12-17
 
 ### Added
