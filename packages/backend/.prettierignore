@@ -1,6 +1,8 @@
 # Coverage reports
 coverage/
 .nyc_output/
+.stryker-tmp/
+reports/
 
 # Build outputs
 dist/

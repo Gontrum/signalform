@@ -17,6 +17,8 @@ report/
 coverage/
 packages/frontend/test-results/
 packages/frontend/playwright-report/
+packages/backend/.stryker-tmp/
+packages/backend/reports/
 
 # Environment variables (may contain secrets)
 .env

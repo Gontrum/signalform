@@ -1,0 +1,8 @@
+{
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": ["src/features/*/core/**/*.ts", "!src/**/*.test.ts"],
+  "incremental": true,
+  "reporters": ["clear-text"],
+  "thresholds": { "break": null }
+}
